@@ -12,6 +12,7 @@ const FILES = [
   'mat.js',
   'ranks.js',
   'strength.js',
+  'rewards.js',
   'workout.js',
   'history.js',
   'backup.js',

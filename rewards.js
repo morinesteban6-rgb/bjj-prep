@@ -1,0 +1,156 @@
+'use strict';
+
+/*
+  Défis de la semaine, médailles, et état complet du jeu.
+  Tout est recalculé à partir des données. Seul ce qui a déjà été fêté est mémorisé (SEEN_KEY).
+*/
+
+const SEEN_KEY = 'bjjprep.seen';
+const CHALLENGE_XP = 50;
+
+/* ---------- Records ---------- */
+
+// Toutes les fois où une performance a dépassé la meilleure précédente du même exercice.
+function recordsIn(history) {
+  const best = new Map();
+  const out = [];
+  const sorted = [...history].sort((a, b) => a.startedAt - b.startedAt);
+  for (const h of sorted) {
+    for (const ex of h.exercises || []) {
+      if (!ex.log || !ex.log.length) continue;
+      const b = bestOf(ex);
+      if (!b) continue;
+      const key = `${ex.id}|${b.metric.key}|${b.metric.key === 'weight' ? h.unit : ''}`;
+      if (best.has(key) && b.value > best.get(key)) out.push({ date: h.date, exId: ex.id });
+      if (!best.has(key) || b.value > best.get(key)) best.set(key, b.value);
+    }
+  }
+  return out;
+}
+
+/* ---------- Défis ---------- */
+
+// Ce qui s'est passé pendant une semaine (lundi 'wk').
+function weekActivity(wk, history, mats, records = recordsIn(history)) {
+  return {
+    history: history.filter((h) => weekKey(h.date) === wk),
+    mats: mats.filter((m) => weekKey(m.date) === wk),
+    records: records.filter((r) => weekKey(r.date) === wk),
+  };
+}
+
+const sumSets = (w) => w.history.reduce((n, h) => n + (h.exercises || []).reduce((k, e) => k + e.log.length, 0), 0);
+
+// Liste fixe, indépendante des réglages : changer ses réglages ne change pas les points déjà gagnés.
+const CHALLENGES = [
+  { id: 'prepa_2', text: '2 séances de prépa', target: 2, count: (w) => w.history.length },
+  { id: 'prepa_3', text: '3 séances de prépa', target: 3, count: (w) => w.history.length },
+  { id: 'mat_2', text: '2 entraînements de JJB', target: 2, count: (w) => w.mats.length },
+  { id: 'mat_3h', text: '3 h de tatami', target: 180, unit: 'min', count: (w) => w.mats.reduce((n, m) => n + m.minutes, 0) },
+  { id: 'series_40', text: '40 séries', target: 40, count: sumSets },
+  {
+    id: 'mobilite_4', text: '4 exercices de mobilité', target: 4,
+    count: (w) => w.history.reduce((n, h) => n + (h.exercises || []).filter((e) => e.cat === 'mobilite' && e.log.length).length, 0),
+  },
+  { id: 'record_1', text: 'Bats un record', target: 1, count: (w) => w.records.length },
+];
+
+function weeklyChallenges(wk) {
+  const rand = seededRandom('defis#' + wk);
+  const pool = [...CHALLENGES];
+  const out = [];
+  while (out.length < 3) out.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+  return out;
+}
+
+function challengeStatus(wk, history, mats, records) {
+  const w = weekActivity(wk, history, mats, records);
+  return weeklyChallenges(wk).map((c) => {
+    const count = c.count(w);
+    return { id: c.id, text: c.text, unit: c.unit || null, count: Math.min(count, c.target), target: c.target, done: count >= c.target };
+  });
+}
+
+// Défis réussis sur toutes les semaines passées et en cours.
+function challengesDoneCount(history, mats, today, records = recordsIn(history)) {
+  const limit = weekKey(today);
+  const weeks = new Set([...history, ...mats].map((a) => weekKey(a.date)).filter((wk) => wk <= limit));
+  let n = 0;
+  for (const wk of weeks) n += challengeStatus(wk, history, mats, records).filter((c) => c.done).length;
+  return n;
+}
+
+/* ---------- Médailles ---------- */
+
+const matMinutes = (c) => c.mats.reduce((n, m) => n + m.minutes, 0);
+
+const MEDALS = [
+  { id: 'premiere_seance', name: 'Premier pas', desc: 'Termine ta première séance de prépa', earned: (c) => c.history.length >= 1 },
+  { id: 'dix_seances', name: 'Habitué', desc: '10 séances de prépa', earned: (c) => c.history.length >= 10 },
+  { id: 'cinquante_seances', name: 'Pilier', desc: '50 séances de prépa', earned: (c) => c.history.length >= 50 },
+  { id: 'premier_jjb', name: 'Sur le tatami', desc: 'Enregistre ton premier entraînement de JJB', earned: (c) => c.mats.length >= 1 },
+  { id: 'dix_heures', name: '10 heures', desc: '10 h de tatami', earned: (c) => matMinutes(c) >= 600 },
+  { id: 'cent_heures', name: '100 heures', desc: '100 h de tatami', earned: (c) => matMinutes(c) >= 6000 },
+  { id: 'premiere_compet', name: 'Compétiteur', desc: 'Enregistre une compétition', earned: (c) => c.mats.some((m) => m.type === 'compet') },
+  { id: 'serie_4', name: 'Un mois solide', desc: '4 semaines d\'affilée', earned: (c) => c.streak.best >= 4 },
+  { id: 'serie_12', name: 'Trois mois solides', desc: '12 semaines d\'affilée', earned: (c) => c.streak.best >= 12 },
+  { id: 'premier_record', name: 'Record', desc: 'Bats ton premier record', earned: (c) => c.records.length >= 1 },
+  { id: 'ceinture_bleue', name: 'Bleue', desc: 'Atteins la ceinture bleue BJJ Prep', earned: (c) => c.belt.step >= 5 },
+  { id: 'niveau_5', name: 'Costaud', desc: 'Atteins le niveau 5 dans une qualité', earned: (c) => Object.values(c.levels).some((l) => l.level >= 5) },
+  { id: 'complet', name: 'Complet', desc: 'Sois évalué dans les 5 qualités', earned: (c) => Object.values(c.levels).every((l) => l.level >= 1) },
+];
+
+/* ---------- État du jeu ---------- */
+
+function gameState(settings, history, mats, today = new Date()) {
+  const records = recordsIn(history);
+  const xp = history.reduce((n, h) => n + sessionXP(h), 0)
+    + mats.reduce((n, m) => n + matXP(m), 0)
+    + CHALLENGE_XP * challengesDoneCount(history, mats, today, records);
+  const belt = beltFromXP(xp);
+  const streak = weeklyStreak(history, mats, settings.weeklyGoal || 2, today);
+  const levels = strengthLevels(history, settings);
+  const ctx = { history, mats, belt, streak, levels, records };
+  return {
+    xp,
+    belt,
+    streak,
+    levels,
+    challenges: challengeStatus(weekKey(today), history, mats, records),
+    medals: MEDALS.map((m) => ({ id: m.id, name: m.name, desc: m.desc, earned: m.earned(ctx) })),
+  };
+}
+
+/* ---------- Ce qu'il y a à fêter ---------- */
+
+function seenFrom(state, prev) {
+  const levels = {};
+  for (const [q, l] of Object.entries(state.levels)) levels[q] = Math.max(l.level, prev ? prev.levels[q] || 0 : 0);
+  const medals = new Set(prev ? prev.medals : []);
+  for (const m of state.medals) if (m.earned) medals.add(m.id);
+  return { step: Math.max(state.belt.step, prev ? prev.step : 0), levels, medals: [...medals] };
+}
+
+// Compare l'état à ce qui a déjà été fêté. La première fois (seen null), rien n'est fêté.
+function diffAchievements(seen, state) {
+  if (!seen) return { items: [], seen: seenFrom(state, null) };
+  const items = [];
+  if (state.belt.step > seen.step) {
+    const prevBelt = Math.floor(seen.step / 5);
+    const newBelt = prevBelt !== Math.floor(state.belt.step / 5);
+    const s = state.belt.stripes;
+    items.push({
+      kind: 'belt',
+      title: newBelt ? 'Nouvelle ceinture !' : 'Nouvelle barrette !',
+      text: `Ceinture ${state.belt.beltLabel.toLowerCase()}${s ? ` · ${s} barrette${s > 1 ? 's' : ''}` : ''}`,
+    });
+  }
+  for (const [q, label] of QUALITIES) {
+    const lv = state.levels[q].level;
+    if (lv > (seen.levels[q] || 0)) items.push({ kind: 'level', title: 'Niveau de force', text: `${label} : niveau ${lv}` });
+  }
+  for (const m of state.medals) {
+    if (m.earned && !seen.medals.includes(m.id)) items.push({ kind: 'medal', title: 'Médaille : ' + m.name, text: m.desc });
+  }
+  return { items, seen: seenFrom(state, seen) };
+}
