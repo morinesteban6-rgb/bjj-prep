@@ -119,9 +119,12 @@ function loadSeen() {
 }
 
 // Compare l'état du jeu à ce qui a déjà été fêté, et fête ce qui est nouveau.
-function checkAchievements() {
+// silent : enregistre ce qui est gagné sans le fêter (après un import, pas d'avalanche).
+function checkAchievements({ silent = false } = {}) {
   const state = gameState(settings, loadHistory(), loadMats(), new Date());
-  const { items, seen } = diffAchievements(loadSeen(), state);
+  const { items, seen } = silent
+    ? { items: [], seen: seenFrom(state, loadSeen()) }
+    : diffAchievements(loadSeen(), state);
   try { localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); } catch { /* pas grave */ }
   if (items.length) {
     celebrateQueue.push(...items);

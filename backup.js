@@ -2,7 +2,7 @@
 
 /*
   Sauvegarde : export et import des données dans un fichier.
-  Le fichier contient les réglages et tout l'historique. Il peut être rangé
+  Le fichier contient les réglages, tout l'historique et les entraînements de JJB. Il peut être rangé
   n'importe où (Fichiers, Drive, mail…) et ré-importé sur un autre téléphone.
 */
 
@@ -71,7 +71,8 @@ function cleanSession(h) {
   };
 }
 
-// Lit un fichier de sauvegarde. Renvoie { settings, history, dropped } ou lance une erreur lisible.
+// Lit un fichier de sauvegarde. Renvoie { settings, history, dropped, mats, droppedMats }
+// ou lance une erreur lisible. Les anciennes sauvegardes n'ont pas de mats.
 function parseBackup(text) {
   let data;
   try {
@@ -87,10 +88,14 @@ function parseBackup(text) {
   }
   const rawHistory = Array.isArray(data.history) ? data.history : [];
   const history = rawHistory.map(cleanSession).filter(Boolean);
+  const rawMats = Array.isArray(data.mats) ? data.mats : [];
+  const mats = rawMats.map(cleanMat).filter(Boolean);
   return {
     settings: data.settings && typeof data.settings === 'object' ? sanitizeSettings(data.settings) : null,
     history,
     dropped: rawHistory.length - history.length,
+    mats,
+    droppedMats: rawMats.length - mats.length,
     exportedAt: num(data.exportedAt),
   };
 }
@@ -106,6 +111,7 @@ async function exportData() {
     exportedAt: now.getTime(),
     settings,
     history: loadHistory(),
+    mats: loadMats(),
   };
   const name = `bjj-prep-sauvegarde-${dateKey(now)}.json`;
   const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
@@ -161,18 +167,27 @@ async function importFile(file) {
   const current = loadHistory();
   const ids = new Set(current.map((h) => h.id));
   const fresh = parsed.history.filter((h) => !ids.has(h.id));
+  const currentMats = loadMats();
+  const matIds = new Set(currentMats.map((m) => m.id));
+  const freshMats = parsed.mats.filter((m) => !matIds.has(m.id));
   const lines = [
     `Sauvegarde${parsed.exportedAt ? ' du ' + shortDate(dateKey(new Date(parsed.exportedAt))) : ''} :`,
     `• ${parsed.history.length} séance${parsed.history.length > 1 ? 's' : ''}, dont ${fresh.length} nouvelle${fresh.length > 1 ? 's' : ''} à ajouter`,
   ];
+  if (parsed.mats.length) {
+    const n = parsed.mats.length;
+    lines.push(`• ${n} entraînement${n > 1 ? 's' : ''} de JJB, dont ${freshMats.length} nouveau${freshMats.length > 1 ? 'x' : ''}`);
+  }
   if (parsed.settings) lines.push('• tes réglages actuels seront remplacés par ceux de la sauvegarde');
   if (parsed.dropped) lines.push(`• ${parsed.dropped} séance${parsed.dropped > 1 ? 's' : ''} abîmée${parsed.dropped > 1 ? 's' : ''}, ignorée${parsed.dropped > 1 ? 's' : ''}`);
+  if (parsed.droppedMats) lines.push(`• ${parsed.droppedMats} entraînement${parsed.droppedMats > 1 ? 's' : ''} de JJB abîmé${parsed.droppedMats > 1 ? 's' : ''}, ignoré${parsed.droppedMats > 1 ? 's' : ''}`);
   lines.push('', 'Tes séances actuelles sont conservées. Importer ?');
   if (!confirm(lines.join('\n'))) return;
 
   const merged = [...current, ...fresh].sort((a, b) => a.startedAt - b.startedAt);
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(merged));
+    if (freshMats.length) saveMats([...currentMats, ...freshMats]);
     if (parsed.settings) {
       settings = parsed.settings;
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -183,19 +198,21 @@ async function importFile(file) {
   }
   renderSettings();
   renderBackup();
-  toast(`Import terminé : ${fresh.length} séance${fresh.length > 1 ? 's' : ''} ajoutée${fresh.length > 1 ? 's' : ''}`);
+  checkAchievements({ silent: true });
+  toast(`Import terminé : ${fresh.length} séance${fresh.length > 1 ? 's' : ''} ajoutée${fresh.length > 1 ? 's' : ''}${freshMats.length ? `, ${freshMats.length} entraînement${freshMats.length > 1 ? 's' : ''} de JJB` : ''}`);
 }
 
 /* ---------- Tout effacer ---------- */
 
 function wipeAll() {
-  if (!confirm('Effacer TOUTES tes données (réglages, historique, séance en cours) de ce téléphone ?')) return;
+  if (!confirm('Effacer TOUTES tes données (réglages, historique, entraînements de JJB, séance en cours) de ce téléphone ?')) return;
   if (!confirm('Vraiment ? C\'est définitif. Pense à exporter une sauvegarde avant.')) return;
-  for (const k of [SETTINGS_KEY, HISTORY_KEY, CURRENT_KEY, TODAY_KEY, LAST_EXPORT_KEY]) {
+  for (const k of [SETTINGS_KEY, HISTORY_KEY, CURRENT_KEY, TODAY_KEY, LAST_EXPORT_KEY, MAT_KEY, SEEN_KEY]) {
     try { localStorage.removeItem(k); } catch { /* rien */ }
   }
   settings = loadSettings();
   wo = null;
+  checkAchievements(); // repart de zéro : les prochaines médailles seront fêtées
   renderSettings();
   renderBackup();
   toast('Données effacées');

@@ -1,0 +1,25 @@
+const { test } = require('node:test');
+const assert = require('node:assert');
+const { loadScripts } = require('./helpers/load');
+
+const B = () => loadScripts(['settings.js', 'generator.js', 'mat.js', 'backup.js'], ['parseBackup']);
+
+test('parseBackup lit les entraînements de JJB et ignore ceux abîmés', () => {
+  const { parseBackup } = B();
+  const mats = [
+    { id: 'mat-1', date: '2026-12-14', startedAt: 1, minutes: 90, type: 'cours' },
+    { id: 'mat-2', date: '2026-12-15', startedAt: 2, minutes: 60, type: 'compet' },
+    { id: 'mat-3', date: 'hier', startedAt: 3, minutes: 60, type: 'cours' },
+  ];
+  const r = parseBackup(JSON.stringify({ app: 'bjj-prep', format: 1, history: [], mats }));
+  assert.strictEqual(r.mats.length, 2);
+  assert.strictEqual(r.droppedMats, 1);
+  assert.strictEqual(r.mats.map((m) => m.id).join(','), 'mat-1,mat-2');
+});
+
+test('une ancienne sauvegarde sans mats se lit sans erreur', () => {
+  const { parseBackup } = B();
+  const r = parseBackup(JSON.stringify({ app: 'bjj-prep', format: 1, history: [] }));
+  assert.strictEqual(r.mats.length, 0);
+  assert.strictEqual(r.droppedMats, 0);
+});
