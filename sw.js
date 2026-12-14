@@ -11,6 +11,7 @@ const FILES = [
   'generator.js',
   'mat.js',
   'ranks.js',
+  'strength.js',
   'workout.js',
   'history.js',
   'backup.js',
