@@ -23,7 +23,8 @@
         <p class="big">Bienvenue dans <strong>BJJ Prep</strong> 🥋</p>
         <p class="muted">Ici apparaîtra ta séance du jour, adaptée à tes jours de BJJ et à ton matériel.</p>
       </div>
-      <button class="btn btn-primary" data-goto="reglages">Commencer par mes réglages</button>
+      <div class="card" id="settingsSummary" hidden></div>
+      <button class="btn btn-primary" data-goto="reglages" id="gotoSettings">Commencer par mes réglages</button>
     </section>
 
     <section class="view" id="view-historique" data-title="Historique" hidden>
@@ -33,8 +34,34 @@
     </section>
 
     <section class="view" id="view-reglages" data-title="Réglages" hidden>
+      <p class="muted small">Touche pour choisir. Tout est enregistré tout seul, dans ton téléphone.</p>
+
       <div class="card">
-        <p class="muted">Bientôt : tes jours de BJJ, ton matériel, ton niveau et les zones à ménager.</p>
+        <h2>Mes jours de BJJ</h2>
+        <p class="muted small">Les jours où tu vas au tatami. La prépa se placera autour.</p>
+        <div class="chips chips-days" data-setting="bjjDays" data-multi></div>
+      </div>
+
+      <div class="card">
+        <h2>Mon matériel</h2>
+        <p class="muted small">Le poids du corps est toujours disponible.</p>
+        <div class="chips" data-setting="equipment" data-multi></div>
+      </div>
+
+      <div class="card">
+        <h2>Mon niveau en muscu</h2>
+        <div class="chips chips-stack" data-setting="level"></div>
+      </div>
+
+      <div class="card">
+        <h2>Zones à ménager</h2>
+        <p class="muted small">Blessures ou douleurs : les exercices qui les sollicitent seront évités.</p>
+        <div class="chips" data-setting="sensitiveZones" data-multi></div>
+      </div>
+
+      <div class="card">
+        <h2>Unité de poids</h2>
+        <div class="chips chips-2" data-setting="unit"></div>
       </div>
     </section>
 
@@ -54,6 +81,8 @@
     <button class="navbtn" data-view="reglages"><span class="ico">⚙️</span><span>Réglages</span></button>
     <button class="navbtn" data-view="sauvegarde"><span class="ico">💾</span><span>Sauvegarde</span></button>
   </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>
