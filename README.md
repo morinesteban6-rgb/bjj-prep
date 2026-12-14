@@ -21,7 +21,7 @@ python3 -m http.server 8000
 - [x] Étape 1 : base de l'appli (onglets, design sombre, installable, hors connexion)
 - [x] Étape 2 : réglages (jours de BJJ, matériel, niveau, zones à ménager, kg/lb)
 - [x] Étape 3 : bibliothèque d'exercices
-- [ ] Étape 4 : générateur de séance
+- [x] Étape 4 : générateur de séance
 - [ ] Étape 5 : pendant la séance (chrono, charges, répétitions)
 - [ ] Étape 6 : historique et progression
 - [ ] Étape 7 : sauvegarde (export / import)

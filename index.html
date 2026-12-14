@@ -20,7 +20,17 @@
 
   <main id="app">
     <section class="view" id="view-seance" data-title="Séance">
-      <div class="card">
+      <div id="sessionBox" hidden>
+        <div class="card session-head">
+          <p class="muted small" id="sessionDay"></p>
+          <p class="big"><strong id="sessionLabel"></strong> <span class="pill" id="sessionMinutes"></span></p>
+          <p class="muted" id="sessionReason"></p>
+        </div>
+        <div id="sessionBlocks"></div>
+        <button class="btn" id="shuffleBtn">🔀 Autre séance</button>
+      </div>
+
+      <div class="card" id="welcomeCard">
         <p class="big">Bienvenue dans <strong>BJJ Prep</strong> 🥋</p>
         <p class="muted">Ici apparaîtra ta séance du jour, adaptée à tes jours de BJJ et à ton matériel.</p>
       </div>
@@ -94,6 +104,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="exercises.js"></script>
+  <script src="generator.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

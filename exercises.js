@@ -14,6 +14,9 @@
   - level   : niveau minimum (debutant, intermediaire, avance)
   - mode    : 'reps' (répétitions) ou 'time' (durée)
   - loaded  : true si on note une charge (kg/lb)
+  - reps    : (option) nombre de répétitions imposé, pour les exercices durs
+              ou particuliers (sinon : selon le niveau)
+  - perSide : (option) true si ça se fait d'un côté puis de l'autre
   - cues    : consignes courtes
   - bjj     : à quoi ça sert sur le tatami
 */
@@ -47,7 +50,7 @@ const EXERCISES = [
   },
   {
     id: 'ouverture_thoracique', name: 'Ouverture thoracique au sol', cat: 'mobilite',
-    equip: [], zones: [], level: 'debutant', mode: 'reps',
+    equip: [], zones: [], level: 'debutant', mode: 'reps', perSide: true,
     cues: ['Couché sur le côté, genoux pliés', 'Ouvre le bras du dessus vers l\'arrière', 'Suis ta main des yeux, expire'],
     bjj: 'Dos plus mobile, moins raide après les roulades.',
   },
@@ -59,7 +62,7 @@ const EXERCISES = [
   },
   {
     id: 'cossack', name: 'Squat cosaque', cat: 'mobilite',
-    equip: [], zones: ['hanches', 'genoux'], level: 'intermediaire', mode: 'reps',
+    equip: [], zones: ['hanches', 'genoux'], level: 'intermediaire', mode: 'reps', perSide: true,
     cues: ['Pieds très écartés', 'Descends sur une jambe, l\'autre reste tendue', 'Talon au sol'],
     bjj: 'Adducteurs souples et forts pour les gardes ouvertes.',
   },
@@ -79,7 +82,7 @@ const EXERCISES = [
   },
   {
     id: 'fentes_arriere', name: 'Fentes arrière', cat: 'jambes',
-    equip: [], zones: ['genoux'], level: 'debutant', mode: 'reps',
+    equip: [], zones: ['genoux'], level: 'debutant', mode: 'reps', perSide: true,
     cues: ['Grand pas en arrière', 'Le genou arrière frôle le sol', 'Pousse sur le talon avant pour remonter'],
     bjj: 'Équilibre sur une jambe, comme sur un takedown.',
   },
@@ -91,7 +94,7 @@ const EXERCISES = [
   },
   {
     id: 'squat_bulgare', name: 'Squat bulgare', cat: 'jambes',
-    equip: [], zones: ['genoux', 'hanches'], level: 'intermediaire', mode: 'reps', loaded: true,
+    equip: [], zones: ['genoux', 'hanches'], level: 'intermediaire', mode: 'reps', perSide: true, loaded: true,
     cues: ['Pied arrière posé sur une chaise ou un banc', 'Descends droit, buste légèrement penché', 'Charge en option (haltères)'],
     bjj: 'Force d\'une jambe à la fois, utile pour les projections.',
   },
@@ -115,13 +118,13 @@ const EXERCISES = [
   },
   {
     id: 'copenhague', name: 'Planche Copenhague', cat: 'jambes',
-    equip: [], zones: ['hanches', 'genoux'], level: 'intermediaire', mode: 'time',
+    equip: [], zones: ['hanches', 'genoux'], level: 'intermediaire', mode: 'time', perSide: true,
     cues: ['Sur le côté, jambe du dessus posée sur une chaise', 'Monte les hanches et tiens', 'Version facile : genou sur la chaise'],
     bjj: 'Adducteurs forts pour serrer la garde fermée.',
   },
   {
     id: 'nordic', name: 'Leg curl nordique', cat: 'jambes',
-    equip: [], zones: ['genoux'], level: 'avance', mode: 'reps',
+    equip: [], zones: ['genoux'], level: 'avance', mode: 'reps', reps: 5,
     cues: ['À genoux, chevilles bloquées', 'Descends le plus lentement possible', 'Rattrape-toi avec les mains'],
     bjj: 'Ischios solides, moins de blessures en sprint et en lutte.',
   },
@@ -161,7 +164,7 @@ const EXERCISES = [
   /* ---------- Tirage ---------- */
   {
     id: 'rowing_haltere', name: 'Rowing à un bras', cat: 'tirage',
-    equip: [['halteres', 'kettlebell']], zones: [], level: 'debutant', mode: 'reps', loaded: true,
+    equip: [['halteres', 'kettlebell']], zones: [], level: 'debutant', mode: 'reps', perSide: true, loaded: true,
     cues: ['Une main en appui, dos plat', 'Tire le coude vers la hanche', 'Pas de rotation du buste'],
     bjj: 'Tirer l\'adversaire dans ta garde.',
   },
@@ -179,13 +182,13 @@ const EXERCISES = [
   },
   {
     id: 'tractions_negatives', name: 'Tractions négatives', cat: 'tirage',
-    equip: [['traction']], zones: ['epaules', 'coudes'], level: 'debutant', mode: 'reps',
+    equip: [['traction']], zones: ['epaules', 'coudes'], level: 'debutant', mode: 'reps', reps: 5,
     cues: ['Saute pour avoir le menton au-dessus de la barre', 'Descends en 3 à 5 secondes', 'Vers les vraies tractions'],
     bjj: 'Construit la force de tirage.',
   },
   {
     id: 'tractions', name: 'Tractions', cat: 'tirage',
-    equip: [['traction']], zones: ['epaules', 'coudes'], level: 'intermediaire', mode: 'reps',
+    equip: [['traction']], zones: ['epaules', 'coudes'], level: 'intermediaire', mode: 'reps', reps: 6,
     cues: ['Part bras tendus', 'Menton au-dessus de la barre', 'Pas d\'élan'],
     bjj: 'Le roi du tirage : back control, prises de dos.',
   },
@@ -205,7 +208,7 @@ const EXERCISES = [
   },
   {
     id: 'planche_laterale', name: 'Planche latérale', cat: 'gainage',
-    equip: [], zones: ['epaules'], level: 'debutant', mode: 'time',
+    equip: [], zones: ['epaules'], level: 'debutant', mode: 'time', perSide: true,
     cues: ['Sur un avant-bras, coude sous l\'épaule', 'Hanches hautes', 'Fais les deux côtés'],
     bjj: 'Stabilité latérale pour les déplacements de hanche.',
   },
@@ -217,13 +220,13 @@ const EXERCISES = [
   },
   {
     id: 'bird_dog', name: 'Bird dog', cat: 'gainage',
-    equip: [], zones: [], level: 'debutant', mode: 'reps',
+    equip: [], zones: [], level: 'debutant', mode: 'reps', perSide: true,
     cues: ['À quatre pattes', 'Tends bras et jambe opposés', 'Bassin bien stable'],
     bjj: 'Protège le bas du dos.',
   },
   {
     id: 'pallof', name: 'Pallof press', cat: 'gainage',
-    equip: [['elastiques']], zones: [], level: 'debutant', mode: 'reps',
+    equip: [['elastiques']], zones: [], level: 'debutant', mode: 'reps', perSide: true,
     cues: ['Élastique accroché sur le côté', 'Pousse les mains devant toi', 'Résiste à la rotation'],
     bjj: 'Résister quand on te tire sur le côté.',
   },
@@ -235,13 +238,13 @@ const EXERCISES = [
   },
   {
     id: 'releves_jambes', name: 'Relevés de jambes suspendu', cat: 'gainage',
-    equip: [['traction']], zones: ['epaules', 'poignets'], level: 'intermediaire', mode: 'reps',
+    equip: [['traction']], zones: ['epaules', 'poignets'], level: 'intermediaire', mode: 'reps', reps: 10,
     cues: ['Suspendu à la barre', 'Monte les genoux ou les jambes', 'Sans balancer'],
     bjj: 'Pour remonter la garde et attaquer en triangle.',
   },
   {
     id: 'turkish_getup', name: 'Turkish get-up', cat: 'gainage',
-    equip: [['kettlebell', 'halteres']], zones: ['epaules'], level: 'intermediaire', mode: 'reps', loaded: true,
+    equip: [['kettlebell', 'halteres']], zones: ['epaules'], level: 'intermediaire', mode: 'reps', perSide: true, reps: 3, loaded: true,
     cues: ['Charge au-dessus de toi, bras tendu', 'Passe du sol à debout, étape par étape', 'Commence léger, les yeux sur la charge'],
     bjj: 'C\'est le relevé technique, avec une charge.',
   },
@@ -267,7 +270,7 @@ const EXERCISES = [
   },
   {
     id: 'tractions_serviette', name: 'Tractions avec serviettes', cat: 'grip',
-    equip: [['traction']], zones: ['poignets', 'coudes', 'epaules'], level: 'avance', mode: 'reps',
+    equip: [['traction']], zones: ['poignets', 'coudes', 'epaules'], level: 'avance', mode: 'reps', reps: 4,
     cues: ['Une serviette dans chaque main', 'Tractions complètes', 'Arrête dès que le grip lâche'],
     bjj: 'Grip et tirage au maximum, comme sur un col.',
   },
@@ -275,7 +278,7 @@ const EXERCISES = [
   /* ---------- Puissance ---------- */
   {
     id: 'kb_swing', name: 'Swing kettlebell', cat: 'puissance',
-    equip: [['kettlebell']], zones: ['dos'], level: 'intermediaire', mode: 'reps', loaded: true,
+    equip: [['kettlebell']], zones: ['dos'], level: 'intermediaire', mode: 'reps', reps: 15, loaded: true,
     cues: ['Recul de hanches, pas un squat', 'Claque les hanches vers l\'avant', 'Les bras ne font que guider'],
     bjj: 'Explosion des hanches pour les projections et les sorties.',
   },
@@ -287,13 +290,13 @@ const EXERCISES = [
   },
   {
     id: 'pompes_explosives', name: 'Pompes explosives', cat: 'puissance',
-    equip: [], zones: ['poignets', 'epaules'], level: 'avance', mode: 'reps',
+    equip: [], zones: ['poignets', 'epaules'], level: 'avance', mode: 'reps', reps: 6,
     cues: ['Pousse assez fort pour décoller les mains', 'Réception bras souples', 'Arrête dès que ça ralentit'],
     bjj: 'Explosivité pour cadrer et se dégager.',
   },
   {
     id: 'sprawls', name: 'Sprawls', cat: 'puissance',
-    equip: [], zones: ['hanches', 'poignets'], level: 'intermediaire', mode: 'reps',
+    equip: [], zones: ['hanches', 'poignets'], level: 'intermediaire', mode: 'reps', reps: 10,
     cues: ['Lance les jambes en arrière, hanches au sol', 'Remonte vite en garde', 'Enchaîne sans pause'],
     bjj: 'Défense contre les entrées de jambes.',
   },
@@ -307,7 +310,7 @@ const EXERCISES = [
   },
   {
     id: 'releve_technique', name: 'Relevé technique', cat: 'cardio',
-    equip: [], zones: ['poignets'], level: 'debutant', mode: 'reps',
+    equip: [], zones: ['poignets'], level: 'debutant', mode: 'reps', perSide: true, reps: 6,
     cues: ['Assis, une main au sol derrière', 'Passe la jambe en arrière sous toi', 'Reste en garde en te relevant'],
     bjj: 'Se relever sans s\'exposer.',
   },
@@ -319,7 +322,7 @@ const EXERCISES = [
   },
   {
     id: 'pont_rotation', name: 'Pont et rotation (upa)', cat: 'cardio',
-    equip: [], zones: ['cou', 'epaules'], level: 'debutant', mode: 'reps',
+    equip: [], zones: ['cou', 'epaules'], level: 'debutant', mode: 'reps', perSide: true, reps: 10,
     cues: ['Sur le dos, pieds près des fesses', 'Monte les hanches et tourne sur une épaule', 'Ne pousse pas sur la tête'],
     bjj: 'La sortie de montée de base.',
   },
@@ -331,7 +334,7 @@ const EXERCISES = [
   },
   {
     id: 'burpees', name: 'Burpees', cat: 'cardio',
-    equip: [], zones: ['poignets', 'genoux'], level: 'intermediaire', mode: 'reps',
+    equip: [], zones: ['poignets', 'genoux'], level: 'intermediaire', mode: 'reps', reps: 10,
     cues: ['Poitrine au sol, puis saut', 'Rythme régulier plutôt que rapide puis épuisé', 'Gainé quand tu es au sol'],
     bjj: 'Le cardio d\'un round difficile.',
   },

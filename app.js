@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.4.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -164,6 +164,8 @@ function labelsOf(key) {
 function renderSummary() {
   const box = document.getElementById('settingsSummary');
   const btn = document.getElementById('gotoSettings');
+  document.getElementById('welcomeCard').hidden = settings.configured;
+  renderSession();
   if (!settings.configured) {
     box.hidden = true;
     btn.textContent = 'Commencer par mes réglages';
@@ -282,6 +284,78 @@ function renderExercise(ex, issues) {
   d.append(body);
   return d;
 }
+
+/* ---------- Séance du jour ---------- */
+
+const TODAY_KEY = 'bjjprep.today';
+
+// Numéro de tirage du jour (change avec « Autre séance », repart à 0 chaque jour).
+function todayShuffle(dateStr) {
+  try {
+    const t = JSON.parse(localStorage.getItem(TODAY_KEY));
+    if (t && t.date === dateStr && Number.isInteger(t.shuffle)) return t.shuffle;
+  } catch { /* abîmé : on repart à 0 */ }
+  return 0;
+}
+
+let currentSession = null;
+
+function renderSession() {
+  const box = document.getElementById('sessionBox');
+  if (!settings.configured) { box.hidden = true; return; }
+  const now = new Date();
+  const session = generateSession(settings, now, todayShuffle(dateKey(now)));
+  currentSession = session;
+
+  document.getElementById('sessionDay').textContent = 'Aujourd\'hui, ' + session.dayName;
+  document.getElementById('sessionLabel').textContent = session.label;
+  document.getElementById('sessionMinutes').textContent = '≈ ' + session.minutes + ' min';
+  document.getElementById('sessionReason').textContent = session.reason;
+
+  const blocks = session.blocks.map((b) => {
+    const wrap = el('div', 'block');
+    wrap.append(el('h2', 'block-title', b.title));
+    for (const it of b.items) wrap.append(renderSessionItem(it));
+    return wrap;
+  });
+  document.getElementById('sessionBlocks').replaceChildren(...blocks);
+  box.hidden = false;
+}
+
+function dosageText(it) {
+  const amount = (it.seconds ? it.seconds + ' s' : it.reps) + (it.perSide ? ' par côté' : '');
+  let txt = it.sets === 1 ? amount : `${it.sets} × ${amount}`;
+  if (it.rest && it.sets > 1) txt += ` · repos ${it.rest} s`;
+  return txt;
+}
+
+function renderSessionItem(it) {
+  const d = el('details', 'ex');
+  const sum = el('summary');
+  sum.append(el('span', 'ex-name', it.ex.name));
+  sum.append(el('span', 'ex-dose', dosageText(it) + (it.ex.loaded ? ' · avec charge' : '')));
+  d.append(sum);
+  const body = el('div', 'ex-body');
+  const ul = el('ul');
+  for (const c of it.ex.cues) ul.append(el('li', null, c));
+  body.append(ul, el('p', 'ex-bjj', '🥋 ' + it.ex.bjj));
+  d.append(body);
+  return d;
+}
+
+document.getElementById('shuffleBtn').addEventListener('click', () => {
+  const date = dateKey(new Date());
+  try {
+    localStorage.setItem(TODAY_KEY, JSON.stringify({ date, shuffle: todayShuffle(date) + 1 }));
+  } catch { /* pas grave : la séance change quand même pour cette fois */ }
+  renderSession();
+  toast('Nouvelle séance 🔀');
+});
+
+// Si l'appli reste ouverte jusqu'au lendemain, on met la séance à jour au retour.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && currentSession && currentSession.date !== dateKey(new Date())) renderSession();
+});
 
 /* ---------- Petit message en bas de l'écran ---------- */
 
