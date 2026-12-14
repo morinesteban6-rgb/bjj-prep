@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.6.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -18,6 +18,7 @@ function showView(name) {
   back.dataset.goto = parent || '';
   if (name === 'bibliotheque') renderLibrary();
   if (name === 'seance') renderSession();
+  if (name === 'historique') renderHistory();
   onWorkoutView(name === 'workout');
   document.body.classList.toggle('in-workout', name === 'workout');
   for (const b of document.querySelectorAll('.navbtn')) {
@@ -401,6 +402,7 @@ document.getElementById('version').textContent = 'v' + APP_VERSION;
 buildSettings();
 buildLibraryFilters();
 initWorkoutUI();
+initHistoryUI();
 renderSettings();
 showView(location.hash.slice(1));
 window.addEventListener('hashchange', () => showView(location.hash.slice(1)));

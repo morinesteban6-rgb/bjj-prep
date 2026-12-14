@@ -228,3 +228,38 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 }
 .stepper { padding: 10px 14px; }
 .stepper-label { margin-bottom: 6px; }
+
+/* Historique */
+.hist-content { display: flex; flex-direction: column; gap: 16px; }
+.hist-content[hidden] { display: none; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tile { background: var(--surface); border-radius: var(--radius); padding: 14px 12px; display: flex; flex-direction: column; }
+.tile-value { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.tile-label { color: var(--muted); font-size: .85rem; }
+.chart { margin-top: 4px; overflow: hidden; }
+.chart svg { display: block; max-width: 100%; height: auto; }
+.c-readout { min-height: 1.3em; margin: 4px 0 !important; }
+.c-bar { fill: var(--accent); }
+.c-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.c-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.c-grid { stroke: var(--surface-2); stroke-width: 1; }
+.c-axis { fill: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.c-val { fill: var(--text); font-size: 13px; font-weight: 700; }
+.c-hit { fill: transparent; cursor: pointer; outline: none; }
+.c-hit:focus-visible { stroke: var(--text); stroke-width: 1; }
+.c-table summary { color: var(--muted); font-size: .9rem; cursor: pointer; padding: 6px 0; }
+.c-table table { width: 100%; border-collapse: collapse; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.c-table td { padding: 6px 0; border-top: 1px solid var(--surface-2); }
+.c-table td:last-child { text-align: right; }
+.select {
+  width: 100%; min-height: 52px; margin: 8px 0;
+  background: var(--surface-2); color: var(--text);
+  border: 0; border-radius: 12px; padding: 0 14px;
+  font: inherit; font-weight: 600;
+}
+.record { font-weight: 700; margin: 4px 0 !important; }
+.btn-small { min-height: 48px; font-size: .95rem; margin-top: 8px; }
+.suggest { color: var(--ok); font-weight: 600; }
+.records { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); }
+.records p { margin: 0 0 4px; }
+.records-title { font-weight: 800; }

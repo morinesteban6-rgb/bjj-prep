@@ -23,5 +23,5 @@ python3 -m http.server 8000
 - [x] Étape 3 : bibliothèque d'exercices
 - [x] Étape 4 : générateur de séance
 - [x] Étape 5 : pendant la séance (chrono, charges, répétitions)
-- [ ] Étape 6 : historique et progression
+- [x] Étape 6 : historique et progression
 - [ ] Étape 7 : sauvegarde (export / import)

@@ -1,0 +1,381 @@
+'use strict';
+
+/*
+  Historique et progression : chiffres clés, séances par semaine,
+  courbe de progression par exercice, liste des séances passées.
+*/
+
+const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function parseDay(str) {
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function shortDate(str) {
+  const d = parseDay(str);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+function longDate(str) {
+  const d = parseDay(str);
+  const day = DAY_NAMES[d.getDay()];
+  return `${day[0].toUpperCase() + day.slice(1)} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+// Lundi de la semaine d'une date.
+function mondayOf(d) {
+  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  m.setDate(m.getDate() - ((m.getDay() + 6) % 7));
+  return m;
+}
+
+function svg(tag, attrs = {}) {
+  const e = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+
+/* ---------- Meilleure performance d'une séance pour un exercice ---------- */
+
+// Ce qu'on suit : la charge (exos chargés), sinon les répétitions, sinon la durée.
+function metricOf(ex) {
+  if (ex.mode === 'time') return { key: 'seconds', unit: 's', label: 'Durée tenue' };
+  if (ex.loaded && ex.log.some((l) => l.weight > 0)) return { key: 'weight', unit: null, label: 'Charge max' };
+  return { key: 'reps', unit: 'reps', label: 'Répétitions max' };
+}
+
+function bestOf(ex) {
+  const m = metricOf(ex);
+  let best = null;
+  for (const l of ex.log) {
+    const v = l[m.key] || 0;
+    // À charge égale, on garde la série avec le plus de répétitions.
+    if (!best || v > best.value || (m.key === 'weight' && v === best.value && (l.reps || 0) > (best.reps || 0))) {
+      best = { value: v, reps: l.reps, weight: l.weight, seconds: l.seconds };
+    }
+  }
+  return best && best.value > 0 ? { ...best, metric: m } : null;
+}
+
+function bestText(b, unit) {
+  if (b.metric.key === 'weight') return `${b.weight} ${unit} × ${b.reps}`;
+  if (b.metric.key === 'seconds') return `${b.seconds} s`;
+  return `${b.reps} reps`;
+}
+
+// Points de la courbe d'un exercice : une valeur par séance.
+function seriesFor(exId, history) {
+  const pts = [];
+  for (const h of history) {
+    const ex = (h.exercises || []).find((e) => e.id === exId);
+    if (!ex || !ex.log || !ex.log.length) continue;
+    const b = bestOf(ex);
+    if (b) pts.push({ date: h.date, unit: h.unit, best: b });
+  }
+  // Ne mélange pas les unités : on garde celle de la séance la plus récente.
+  if (pts.length && pts[pts.length - 1].best.metric.key === 'weight') {
+    const unit = pts[pts.length - 1].unit;
+    return pts.filter((p) => p.unit === unit && p.best.metric.key === 'weight');
+  }
+  return pts.filter((p) => p.best.metric.key !== 'weight');
+}
+
+// Records battus pendant une séance (pour le récapitulatif de fin).
+function newRecords(items, unit) {
+  const history = loadHistory();
+  const recs = [];
+  for (const it of items) {
+    if (!it.log.length) continue;
+    const now = bestOf({ mode: it.mode, loaded: it.loaded, log: it.log });
+    if (!now) continue;
+    const prev = seriesFor(it.id, history).filter((p) => p.best.metric.key === now.metric.key);
+    if (!prev.length) continue; // première fois : pas un record, juste une référence
+    const before = Math.max(...prev.map((p) => p.best.value));
+    if (now.value > before) recs.push(`${it.name} : ${bestText(now, unit)}`);
+  }
+  return recs;
+}
+
+/* ---------- Graphiques ---------- */
+
+function chartWidth(box) {
+  return Math.max(260, Math.min(600, box.clientWidth || 320));
+}
+
+// Séances par semaine, sur les 8 dernières semaines.
+function renderWeeksChart(box, readout, history) {
+  const weeks = [];
+  const thisMonday = mondayOf(new Date());
+  for (let k = 7; k >= 0; k--) {
+    const m = new Date(thisMonday);
+    m.setDate(m.getDate() - k * 7);
+    weeks.push({ start: m, count: 0 });
+  }
+  for (const h of history) {
+    const t = mondayOf(parseDay(h.date)).getTime();
+    const w = weeks.find((x) => x.start.getTime() === t);
+    if (w) w.count++;
+  }
+
+  const W = chartWidth(box);
+  const H = 150;
+  const pad = { top: 22, bottom: 24, left: 4, right: 4 };
+  const plotH = H - pad.top - pad.bottom;
+  const max = Math.max(3, ...weeks.map((w) => w.count));
+  const slot = (W - pad.left - pad.right) / weeks.length;
+  const barW = Math.min(24, slot * 0.5);
+  const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Séances par semaine, 8 dernières semaines' });
+  const baseY = pad.top + plotH;
+
+  const label = (w) => {
+    const isNow = w.start.getTime() === thisMonday.getTime();
+    return `${isNow ? 'Cette semaine' : 'Semaine du ' + w.start.getDate() + ' ' + MONTHS[w.start.getMonth()]} : ${w.count} séance${w.count > 1 ? 's' : ''}`;
+  };
+
+  weeks.forEach((w, idx) => {
+    const cx = pad.left + slot * idx + slot / 2;
+    if (w.count > 0) {
+      const h = (w.count / max) * plotH;
+      const x = cx - barW / 2;
+      const y = baseY - h;
+      const r = Math.min(4, h);
+      // Barre arrondie en haut, carrée en bas.
+      s.append(svg('path', {
+        d: `M${x},${baseY} V${y + r} Q${x},${y} ${x + r},${y} H${x + barW - r} Q${x + barW},${y} ${x + barW},${y + r} V${baseY} Z`,
+        class: 'c-bar',
+      }));
+      const t = svg('text', { x: cx, y: y - 6, class: 'c-val', 'text-anchor': 'middle' });
+      t.textContent = w.count;
+      s.append(t);
+    }
+    if (idx === 0 || idx === weeks.length - 1 || idx === 4) {
+      const last = idx === weeks.length - 1;
+      const t = svg('text', {
+        x: idx === 0 ? pad.left : last ? W - pad.right : cx, y: H - 6, class: 'c-axis',
+        'text-anchor': idx === 0 ? 'start' : last ? 'end' : 'middle',
+      });
+      t.textContent = idx === weeks.length - 1 ? 'cette sem.' : `${w.start.getDate()} ${MONTHS[w.start.getMonth()]}`;
+      s.append(t);
+    }
+    // Zone de toucher : toute la colonne.
+    const hit = svg('rect', { x: cx - slot / 2, y: pad.top - 20, width: slot, height: plotH + 20, class: 'c-hit', tabindex: 0, 'aria-label': label(w) });
+    const show = () => { readout.textContent = label(w); };
+    hit.addEventListener('pointerenter', show);
+    hit.addEventListener('click', show);
+    hit.addEventListener('focus', show);
+    s.append(hit);
+  });
+  s.append(svg('line', { x1: pad.left, x2: W - pad.right, y1: baseY + 0.5, y2: baseY + 0.5, class: 'c-grid' }));
+
+  box.replaceChildren(s);
+  readout.textContent = label(weeks[weeks.length - 1]);
+}
+
+// Courbe de progression d'un exercice.
+function renderProgressChart(box, readout, table, pts) {
+  if (pts.length < 2) {
+    box.replaceChildren(el('p', 'muted small', pts.length
+      ? 'Une seule séance pour l\'instant : la courbe apparaîtra à la prochaine.'
+      : 'Pas encore de données.'));
+    readout.textContent = '';
+    table.replaceChildren();
+    return;
+  }
+  const unit = pts[pts.length - 1].unit;
+  const W = chartWidth(box);
+  const H = 170;
+  const pad = { top: 16, bottom: 24, left: 36, right: 44 };
+  const values = pts.map((p) => p.best.value);
+  let lo = Math.min(...values);
+  let hi = Math.max(...values);
+  if (lo === hi) { lo = Math.max(0, lo - 1); hi += 1; }
+  const span = hi - lo;
+  // Échelle sur des nombres ronds.
+  const step = span <= 5 ? 1 : span <= 20 ? 5 : span <= 50 ? 10 : 20;
+  lo = Math.max(0, Math.floor((lo - span * 0.1) / step) * step);
+  hi = Math.ceil((hi + span * 0.1) / step) * step;
+  const x = (i) => pad.left + (i / (pts.length - 1)) * (W - pad.left - pad.right);
+  const y = (v) => pad.top + (1 - (v - lo) / (hi - lo)) * (H - pad.top - pad.bottom);
+  const fmtV = (v) => String(Math.round(v * 10) / 10);
+  const valText = (p) => bestText(p.best, unit);
+
+  const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Progression de l\'exercice' });
+  // Repères : bas et haut de l'échelle.
+  for (const v of [lo, hi]) {
+    s.append(svg('line', { x1: pad.left, x2: W - pad.right, y1: Math.round(y(v)) + 0.5, y2: Math.round(y(v)) + 0.5, class: 'c-grid' }));
+    const t = svg('text', { x: pad.left - 6, y: y(v) + 4, class: 'c-axis', 'text-anchor': 'end' });
+    t.textContent = fmtV(v);
+    s.append(t);
+  }
+  for (const [i, anchor] of [[0, 'start'], [pts.length - 1, 'end']]) {
+    const t = svg('text', { x: x(i), y: H - 6, class: 'c-axis', 'text-anchor': anchor });
+    t.textContent = shortDate(pts[i].date);
+    s.append(t);
+  }
+  s.append(svg('polyline', { points: pts.map((p, i) => `${x(i)},${y(p.best.value)}`).join(' '), class: 'c-line' }));
+
+  pts.forEach((p, i) => {
+    s.append(svg('circle', { cx: x(i), cy: y(p.best.value), r: 4.5, class: 'c-dot' }));
+  });
+  // Valeur affichée seulement au dernier point.
+  const last = pts[pts.length - 1];
+  const lt = svg('text', { x: x(pts.length - 1) + 8, y: y(last.best.value) + 4, class: 'c-val' });
+  lt.textContent = fmtV(last.best.value);
+  s.append(lt);
+
+  // Zones de toucher larges autour de chaque point.
+  pts.forEach((p, i) => {
+    const hit = svg('circle', { cx: x(i), cy: y(p.best.value), r: 18, class: 'c-hit', tabindex: 0, 'aria-label': `${shortDate(p.date)} : ${valText(p)}` });
+    const show = () => { readout.textContent = `${shortDate(p.date)} : ${valText(p)}`; };
+    hit.addEventListener('pointerenter', show);
+    hit.addEventListener('click', show);
+    hit.addEventListener('focus', show);
+    s.append(hit);
+  });
+  box.replaceChildren(s);
+  readout.textContent = `Dernière fois (${shortDate(last.date)}) : ${valText(last)}`;
+
+  // Tableau des valeurs, replié.
+  const d = el('details', 'c-table');
+  d.append(el('summary', null, 'Voir les valeurs'));
+  const tbl = el('table');
+  for (const p of [...pts].reverse()) {
+    const tr = el('tr');
+    tr.append(el('td', null, shortDate(p.date)), el('td', null, valText(p)));
+    tbl.append(tr);
+  }
+  d.append(tbl);
+  table.replaceChildren(d);
+}
+
+/* ---------- Écran Historique ---------- */
+
+let progressExId = null;
+
+function renderHistory() {
+  const history = loadHistory().sort((a, b) => a.startedAt - b.startedAt);
+  const empty = document.getElementById('histEmpty');
+  const content = document.getElementById('histContent');
+  if (!history.length) {
+    empty.hidden = false;
+    content.hidden = true;
+    return;
+  }
+  empty.hidden = true;
+  content.hidden = false;
+
+  // Chiffres clés.
+  const now = new Date();
+  const monday = mondayOf(now).getTime();
+  const week = history.filter((h) => parseDay(h.date).getTime() >= monday).length;
+  const month = history.filter((h) => {
+    const d = parseDay(h.date);
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }).length;
+  const tiles = [['Cette semaine', week], ['Ce mois-ci', month], ['Au total', history.length]];
+  document.getElementById('histTiles').replaceChildren(...tiles.map(([l, v]) => {
+    const t = el('div', 'tile');
+    t.append(el('span', 'tile-value', v), el('span', 'tile-label', l));
+    return t;
+  }));
+
+  renderWeeksChart(document.getElementById('weeksChart'), document.getElementById('weeksReadout'), history);
+
+  // Choix de l'exercice à suivre : ceux déjà faits, le plus récent d'abord.
+  const seen = new Map();
+  for (const h of [...history].reverse()) {
+    for (const ex of h.exercises || []) {
+      if (!seen.has(ex.id) && ex.cat !== 'mobilite' && ex.log && ex.log.length) seen.set(ex.id, ex.name);
+    }
+  }
+  const select = document.getElementById('progressSelect');
+  const opts = [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1], 'fr'));
+  select.replaceChildren(...opts.map(([id, name]) => {
+    const o = el('option', null, name);
+    o.value = id;
+    return o;
+  }));
+  if (!progressExId || !seen.has(progressExId)) {
+    // Par défaut : l'exercice avec le plus de séances.
+    let bestId = null;
+    let bestN = 0;
+    for (const id of seen.keys()) {
+      const n = seriesFor(id, history).length;
+      if (n > bestN) { bestN = n; bestId = id; }
+    }
+    progressExId = bestId;
+  }
+  document.getElementById('progressCard').hidden = !progressExId;
+  if (progressExId) {
+    select.value = progressExId;
+    renderProgress(history);
+  }
+
+  renderSessionList(history);
+}
+
+function renderProgress(history) {
+  const pts = seriesFor(progressExId, history);
+  const record = document.getElementById('progressRecord');
+  if (pts.length) {
+    const unit = pts[pts.length - 1].unit;
+    const best = pts.reduce((a, p) => (p.best.value > a.best.value ? p : a));
+    record.textContent = `🏆 Record : ${bestText(best.best, unit)} (${shortDate(best.date)}) · ${best.best.metric.label.toLowerCase()}`;
+  } else {
+    record.textContent = '';
+  }
+  renderProgressChart(document.getElementById('progressChart'), document.getElementById('progressReadout'), document.getElementById('progressTable'), pts);
+}
+
+function renderSessionList(history) {
+  const list = document.getElementById('histList');
+  const items = [...history].reverse().map((h) => {
+    const d = el('details', 'ex hist');
+    const sum = el('summary');
+    const sets = (h.exercises || []).reduce((n, e) => n + e.log.length, 0);
+    const minutes = Math.max(1, Math.round((h.finishedAt - h.startedAt) / 60000));
+    sum.append(el('span', 'ex-name', longDate(h.date)));
+    sum.append(el('span', 'ex-meta', `${h.label} · ${minutes} min · ${sets} série${sets > 1 ? 's' : ''}`));
+    d.append(sum);
+    const body = el('div', 'ex-body');
+    const ul = el('ul');
+    for (const ex of h.exercises || []) {
+      const txt = ex.log.map((l) => l.seconds ? `${l.seconds} s` : (l.weight ? `${l.reps}×${l.weight}` : `${l.reps}`)).join(' · ');
+      ul.append(el('li', null, `${ex.name} : ${txt}${ex.log.some((l) => l.weight) ? ' ' + h.unit : ''}`));
+    }
+    body.append(ul);
+    const del = el('button', 'btn btn-ghost btn-small', 'Supprimer cette séance');
+    del.dataset.deleteSession = h.id;
+    body.append(del);
+    d.append(body);
+    return d;
+  });
+  list.replaceChildren(...items);
+}
+
+function initHistoryUI() {
+  document.getElementById('progressSelect').addEventListener('change', (e) => {
+    progressExId = e.target.value;
+    renderProgress(loadHistory().sort((a, b) => a.startedAt - b.startedAt));
+  });
+  document.getElementById('histList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-delete-session]');
+    if (!b) return;
+    if (!confirm('Supprimer définitivement cette séance de l\'historique ?')) return;
+    const h = loadHistory().filter((x) => x.id !== b.dataset.deleteSession);
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
+      toast('Séance supprimée');
+    } catch {
+      toast('⚠️ Impossible de supprimer');
+    }
+    renderHistory();
+  });
+  // Les graphiques prennent la largeur de l'écran : on les redessine si elle change.
+  let t;
+  window.addEventListener('resize', () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      if (!document.getElementById('view-historique').hidden) renderHistory();
+    }, 200);
+  });
+}

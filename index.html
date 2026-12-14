@@ -53,8 +53,29 @@
     </section>
 
     <section class="view" id="view-historique" data-title="Historique" hidden>
-      <div class="card">
+      <div class="card" id="histEmpty">
         <p class="muted">Tes séances terminées s'afficheront ici, avec ta progression.</p>
+      </div>
+      <div id="histContent" class="hist-content" hidden>
+        <div class="tiles" id="histTiles"></div>
+
+        <div class="card">
+          <h2>Séances par semaine</h2>
+          <p class="muted small c-readout" id="weeksReadout" aria-live="polite"></p>
+          <div class="chart" id="weeksChart"></div>
+        </div>
+
+        <div class="card" id="progressCard">
+          <h2>Progression</h2>
+          <select class="select" id="progressSelect" aria-label="Exercice"></select>
+          <p class="record" id="progressRecord"></p>
+          <p class="muted small c-readout" id="progressReadout" aria-live="polite"></p>
+          <div class="chart" id="progressChart"></div>
+          <div id="progressTable"></div>
+        </div>
+
+        <h2 class="block-title">Mes séances</h2>
+        <div class="exlist" id="histList"></div>
       </div>
     </section>
 
@@ -112,6 +133,7 @@
   <script src="exercises.js"></script>
   <script src="generator.js"></script>
   <script src="workout.js"></script>
+  <script src="history.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

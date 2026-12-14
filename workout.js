@@ -38,14 +38,20 @@ function loadHistory() {
   return [];
 }
 
-// Dernière série enregistrée pour cet exercice (pour pré-remplir la charge).
-function lastLoggedSet(exId) {
+// Dernière fois que cet exercice a été fait : { ex, unit }.
+function lastExerciseEntry(exId) {
   const h = loadHistory();
   for (let i = h.length - 1; i >= 0; i--) {
     const ex = (h[i].exercises || []).find((e) => e.id === exId);
-    if (ex && ex.log && ex.log.length) return { ...ex.log[ex.log.length - 1], unit: h[i].unit };
+    if (ex && ex.log && ex.log.length) return { ex, unit: h[i].unit };
   }
   return null;
+}
+
+// Dernière série enregistrée pour cet exercice (pour pré-remplir la charge).
+function lastLoggedSet(exId) {
+  const last = lastExerciseEntry(exId);
+  return last ? { ...last.ex.log[last.ex.log.length - 1], unit: last.unit } : null;
 }
 
 /* ---------- Démarrer / reprendre ---------- */
@@ -86,12 +92,24 @@ function startWorkout(session) {
 function prepareDraft() {
   const it = wo.items[wo.pos.i];
   let weight = 0;
+  let suggest = null;
   if (it.loaded) {
     const prevThisSession = it.log[it.log.length - 1];
     const prev = prevThisSession || lastLoggedSet(it.id);
     if (prev && prev.weight != null && (!prev.unit || prev.unit === wo.unit)) weight = prev.weight;
+    // Progression : si toutes les séries ont été réussies la dernière fois, on monte la charge.
+    if (!prevThisSession) {
+      const last = lastExerciseEntry(it.id);
+      const ex = last && last.ex;
+      const inc = wo.unit === 'kg' ? 2 : 5;
+      if (ex && last.unit === wo.unit && ex.target && ex.sets && ex.log.length >= ex.sets
+          && ex.log.every((l) => l.weight > 0 && l.reps >= ex.target)) {
+        weight = Math.max(...ex.log.map((l) => l.weight)) + inc;
+        suggest = weight;
+      }
+    }
   }
-  wo.draft = { reps: it.reps || 0, weight };
+  wo.draft = { reps: it.reps || 0, weight, suggest };
 }
 
 /* ---------- Avancer dans la séance ---------- */
@@ -151,6 +169,7 @@ function saveToHistory() {
     unit: wo.unit,
     exercises: wo.items.filter((it) => it.log.length).map((it) => ({
       id: it.id, name: it.name, cat: it.cat, mode: it.mode, loaded: it.loaded, log: it.log,
+      sets: it.sets, target: it.reps || it.seconds || null,
     })),
   };
   const h = loadHistory();
@@ -348,6 +367,13 @@ function renderWorkout() {
     card.append(el('p', 'wo-big', 'Bravo 💪'));
     card.append(el('p', null, `${sets} série${sets > 1 ? 's' : ''} en ${minutes} min`));
     if (volume) card.append(el('p', 'muted', `Volume soulevé : ${Math.round(volume)} ${wo.unit}`));
+    const recs = newRecords(wo.items, wo.unit);
+    if (recs.length) {
+      const r = el('div', 'records');
+      r.append(el('p', 'records-title', `🏆 Nouveau${recs.length > 1 ? 'x' : ''} record${recs.length > 1 ? 's' : ''} !`));
+      for (const t of recs) r.append(el('p', null, t));
+      card.append(r);
+    }
     const list = el('ul', 'wo-recap');
     for (const x of wo.items) {
       if (!x.log.length) continue;
@@ -407,10 +433,13 @@ function renderWorkout() {
   card.append(el('p', 'wo-name', it.name));
   card.append(el('p', 'wo-set', it.sets > 1 ? `Série ${wo.pos.set + 1} sur ${it.sets}` : 'Une seule série'));
   card.append(el('p', 'wo-target', 'Objectif : ' + targetText(it)));
-  if (it.loaded) {
+  if (it.loaded && !it.log.length) {
     const last = lastLoggedSet(it.id);
-    if (last && last.weight && !it.log.length) {
+    if (last && last.weight) {
       card.append(el('p', 'muted small', `La dernière fois : ${last.reps} × ${last.weight} ${last.unit || wo.unit}`));
+    }
+    if (wo.draft.suggest) {
+      card.append(el('p', 'suggest', `📈 Toutes tes séries réussies la dernière fois : on passe à ${wo.draft.suggest} ${wo.unit}. Ajuste si besoin.`));
     }
   }
   card.append(cuesFor(it.id));
