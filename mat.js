@@ -49,3 +49,75 @@ function addMat({ minutes, type, date }, now = new Date()) {
 function deleteMat(id) {
   saveMats(loadMats().filter((m) => m.id !== id));
 }
+
+/* ---------- Affichage ---------- */
+
+function fmtMinutes(min) {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
+}
+
+function matLabel(mat) {
+  const type = MAT_TYPES.find(([k]) => k === mat.type);
+  return `${type ? type[1] : mat.type} · ${fmtMinutes(mat.minutes)}`;
+}
+
+const MAT_CHOICES = {
+  day: [['auj', 'Aujourd\'hui'], ['hier', 'Hier']],
+  minutes: [['60', '1 h'], ['90', '1 h 30'], ['120', '2 h'], ['autre', 'Autre']],
+  type: MAT_TYPES,
+};
+const MAT_DEFAULTS = { day: 'auj', minutes: '90', type: 'cours' };
+let matDraft = { ...MAT_DEFAULTS };
+
+function renderMatForm() {
+  for (const box of document.querySelectorAll('[data-mat]')) {
+    for (const b of box.children) b.setAttribute('aria-pressed', matDraft[box.dataset.mat] === b.dataset.value);
+  }
+  document.getElementById('matOtherRow').hidden = matDraft.minutes !== 'autre';
+}
+
+function initMatUI() {
+  for (const box of document.querySelectorAll('[data-mat]')) {
+    for (const [value, label] of MAT_CHOICES[box.dataset.mat]) {
+      const b = el('button', 'chip', label);
+      b.type = 'button';
+      b.dataset.value = value;
+      box.append(b);
+    }
+    box.addEventListener('click', (e) => {
+      const chip = e.target.closest('.chip');
+      if (!chip) return;
+      matDraft[box.dataset.mat] = chip.dataset.value;
+      renderMatForm();
+      if (chip.dataset.value === 'autre') document.getElementById('matOther').focus();
+    });
+  }
+  document.getElementById('matBtn').addEventListener('click', () => {
+    matDraft = { ...MAT_DEFAULTS };
+    document.getElementById('matOther').value = '';
+    renderMatForm();
+  });
+  document.getElementById('matSave').addEventListener('click', () => {
+    let minutes = Number(matDraft.minutes);
+    if (matDraft.minutes === 'autre') minutes = Math.round(parseFloat(document.getElementById('matOther').value));
+    if (!(minutes >= 1 && minutes <= 600)) {
+      toast('⚠️ Durée entre 1 et 600 minutes');
+      return;
+    }
+    const day = new Date();
+    if (matDraft.day === 'hier') day.setDate(day.getDate() - 1);
+    try {
+      addMat({ minutes, type: matDraft.type, date: dateKey(day) });
+    } catch {
+      toast('⚠️ Impossible d\'enregistrer');
+      return;
+    }
+    toast('Entraînement enregistré 🥋');
+    showView('seance');
+    if (typeof checkAchievements === 'function') checkAchievements();
+  });
+  renderMatForm();
+}

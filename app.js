@@ -4,7 +4,7 @@ const APP_VERSION = '0.7.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
-const VIEWS = ['seance', 'historique', 'profil', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
+const VIEWS = ['seance', 'historique', 'profil', 'jjb', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
 
 function showView(name) {
   if (!VIEWS.includes(name)) name = 'seance';
@@ -359,6 +359,7 @@ buildLibraryFilters();
 initWorkoutUI();
 initHistoryUI();
 initBackupUI();
+initMatUI();
 renderSettings();
 showView(location.hash.slice(1));
 window.addEventListener('hashchange', () => showView(location.hash.slice(1)));

@@ -253,9 +253,10 @@ let progressExId = null;
 
 function renderHistory() {
   const history = loadHistory().sort((a, b) => a.startedAt - b.startedAt);
+  const mats = loadMats();
   const empty = document.getElementById('histEmpty');
   const content = document.getElementById('histContent');
-  if (!history.length) {
+  if (!history.length && !mats.length) {
     empty.hidden = false;
     content.hidden = true;
     return;
@@ -310,7 +311,7 @@ function renderHistory() {
     renderProgress(history);
   }
 
-  renderSessionList(history);
+  renderSessionList(history, mats);
 }
 
 function renderProgress(history) {
@@ -326,9 +327,27 @@ function renderProgress(history) {
   renderProgressChart(document.getElementById('progressChart'), document.getElementById('progressReadout'), document.getElementById('progressTable'), pts);
 }
 
-function renderSessionList(history) {
+function renderMatItem(m) {
+  const d = el('details', 'ex hist mat');
+  const sum = el('summary');
+  sum.append(el('span', 'ex-name', longDate(m.date)));
+  sum.append(el('span', 'ex-meta', '🥋 ' + matLabel(m)));
+  d.append(sum);
+  const body = el('div', 'ex-body');
+  const del = el('button', 'btn btn-ghost btn-small', 'Supprimer cet entraînement');
+  del.dataset.deleteMat = m.id;
+  body.append(del);
+  d.append(body);
+  return d;
+}
+
+// Séances de prépa et entraînements de JJB mélangés, du plus récent au plus ancien.
+function renderSessionList(history, mats = []) {
   const list = document.getElementById('histList');
-  const items = [...history].reverse().map((h) => {
+  const all = [...history.map((h) => ({ at: h.startedAt, h })), ...mats.map((m) => ({ at: m.startedAt, m }))]
+    .sort((a, b) => b.at - a.at);
+  const items = all.map(({ h, m }) => {
+    if (m) return renderMatItem(m);
     const d = el('details', 'ex hist');
     const sum = el('summary');
     const sets = (h.exercises || []).reduce((n, e) => n + e.log.length, 0);
@@ -358,6 +377,18 @@ function initHistoryUI() {
     renderProgress(loadHistory().sort((a, b) => a.startedAt - b.startedAt));
   });
   document.getElementById('histList').addEventListener('click', (e) => {
+    const bm = e.target.closest('[data-delete-mat]');
+    if (bm) {
+      if (!confirm('Supprimer définitivement cet entraînement de JJB ?')) return;
+      try {
+        deleteMat(bm.dataset.deleteMat);
+        toast('Entraînement supprimé');
+      } catch {
+        toast('⚠️ Impossible de supprimer');
+      }
+      renderHistory();
+      return;
+    }
     const b = e.target.closest('[data-delete-session]');
     if (!b) return;
     if (!confirm('Supprimer définitivement cette séance de l\'historique ?')) return;

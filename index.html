@@ -33,6 +33,8 @@
         <button class="btn" id="shuffleBtn">🔀 Autre séance</button>
       </div>
 
+      <button class="btn" id="matBtn" data-goto="jjb">🥋 J'ai fait du JJB</button>
+
       <div class="card" id="welcomeCard">
         <p class="big">Bienvenue dans <strong>BJJ Prep</strong> 🥋</p>
         <p class="muted">Ici apparaîtra ta séance du jour, adaptée à tes jours de BJJ et à ton matériel.</p>
@@ -78,6 +80,26 @@
         <h2 class="block-title">Mes séances</h2>
         <div class="exlist" id="histList"></div>
       </div>
+    </section>
+
+    <section class="view" id="view-jjb" data-title="Entraînement JJB" data-parent="seance" hidden>
+      <div class="card">
+        <h2>Quand ?</h2>
+        <div class="chips chips-2" data-mat="day"></div>
+      </div>
+      <div class="card">
+        <h2>Combien de temps ?</h2>
+        <div class="chips" data-mat="minutes"></div>
+        <div class="bw-row" id="matOtherRow" hidden>
+          <input class="stepval bw-input" id="matOther" type="number" inputmode="numeric" min="1" max="600" step="1" aria-label="Durée en minutes">
+          <span class="bw-unit">min</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Quel type ?</h2>
+        <div class="chips chips-stack" data-mat="type"></div>
+      </div>
+      <button class="btn btn-primary btn-big" id="matSave">✓ Enregistrer</button>
     </section>
 
     <section class="view" id="view-profil" data-title="Profil" hidden>
