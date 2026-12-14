@@ -80,6 +80,10 @@
       </div>
     </section>
 
+    <section class="view" id="view-profil" data-title="Profil" hidden>
+      <div id="profile" class="profile"></div>
+    </section>
+
     <section class="view" id="view-reglages" data-title="Réglages" hidden>
       <p class="muted small">Touche pour choisir. Tout est enregistré tout seul, dans ton téléphone.</p>
 
@@ -110,9 +114,32 @@
         <h2>Unité de poids</h2>
         <div class="chips chips-2" data-setting="unit"></div>
       </div>
+
+      <div class="card">
+        <h2>Mon poids de corps</h2>
+        <p class="muted small">Sert à calculer tes niveaux de force avec charge.</p>
+        <div class="bw-row">
+          <input class="stepval bw-input" id="bodyweight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="—" aria-label="Poids de corps">
+          <span class="bw-unit" id="bodyweightUnit">kg</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Barème de force</h2>
+        <p class="muted small">Sert seulement à calculer tes niveaux de force.</p>
+        <div class="chips chips-2" data-setting="standard"></div>
+      </div>
+
+      <div class="card">
+        <h2>Objectif par semaine</h2>
+        <p class="muted small">Séances de prépa + entraînements de JJB. Atteins-le chaque semaine pour faire grimper ta série.</p>
+        <div class="chips chips-days" data-setting="weeklyGoal"></div>
+      </div>
+
+      <button class="btn" id="gotoBackup" data-goto="sauvegarde">💾 Sauvegarde et données</button>
     </section>
 
-    <section class="view" id="view-sauvegarde" data-title="Sauvegarde" hidden>
+    <section class="view" id="view-sauvegarde" data-title="Sauvegarde" data-parent="reglages" hidden>
       <div class="card">
         <p>Tes données restent <strong>uniquement dans ce téléphone</strong>. Si tu effaces les données du navigateur ou changes de téléphone, elles sont perdues.</p>
         <p class="muted">Exporte régulièrement une sauvegarde et range-la en lieu sûr (Fichiers, Drive, mail…).</p>
@@ -132,8 +159,8 @@
   <nav class="bottomnav" aria-label="Navigation">
     <button class="navbtn" data-view="seance"><span class="ico">🏋️</span><span>Séance</span></button>
     <button class="navbtn" data-view="historique"><span class="ico">📈</span><span>Historique</span></button>
+    <button class="navbtn" data-view="profil"><span class="ico">🏅</span><span>Profil</span></button>
     <button class="navbtn" data-view="reglages"><span class="ico">⚙️</span><span>Réglages</span></button>
-    <button class="navbtn" data-view="sauvegarde"><span class="ico">💾</span><span>Sauvegarde</span></button>
   </nav>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>

@@ -271,3 +271,9 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
   font: inherit; cursor: pointer; touch-action: manipulation;
 }
 .reminder[hidden] { display: none; }
+
+/* Poids de corps */
+.bw-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.bw-input { max-width: 160px; }
+.bw-unit { color: var(--muted); font-weight: 700; font-size: 1.2rem; }
+.profile { display: flex; flex-direction: column; gap: 16px; }
