@@ -9,6 +9,7 @@ const FILES = [
   'settings.js',
   'exercises.js',
   'generator.js',
+  'mat.js',
   'workout.js',
   'history.js',
   'backup.js',
