@@ -26,6 +26,8 @@
           <p class="big"><strong id="sessionLabel"></strong> <span class="pill" id="sessionMinutes"></span></p>
           <p class="muted" id="sessionReason"></p>
         </div>
+        <div class="card done-today" id="doneToday" hidden>✅ Séance enregistrée aujourd'hui. Bien joué !</div>
+        <button class="btn btn-primary btn-big" id="startBtn">▶ Démarrer la séance</button>
         <div id="sessionBlocks"></div>
         <button class="btn" id="shuffleBtn">🔀 Autre séance</button>
       </div>
@@ -44,6 +46,10 @@
       <button type="button" class="chip chip-toggle" id="libMine" aria-pressed="true">Seulement ceux qui me conviennent</button>
       <p class="muted small" id="libCount"></p>
       <div class="exlist" id="libList"></div>
+    </section>
+
+    <section class="view" id="view-workout" data-title="En cours" data-parent="seance" hidden>
+      <div id="wo" class="wo"></div>
     </section>
 
     <section class="view" id="view-historique" data-title="Historique" hidden>
@@ -105,6 +111,7 @@
 
   <script src="exercises.js"></script>
   <script src="generator.js"></script>
+  <script src="workout.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

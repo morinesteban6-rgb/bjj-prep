@@ -1,10 +1,10 @@
 'use strict';
 
-const APP_VERSION = '0.4.0';
+const APP_VERSION = '0.5.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
-const VIEWS = ['seance', 'historique', 'reglages', 'sauvegarde', 'bibliotheque'];
+const VIEWS = ['seance', 'historique', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
 
 function showView(name) {
   if (!VIEWS.includes(name)) name = 'seance';
@@ -17,6 +17,9 @@ function showView(name) {
   back.hidden = !parent;
   back.dataset.goto = parent || '';
   if (name === 'bibliotheque') renderLibrary();
+  if (name === 'seance') renderSession();
+  onWorkoutView(name === 'workout');
+  document.body.classList.toggle('in-workout', name === 'workout');
   for (const b of document.querySelectorAll('.navbtn')) {
     if (b.dataset.view === (parent || name)) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
@@ -169,6 +172,7 @@ function renderSummary() {
   if (!settings.configured) {
     box.hidden = true;
     btn.textContent = 'Commencer par mes réglages';
+    btn.classList.add('btn-primary');
     return;
   }
   const days = labelsOf('bjjDays');
@@ -189,6 +193,7 @@ function renderSummary() {
   }));
   box.hidden = false;
   btn.textContent = 'Modifier mes réglages';
+  btn.classList.remove('btn-primary');
 }
 
 /* ---------- Bibliothèque d'exercices ---------- */
@@ -320,6 +325,23 @@ function renderSession() {
   });
   document.getElementById('sessionBlocks').replaceChildren(...blocks);
   box.hidden = false;
+
+  // Bouton principal : démarrer, ou reprendre une séance déjà commencée.
+  const start = document.getElementById('startBtn');
+  const shuffle = document.getElementById('shuffleBtn');
+  if (wo) {
+    const total = wo.items.reduce((n, it) => n + it.sets, 0);
+    const done = wo.items.reduce((n, it) => n + it.log.length, 0);
+    start.textContent = wo.phase === 'done'
+      ? '✓ Terminer et enregistrer la séance'
+      : `▶ Reprendre la séance (${done}/${total} séries)`;
+    shuffle.hidden = true;
+  } else {
+    start.textContent = '▶ Démarrer la séance';
+    shuffle.hidden = false;
+  }
+  const today = dateKey(now);
+  document.getElementById('doneToday').hidden = !loadHistory().some((h) => h.date === today);
 }
 
 function dosageText(it) {
@@ -342,6 +364,11 @@ function renderSessionItem(it) {
   d.append(body);
   return d;
 }
+
+document.getElementById('startBtn').addEventListener('click', () => {
+  if (wo) showView('workout');
+  else if (currentSession) startWorkout(currentSession);
+});
 
 document.getElementById('shuffleBtn').addEventListener('click', () => {
   const date = dateKey(new Date());
@@ -373,6 +400,7 @@ function toast(text) {
 document.getElementById('version').textContent = 'v' + APP_VERSION;
 buildSettings();
 buildLibraryFilters();
+initWorkoutUI();
 renderSettings();
 showView(location.hash.slice(1));
 window.addEventListener('hashchange', () => showView(location.hash.slice(1)));

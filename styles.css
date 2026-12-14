@@ -168,3 +168,63 @@ h2 { margin: 0 0 4px; font-size: 1.2rem; }
 .block { display: flex; flex-direction: column; gap: 8px; }
 .block-title { color: var(--muted); font-size: .95rem; text-transform: uppercase; letter-spacing: .05em; margin: 4px 4px 0; }
 .ex-dose { color: var(--accent); font-weight: 700; }
+
+.btn[hidden] { display: none; }
+.btn-big { min-height: 80px; font-size: 1.35rem; }
+.btn-ghost { background: transparent; border: 2px solid var(--surface-2); color: var(--muted); font-size: 1rem; }
+.btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.center { text-align: center; }
+.done-today { color: var(--ok); font-weight: 700; }
+.done-today[hidden] { display: none; }
+
+/* Séance en cours */
+.wo { display: flex; flex-direction: column; gap: 16px; }
+.wo-head p { margin: 0 0 8px; }
+.progress { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.progress-bar { height: 100%; background: var(--accent); border-radius: 999px; transition: width .3s; }
+.wo-name { font-size: 1.6rem; font-weight: 800; line-height: 1.2; }
+.wo-set { color: var(--muted); font-weight: 600; }
+.wo-target { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+.wo-cues summary { color: var(--muted); cursor: pointer; padding: 6px 0; }
+.wo-cues ul { margin: 4px 0 0; padding-left: 20px; }
+
+.steppers { display: flex; flex-direction: column; gap: 12px; }
+.stepper { background: var(--surface); border-radius: var(--radius); padding: 12px 16px; }
+.stepper-label { display: block; color: var(--muted); font-weight: 600; margin-bottom: 8px; }
+.stepper-unit { display: block; text-align: center; color: var(--muted); margin-top: 4px; }
+.stepper-row { display: grid; grid-template-columns: 72px 1fr 72px; gap: 10px; align-items: center; }
+.stepbtn {
+  height: 64px; border: 0; border-radius: 14px;
+  background: var(--surface-2); color: var(--text);
+  font-size: 2rem; font-weight: 700; touch-action: manipulation; user-select: none;
+}
+.stepbtn:active { transform: scale(.95); filter: brightness(1.2); }
+.stepval {
+  width: 100%; height: 64px; text-align: center;
+  background: var(--bg); color: var(--text);
+  border: 2px solid var(--surface-2); border-radius: 14px;
+  font: inherit; font-size: 2rem; font-weight: 800;
+  -moz-appearance: textfield;
+}
+.stepval::-webkit-inner-spin-button, .stepval::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+.wo-timer { text-align: center; padding: 28px 20px; }
+.wo-phase { font-size: 1.3rem; font-weight: 700; }
+.wo-clock {
+  font-size: 6rem; font-weight: 800; line-height: 1; margin: 12px 0 !important;
+  color: var(--accent); font-variant-numeric: tabular-nums;
+}
+.wo-big { font-size: 2rem; font-weight: 800; }
+.wo-recap { margin: 12px 0 0; padding-left: 20px; color: var(--muted); }
+.wo-recap li { margin-bottom: 4px; }
+
+/* Pendant la séance : pas de barre d'onglets, bouton principal toujours à portée de pouce */
+body.in-workout .bottomnav { display: none; }
+body.in-workout main { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
+.wo .btn-big {
+  position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 4;
+  box-shadow: 0 -12px 24px var(--bg);
+}
+.stepper { padding: 10px 14px; }
+.stepper-label { margin-bottom: 6px; }

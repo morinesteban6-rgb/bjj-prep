@@ -1,0 +1,548 @@
+'use strict';
+
+/*
+  Déroulé d'une séance : série par série, avec chrono de repos,
+  chrono pour les exercices en durée, saisie des répétitions et des charges.
+
+  La séance en cours est enregistrée à chaque action : si le téléphone se
+  verrouille ou si l'appli se ferme, on reprend exactement au même endroit.
+  Les chronos sont basés sur l'heure de fin (pas sur un compteur) : ils restent
+  justes même quand l'appli passe en arrière-plan.
+*/
+
+const CURRENT_KEY = 'bjjprep.current';
+const HISTORY_KEY = 'bjjprep.history';
+
+let wo = loadCurrent();   // séance en cours, ou null
+
+function loadCurrent() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CURRENT_KEY));
+    if (c && Array.isArray(c.items) && c.items.length && c.pos) return c;
+  } catch { /* abîmé : on ignore */ }
+  return null;
+}
+
+function saveCurrent() {
+  try {
+    if (wo) localStorage.setItem(CURRENT_KEY, JSON.stringify(wo));
+    else localStorage.removeItem(CURRENT_KEY);
+  } catch { /* stockage plein ou bloqué : la séance continue quand même */ }
+}
+
+function loadHistory() {
+  try {
+    const h = JSON.parse(localStorage.getItem(HISTORY_KEY));
+    if (Array.isArray(h)) return h;
+  } catch { /* abîmé */ }
+  return [];
+}
+
+// Dernière série enregistrée pour cet exercice (pour pré-remplir la charge).
+function lastLoggedSet(exId) {
+  const h = loadHistory();
+  for (let i = h.length - 1; i >= 0; i--) {
+    const ex = (h[i].exercises || []).find((e) => e.id === exId);
+    if (ex && ex.log && ex.log.length) return { ...ex.log[ex.log.length - 1], unit: h[i].unit };
+  }
+  return null;
+}
+
+/* ---------- Démarrer / reprendre ---------- */
+
+function startWorkout(session) {
+  wo = {
+    date: session.date,
+    startedAt: Date.now(),
+    type: session.type,
+    label: session.label,
+    unit: settings.unit,
+    items: session.blocks.flatMap((b) => b.items.map((it) => ({
+      id: it.ex.id,
+      name: it.ex.name,
+      cat: it.ex.cat,
+      block: b.title,
+      mode: it.ex.mode,
+      loaded: !!it.ex.loaded,
+      perSide: !!it.perSide,
+      sets: it.sets,
+      reps: it.reps || null,
+      seconds: it.seconds || null,
+      rest: it.rest,
+      log: [],
+    }))),
+    pos: { i: 0, set: 0 },
+    phase: 'work',
+    endAt: null,
+    draft: null,
+  };
+  prepareDraft();
+  saveCurrent();
+  unlockSound();
+  showView('workout');
+}
+
+// Valeurs proposées pour la série à venir.
+function prepareDraft() {
+  const it = wo.items[wo.pos.i];
+  let weight = 0;
+  if (it.loaded) {
+    const prevThisSession = it.log[it.log.length - 1];
+    const prev = prevThisSession || lastLoggedSet(it.id);
+    if (prev && prev.weight != null && (!prev.unit || prev.unit === wo.unit)) weight = prev.weight;
+  }
+  wo.draft = { reps: it.reps || 0, weight };
+}
+
+/* ---------- Avancer dans la séance ---------- */
+
+function nextPos() {
+  const { i, set } = wo.pos;
+  if (set + 1 < wo.items[i].sets) return { i, set: set + 1 };
+  if (i + 1 < wo.items.length) return { i: i + 1, set: 0 };
+  return null;
+}
+
+function logSet(entry) {
+  const it = wo.items[wo.pos.i];
+  it.log.push(entry);
+  const next = nextPos();
+  if (!next) return finishWorkout();
+  wo.pos = next;
+  prepareDraft();
+  if (it.rest > 0) {
+    wo.phase = 'rest';
+    wo.endAt = Date.now() + it.rest * 1000;
+  } else {
+    wo.phase = 'work';
+    wo.endAt = null;
+  }
+  saveCurrent();
+  renderWorkout();
+}
+
+function skipExercise() {
+  const i = wo.pos.i + 1;
+  if (i >= wo.items.length) return finishWorkout();
+  wo.pos = { i, set: 0 };
+  wo.phase = 'work';
+  wo.endAt = null;
+  prepareDraft();
+  saveCurrent();
+  renderWorkout();
+}
+
+function finishWorkout() {
+  wo.phase = 'done';
+  wo.endAt = null;
+  wo.finishedAt = Date.now();
+  saveCurrent();
+  renderWorkout();
+}
+
+function saveToHistory() {
+  const entry = {
+    id: String(wo.startedAt),
+    date: wo.date,
+    startedAt: wo.startedAt,
+    finishedAt: wo.finishedAt || Date.now(),
+    type: wo.type,
+    label: wo.label,
+    unit: wo.unit,
+    exercises: wo.items.filter((it) => it.log.length).map((it) => ({
+      id: it.id, name: it.name, cat: it.cat, mode: it.mode, loaded: it.loaded, log: it.log,
+    })),
+  };
+  const h = loadHistory();
+  h.push(entry);
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
+  } catch {
+    toast('⚠️ Impossible d\'enregistrer : mémoire pleine ?');
+    return;
+  }
+  wo = null;
+  saveCurrent();
+  toast('Séance enregistrée 💪');
+  showView('seance');
+}
+
+function abandonWorkout() {
+  if (!confirm('Supprimer cette séance sans l\'enregistrer ?')) return;
+  wo = null;
+  saveCurrent();
+  showView('seance');
+}
+
+/* ---------- Son, vibration, écran allumé ---------- */
+
+let audioCtx = null;
+
+// Les navigateurs n'autorisent le son qu'après un appui : on le prépare au démarrage.
+function unlockSound() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch { audioCtx = null; }
+}
+
+function beep(times = 1) {
+  if (navigator.vibrate) navigator.vibrate(times > 1 ? [200, 100, 200, 100, 400] : 300);
+  if (!audioCtx) return;
+  for (let k = 0; k < times; k++) {
+    const t = audioCtx.currentTime + k * 0.25;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.value = k === times - 1 ? 1175 : 880;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.4, t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 0.22);
+  }
+}
+
+let wakeLock = null;
+async function keepScreenOn(on) {
+  try {
+    if (on && !wakeLock && 'wakeLock' in navigator) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    } else if (!on && wakeLock) {
+      await wakeLock.release();
+      wakeLock = null;
+    }
+  } catch { /* pas grave */ }
+}
+
+/* ---------- Chrono ---------- */
+
+let tickTimer = null;
+
+function remainingMs() {
+  return Math.max(0, wo.endAt - Date.now());
+}
+
+function fmt(sec) {
+  const s = Math.ceil(sec);
+  return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s);
+}
+
+function tick() {
+  if (!wo || (wo.phase !== 'rest' && wo.phase !== 'timer')) return;
+  const left = remainingMs();
+  const clock = document.getElementById('woClock');
+  if (clock) clock.textContent = fmt(left / 1000);
+
+  // Exercice en durée « par côté » : signal à mi-parcours pour changer de côté.
+  if (wo.phase === 'timer' && wo.halfAt && !wo.halfDone && Date.now() >= wo.halfAt) {
+    wo.halfDone = true;
+    saveCurrent();
+    beep(1);
+    const hint = document.getElementById('woHint');
+    if (hint) hint.textContent = '↔️ Change de côté !';
+  }
+
+  if (left > 0) return;
+  if (wo.phase === 'rest') {
+    beep(2);
+    wo.phase = 'work';
+    wo.endAt = null;
+    saveCurrent();
+    renderWorkout();
+  } else {
+    beep(2);
+    const it = wo.items[wo.pos.i];
+    logSet({ seconds: it.seconds });
+  }
+}
+
+function startTicking() {
+  if (!tickTimer) tickTimer = setInterval(tick, 250);
+}
+function stopTicking() {
+  clearInterval(tickTimer);
+  tickTimer = null;
+}
+
+/* ---------- Affichage ---------- */
+
+function stepper(label, field, value, step, unitLabel) {
+  const box = el('div', 'stepper');
+  box.append(el('span', 'stepper-label', label));
+  const row = el('div', 'stepper-row');
+  const minus = el('button', 'stepbtn', '−');
+  minus.type = 'button';
+  minus.dataset.field = field;
+  minus.dataset.step = -step;
+  minus.setAttribute('aria-label', label + ' moins ' + step);
+  const input = el('input', 'stepval');
+  input.type = 'number';
+  input.inputMode = 'decimal';
+  input.min = '0';
+  input.step = 'any';
+  input.value = value;
+  input.dataset.field = field;
+  input.setAttribute('aria-label', label);
+  const plus = el('button', 'stepbtn', '+');
+  plus.type = 'button';
+  plus.dataset.field = field;
+  plus.dataset.step = step;
+  plus.setAttribute('aria-label', label + ' plus ' + step);
+  row.append(minus, input, plus);
+  box.append(row);
+  if (unitLabel) box.append(el('span', 'stepper-unit', unitLabel));
+  return box;
+}
+
+function targetText(it) {
+  const side = it.perSide ? ' par côté' : '';
+  return it.seconds ? `${it.seconds} s${side}` : `${it.reps}${side}`;
+}
+
+function progressBar() {
+  const total = wo.items.reduce((n, it) => n + it.sets, 0);
+  const done = wo.items.reduce((n, it) => n + it.log.length, 0);
+  const wrap = el('div', 'progress');
+  const bar = el('div', 'progress-bar');
+  bar.style.width = Math.round((done / total) * 100) + '%';
+  wrap.append(bar);
+  return wrap;
+}
+
+function exerciseHeader(it) {
+  const head = el('div', 'wo-head');
+  head.append(el('p', 'muted small', `Exercice ${wo.pos.i + 1} sur ${wo.items.length} · ${it.block}`));
+  head.append(progressBar());
+  return head;
+}
+
+function cuesFor(id) {
+  const ex = EXERCISES.find((e) => e.id === id);
+  const d = el('details', 'wo-cues');
+  d.append(el('summary', null, 'Consignes'));
+  const ul = el('ul');
+  for (const c of (ex ? ex.cues : [])) ul.append(el('li', null, c));
+  d.append(ul);
+  return d;
+}
+
+function renderWorkout() {
+  const root = document.getElementById('wo');
+  if (!wo) {
+    stopTicking();
+    root.replaceChildren(el('p', 'muted', 'Aucune séance en cours.'));
+    return;
+  }
+  const it = wo.items[wo.pos.i];
+  const nodes = [];
+
+  if (wo.phase === 'done') {
+    stopTicking();
+    const sets = wo.items.reduce((n, x) => n + x.log.length, 0);
+    const minutes = Math.max(1, Math.round(((wo.finishedAt || Date.now()) - wo.startedAt) / 60000));
+    let volume = 0;
+    for (const x of wo.items) for (const l of x.log) if (l.weight && l.reps) volume += l.weight * l.reps;
+    const card = el('div', 'card wo-done');
+    card.append(el('p', 'wo-big', 'Bravo 💪'));
+    card.append(el('p', null, `${sets} série${sets > 1 ? 's' : ''} en ${minutes} min`));
+    if (volume) card.append(el('p', 'muted', `Volume soulevé : ${Math.round(volume)} ${wo.unit}`));
+    const list = el('ul', 'wo-recap');
+    for (const x of wo.items) {
+      if (!x.log.length) continue;
+      const sets = x.log.map((l) => l.seconds ? `${l.seconds} s` : (l.weight ? `${l.reps}×${l.weight}` : `${l.reps}`)).join(' · ');
+      list.append(el('li', null, `${x.name} : ${sets}`));
+    }
+    card.append(list);
+    const save = el('button', 'btn btn-primary', '✓ Enregistrer la séance');
+    save.dataset.act = 'save';
+    const drop = el('button', 'btn btn-ghost', 'Supprimer sans enregistrer');
+    drop.dataset.act = 'abandon';
+    nodes.push(card, save, drop);
+    root.replaceChildren(...nodes);
+    keepScreenOn(false);
+    return;
+  }
+
+  nodes.push(exerciseHeader(it));
+
+  if (wo.phase === 'rest') {
+    const card = el('div', 'card wo-timer');
+    card.append(el('p', 'wo-phase', 'Repos'));
+    card.append(el('p', 'wo-clock', fmt(remainingMs() / 1000)));
+    card.lastChild.id = 'woClock';
+    card.append(el('p', 'muted', `Ensuite : ${it.name} · série ${wo.pos.set + 1} sur ${it.sets}`));
+    const row = el('div', 'btn-row');
+    const more = el('button', 'btn', '+30 s');
+    more.dataset.act = 'more';
+    const skip = el('button', 'btn btn-primary', 'Passer ⏭');
+    skip.dataset.act = 'skiprest';
+    row.append(more, skip);
+    nodes.push(card, row);
+    root.replaceChildren(...nodes);
+    startTicking();
+    return;
+  }
+
+  if (wo.phase === 'timer') {
+    const card = el('div', 'card wo-timer');
+    card.append(el('p', 'wo-phase', it.name));
+    card.append(el('p', 'wo-clock', fmt(remainingMs() / 1000)));
+    card.lastChild.id = 'woClock';
+    const hint = el('p', 'muted', it.perSide ? (wo.halfDone ? '↔️ Deuxième côté' : 'Premier côté') : `Série ${wo.pos.set + 1} sur ${it.sets}`);
+    hint.id = 'woHint';
+    card.append(hint);
+    const stop = el('button', 'btn', '■ Arrêter ici');
+    stop.dataset.act = 'stoptimer';
+    nodes.push(card, stop);
+    root.replaceChildren(...nodes);
+    startTicking();
+    return;
+  }
+
+  // Phase « work » : l'exercice et la série à faire.
+  stopTicking();
+  const card = el('div', 'card wo-work');
+  card.append(el('p', 'wo-name', it.name));
+  card.append(el('p', 'wo-set', it.sets > 1 ? `Série ${wo.pos.set + 1} sur ${it.sets}` : 'Une seule série'));
+  card.append(el('p', 'wo-target', 'Objectif : ' + targetText(it)));
+  if (it.loaded) {
+    const last = lastLoggedSet(it.id);
+    if (last && last.weight && !it.log.length) {
+      card.append(el('p', 'muted small', `La dernière fois : ${last.reps} × ${last.weight} ${last.unit || wo.unit}`));
+    }
+  }
+  card.append(cuesFor(it.id));
+  nodes.push(card);
+
+  if (it.mode === 'reps') {
+    const inputs = el('div', 'steppers');
+    inputs.append(stepper('Répétitions faites', 'reps', wo.draft.reps, 1));
+    if (it.loaded) inputs.append(stepper('Charge', 'weight', wo.draft.weight, wo.unit === 'kg' ? 1 : 2.5, wo.unit));
+    nodes.push(inputs);
+    const done = el('button', 'btn btn-primary btn-big', '✓ Série faite');
+    done.dataset.act = 'done';
+    nodes.push(done);
+  } else {
+    const go = el('button', 'btn btn-primary btn-big', `▶ Lancer ${fmt(it.seconds * (it.perSide ? 2 : 1))} s`);
+    go.dataset.act = 'starttimer';
+    nodes.push(go);
+    if (it.perSide) nodes.push(el('p', 'muted small center', 'Un bip à mi-temps pour changer de côté.'));
+  }
+
+  const row = el('div', 'btn-row');
+  const skip = el('button', 'btn btn-ghost', '⏭ Passer l\'exercice');
+  skip.dataset.act = 'skipex';
+  const pause = el('button', 'btn btn-ghost', '⏸ Pause');
+  pause.dataset.act = 'pause';
+  row.append(skip, pause);
+  nodes.push(row);
+  root.replaceChildren(...nodes);
+}
+
+/* ---------- Actions ---------- */
+
+function readDraftInputs() {
+  for (const input of document.querySelectorAll('#wo .stepval')) {
+    const v = parseFloat(String(input.value).replace(',', '.'));
+    wo.draft[input.dataset.field] = Number.isFinite(v) && v >= 0 ? v : 0;
+  }
+}
+
+function initWorkoutUI() {
+  const root = document.getElementById('wo');
+
+  root.addEventListener('click', (e) => {
+    if (!wo) return;
+    const stepBtn = e.target.closest('.stepbtn');
+    if (stepBtn) {
+      readDraftInputs();
+      const f = stepBtn.dataset.field;
+      const v = Math.max(0, Math.round((wo.draft[f] + Number(stepBtn.dataset.step)) * 100) / 100);
+      wo.draft[f] = v;
+      root.querySelector(`.stepval[data-field="${f}"]`).value = v;
+      saveCurrent();
+      return;
+    }
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    unlockSound();
+    const it = wo.items[wo.pos.i];
+    switch (btn.dataset.act) {
+      case 'done': {
+        readDraftInputs();
+        const entry = { reps: wo.draft.reps };
+        if (it.loaded) entry.weight = wo.draft.weight;
+        logSet(entry);
+        break;
+      }
+      case 'starttimer': {
+        const total = it.seconds * (it.perSide ? 2 : 1);
+        wo.phase = 'timer';
+        wo.endAt = Date.now() + total * 1000;
+        wo.halfAt = it.perSide ? Date.now() + it.seconds * 1000 : null;
+        wo.halfDone = false;
+        wo.timerStart = Date.now();
+        saveCurrent();
+        renderWorkout();
+        break;
+      }
+      case 'stoptimer': {
+        const done = Math.round((Date.now() - wo.timerStart) / 1000 / (it.perSide ? 2 : 1));
+        logSet({ seconds: Math.max(1, Math.min(it.seconds, done)) });
+        break;
+      }
+      case 'more':
+        wo.endAt += 30000;
+        saveCurrent();
+        tick();
+        break;
+      case 'skiprest':
+        wo.phase = 'work';
+        wo.endAt = null;
+        saveCurrent();
+        renderWorkout();
+        break;
+      case 'skipex':
+        skipExercise();
+        break;
+      case 'pause':
+        showView('seance');
+        break;
+      case 'save':
+        saveToHistory();
+        break;
+      case 'abandon':
+        abandonWorkout();
+        break;
+    }
+  });
+
+  root.addEventListener('change', (e) => {
+    if (e.target.classList.contains('stepval') && wo) {
+      readDraftInputs();
+      saveCurrent();
+    }
+  });
+
+  // Au retour dans l'appli : rattraper un chrono qui a fini pendant l'absence.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !wo) return;
+    if (!document.getElementById('view-workout').hidden) {
+      keepScreenOn(true);
+      tick();
+    }
+  });
+}
+
+// Appelé par showView quand on entre ou sort de l'écran de séance.
+function onWorkoutView(visible) {
+  if (visible) {
+    renderWorkout();
+    keepScreenOn(!!wo && wo.phase !== 'done');
+  } else {
+    stopTicking();
+    keepScreenOn(false);
+  }
+}
