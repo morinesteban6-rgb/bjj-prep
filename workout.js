@@ -184,6 +184,7 @@ function saveToHistory() {
   saveCurrent();
   toast('Séance enregistrée 💪');
   showView('seance');
+  checkAchievements();
 }
 
 function abandonWorkout() {

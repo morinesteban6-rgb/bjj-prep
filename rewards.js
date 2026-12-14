@@ -43,10 +43,10 @@ const sumSets = (w) => w.history.reduce((n, h) => n + (h.exercises || []).reduce
 
 // Liste fixe, indépendante des réglages : changer ses réglages ne change pas les points déjà gagnés.
 const CHALLENGES = [
-  { id: 'prepa_2', text: '2 séances de prépa', target: 2, count: (w) => w.history.length },
-  { id: 'prepa_3', text: '3 séances de prépa', target: 3, count: (w) => w.history.length },
-  { id: 'mat_2', text: '2 entraînements de JJB', target: 2, count: (w) => w.mats.length },
-  { id: 'mat_3h', text: '3 h de tatami', target: 180, unit: 'min', count: (w) => w.mats.reduce((n, m) => n + m.minutes, 0) },
+  { id: 'prepa_2', group: 'prepa', text: '2 séances de prépa', target: 2, count: (w) => w.history.length },
+  { id: 'prepa_3', group: 'prepa', text: '3 séances de prépa', target: 3, count: (w) => w.history.length },
+  { id: 'mat_2', group: 'mat', text: '2 entraînements de JJB', target: 2, count: (w) => w.mats.length },
+  { id: 'mat_3h', group: 'mat', text: '3 h de tatami', target: 180, unit: 'min', count: (w) => w.mats.reduce((n, m) => n + m.minutes, 0) },
   { id: 'series_40', text: '40 séries', target: 40, count: sumSets },
   {
     id: 'mobilite_4', text: '4 exercices de mobilité', target: 4,
@@ -57,9 +57,14 @@ const CHALLENGES = [
 
 function weeklyChallenges(wk) {
   const rand = seededRandom('defis#' + wk);
-  const pool = [...CHALLENGES];
+  let pool = [...CHALLENGES];
   const out = [];
-  while (out.length < 3) out.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
+  while (out.length < 3) {
+    const pick = pool[Math.floor(rand() * pool.length)];
+    out.push(pick);
+    const group = pick.group || pick.id;
+    pool = pool.filter((c) => (c.group || c.id) !== group);
+  }
   return out;
 }
 

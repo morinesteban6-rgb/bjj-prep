@@ -19,6 +19,7 @@ function showView(name) {
   if (name === 'bibliotheque') renderLibrary();
   if (name === 'seance') renderSession();
   if (name === 'historique') renderHistory();
+  if (name === 'profil') renderProfile();
   if (name === 'sauvegarde') renderBackup();
   onWorkoutView(name === 'workout');
   document.body.classList.toggle('in-workout', name === 'workout');
@@ -360,8 +361,10 @@ initWorkoutUI();
 initHistoryUI();
 initBackupUI();
 initMatUI();
+initProfileUI();
 renderSettings();
 showView(location.hash.slice(1));
+checkAchievements(); // au tout premier lancement : mémorise l'état sans rien fêter
 window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
 
 /* ---------- Mode hors connexion (service worker) ---------- */

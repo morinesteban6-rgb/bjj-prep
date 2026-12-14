@@ -84,3 +84,14 @@ test('nouvelle médaille et nouveaux paliers : une animation chacun', () => {
   assert.ok(d.items.some((i) => i.kind === 'medal'));
   assert.strictEqual(diffAchievements(d.seen, after).items.length, 0);
 });
+
+test('jamais deux défis du même genre la même semaine', () => {
+  const { weeklyChallenges } = G();
+  for (let i = 0; i < 60; i++) {
+    const d = new Date(2026, 0, 5 + 7 * i);
+    const wk = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const ids = weeklyChallenges(wk).map((c) => c.id);
+    assert.ok(!(ids.includes('prepa_2') && ids.includes('prepa_3')), wk + ' : ' + ids);
+    assert.ok(!(ids.includes('mat_2') && ids.includes('mat_3h')), wk + ' : ' + ids);
+  }
+});
