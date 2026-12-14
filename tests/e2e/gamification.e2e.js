@@ -1,0 +1,98 @@
+'use strict';
+/*
+  Test de bout en bout de la gamification (Playwright, déjà installé).
+  Lancer depuis la racine : node tests/e2e/gamification.e2e.js  → affiche OK.
+  Il démarre son propre serveur web sur un port libre.
+*/
+const { spawn } = require('node:child_process');
+const net = require('node:net');
+const path = require('node:path');
+const assert = require('node:assert');
+const { chromium, devices } = require('playwright');
+
+const ROOT = path.join(__dirname, '..', '..');
+
+function freePort() {
+  return new Promise((resolve) => {
+    const s = net.createServer().listen(0, () => { const { port } = s.address(); s.close(() => resolve(port)); });
+  });
+}
+
+async function waitForServer(url) {
+  for (let i = 0; i < 50; i++) {
+    try { if ((await fetch(url)).ok) return; } catch { /* pas encore prêt */ }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('Le serveur web ne démarre pas');
+}
+
+(async () => {
+  const port = await freePort();
+  const server = spawn('python3', ['-m', 'http.server', String(port), '--bind', '127.0.0.1'], { cwd: ROOT, stdio: 'ignore' });
+  const url = `http://127.0.0.1:${port}/`;
+  let browser;
+  try {
+    await waitForServer(url);
+    browser = await chromium.launch();
+    const page = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('dialog', (d) => d.accept());
+    await page.clock.install({ time: new Date('2026-12-19T10:00:00') });
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('bjjprep.settings')) {
+        localStorage.setItem('bjjprep.settings', JSON.stringify({
+          bjjDays: ['lun', 'mer'], equipment: [], level: 'debutant', sensitiveZones: [], unit: 'kg', configured: true,
+        }));
+      }
+    });
+    await page.goto(url);
+
+    const dismiss = async () => { while (await page.isVisible('#celebrateNext')) await page.click('#celebrateNext'); };
+    const points = async () => {
+      await page.click('.navbtn[data-view=profil]');
+      const m = (await page.textContent('#profile')).match(/(\d[\d\s]*) points/);
+      return Number(m[1].replace(/\s/g, ''));
+    };
+
+    // Réglages : poids de corps
+    await page.click('.navbtn[data-view=reglages]');
+    await page.fill('#bodyweight', '77.5');
+    await page.press('#bodyweight', 'Enter');
+    await page.locator('#bodyweight').blur();
+    assert.strictEqual(await page.evaluate(() => settings.bodyweight), 77.5);
+
+    // Séance complète, toutes les séries faites
+    await page.click('.navbtn[data-view=seance]');
+    await page.click('#startBtn');
+    for (let guard = 0; guard < 300; guard++) {
+      if (await page.isVisible('[data-act=save]')) break;
+      for (const act of ['done', 'starttimer', 'stoptimer', 'skiprest']) {
+        const btn = page.locator(`[data-act=${act}]`);
+        if (await btn.isVisible()) { await btn.click(); break; }
+      }
+    }
+    await page.click('[data-act=save]');
+    assert.ok(await page.isVisible('#celebrate'), 'la première séance est fêtée');
+    await dismiss();
+    const afterSession = await points();
+    assert.ok(afterSession >= 100, 'points après séance : ' + afterSession);
+    const profile = await page.textContent('#profile');
+    assert.ok(/🏅\s*Premier pas/.test(profile), 'médaille Premier pas');
+
+    // Entraînement de JJB d'1 h 30
+    await page.click('.navbtn[data-view=seance]');
+    await page.click('#matBtn');
+    await page.click('[data-mat=minutes] [data-value="90"]');
+    await page.click('#matSave');
+    await dismiss();
+    assert.strictEqual(await points(), afterSession + 90);
+
+    assert.deepStrictEqual(errors, []);
+    console.log('OK');
+  } finally {
+    if (browser) await browser.close();
+    server.kill();
+  }
+})().catch((e) => { console.error('FAIL:', e.message); process.exit(1); });

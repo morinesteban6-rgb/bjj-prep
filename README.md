@@ -16,6 +16,13 @@ python3 -m http.server 8000
 # puis ouvrir http://localhost:8000
 ```
 
+Lancer les tests (depuis la racine du dépôt, Node 22) :
+
+```sh
+node --test                          # tests unitaires
+node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affiche OK
+```
+
 ## Avancement
 
 - [x] Étape 1 : base de l'appli (onglets, design sombre, installable, hors connexion)
@@ -25,3 +32,4 @@ python3 -m http.server 8000
 - [x] Étape 5 : pendant la séance (chrono, charges, répétitions)
 - [x] Étape 6 : historique et progression
 - [x] Étape 7 : sauvegarde (export / import)
+- [x] Étape 8 : gamification (ceinture BJJ Prep, niveaux de force, série de semaines, défis, médailles, entraînements de JJB, onglet Profil)
