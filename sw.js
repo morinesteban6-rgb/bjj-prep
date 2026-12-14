@@ -6,6 +6,7 @@ const FILES = [
   './',
   'index.html',
   'styles.css',
+  'settings.js',
   'exercises.js',
   'generator.js',
   'workout.js',

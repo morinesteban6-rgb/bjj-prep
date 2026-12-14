@@ -39,77 +39,7 @@ document.addEventListener('click', (e) => {
 
 /* ---------- Réglages ---------- */
 
-// Les choix possibles. La clé (à gauche) est ce qui est enregistré :
-// ne pas la changer, sinon les réglages déjà enregistrés seraient perdus.
-const OPTIONS = {
-  bjjDays: [
-    ['lun', 'Lun'], ['mar', 'Mar'], ['mer', 'Mer'], ['jeu', 'Jeu'],
-    ['ven', 'Ven'], ['sam', 'Sam'], ['dim', 'Dim'],
-  ],
-  equipment: [
-    ['halteres', 'Haltères'],
-    ['kettlebell', 'Kettlebell'],
-    ['barre', 'Barre et disques'],
-    ['banc', 'Banc'],
-    ['traction', 'Barre de traction'],
-    ['elastiques', 'Élastiques'],
-    ['anneaux', 'Anneaux / TRX'],
-    ['corde', 'Corde à sauter'],
-  ],
-  level: [
-    ['debutant', 'Débutant — moins de 6 mois'],
-    ['intermediaire', 'Intermédiaire — 6 mois à 2 ans'],
-    ['avance', 'Avancé — plus de 2 ans'],
-  ],
-  sensitiveZones: [
-    ['cou', 'Cou'],
-    ['epaules', 'Épaules'],
-    ['coudes', 'Coudes'],
-    ['poignets', 'Poignets / doigts'],
-    ['dos', 'Bas du dos'],
-    ['hanches', 'Hanches'],
-    ['genoux', 'Genoux'],
-    ['chevilles', 'Chevilles'],
-  ],
-  unit: [['kg', 'kg'], ['lb', 'lb']],
-};
-
-const MULTI = ['bjjDays', 'equipment', 'sensitiveZones'];
-
-const DEFAULT_SETTINGS = {
-  bjjDays: [],
-  equipment: [],
-  level: 'debutant',
-  sensitiveZones: [],
-  unit: 'kg',
-  configured: false,   // passe à true dès le premier réglage touché
-};
-
-const SETTINGS_KEY = 'bjjprep.settings';
-
-// Lit les réglages enregistrés en ignorant tout ce qui serait abîmé ou inconnu.
-function loadSettings() {
-  let saved = null;
-  try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch { /* abîmé : on repart des valeurs par défaut */ }
-  return sanitizeSettings(saved);
-}
-
-// Ne garde que des valeurs connues (sert aussi pour l'import d'une sauvegarde).
-function sanitizeSettings(saved) {
-  const s = structuredClone(DEFAULT_SETTINGS);
-  if (!saved || typeof saved !== 'object') return s;
-  for (const key of Object.keys(OPTIONS)) {
-    const allowed = OPTIONS[key].map(([k]) => k);
-    if (MULTI.includes(key)) {
-      if (Array.isArray(saved[key])) s[key] = allowed.filter((k) => saved[key].includes(k));
-    } else if (allowed.includes(saved[key])) {
-      s[key] = saved[key];
-    }
-  }
-  s.configured = saved.configured === true;
-  return s;
-}
-
+// Les choix et la lecture des réglages sont dans settings.js.
 let settings = loadSettings();
 
 function saveSettings() {
