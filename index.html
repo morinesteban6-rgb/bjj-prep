@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101418">
+  <meta name="description" content="Préparation physique pour le jiu-jitsu brésilien.">
+  <title>BJJ Prep</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="viewTitle">Séance</h1>
+    <span class="version" id="version"></span>
+  </header>
+
+  <main id="app">
+    <section class="view" id="view-seance" data-title="Séance">
+      <div class="card">
+        <p class="big">Bienvenue dans <strong>BJJ Prep</strong> 🥋</p>
+        <p class="muted">Ici apparaîtra ta séance du jour, adaptée à tes jours de BJJ et à ton matériel.</p>
+      </div>
+      <button class="btn btn-primary" data-goto="reglages">Commencer par mes réglages</button>
+    </section>
+
+    <section class="view" id="view-historique" data-title="Historique" hidden>
+      <div class="card">
+        <p class="muted">Tes séances terminées s'afficheront ici, avec ta progression.</p>
+      </div>
+    </section>
+
+    <section class="view" id="view-reglages" data-title="Réglages" hidden>
+      <div class="card">
+        <p class="muted">Bientôt : tes jours de BJJ, ton matériel, ton niveau et les zones à ménager.</p>
+      </div>
+    </section>
+
+    <section class="view" id="view-sauvegarde" data-title="Sauvegarde" hidden>
+      <div class="card">
+        <p class="muted">Bientôt : exporter et importer tes données.</p>
+      </div>
+      <div class="card">
+        <p class="muted small" id="offlineStatus">Mode hors connexion : vérification…</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottomnav" aria-label="Navigation">
+    <button class="navbtn" data-view="seance"><span class="ico">🏋️</span><span>Séance</span></button>
+    <button class="navbtn" data-view="historique"><span class="ico">📈</span><span>Historique</span></button>
+    <button class="navbtn" data-view="reglages"><span class="ico">⚙️</span><span>Réglages</span></button>
+    <button class="navbtn" data-view="sauvegarde"><span class="ico">💾</span><span>Sauvegarde</span></button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
