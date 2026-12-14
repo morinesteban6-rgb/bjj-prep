@@ -33,7 +33,13 @@ html, body {
   background: var(--bg);
   border-bottom: 1px solid var(--surface-2);
 }
-.topbar h1 { margin: 0; font-size: 1.6rem; }
+.topbar h1 { margin: 0; font-size: 1.6rem; flex: 1; }
+.back {
+  margin: 0 8px 0 -8px; min-width: 48px; min-height: 48px; align-self: center;
+  border: 0; border-radius: 12px; background: var(--surface-2); color: var(--text);
+  font-size: 1.4rem; font-weight: 700; touch-action: manipulation;
+}
+.back[hidden] { display: none; }
 .version { color: var(--muted); font-size: .8rem; }
 
 main {
@@ -121,3 +127,31 @@ h2 { margin: 0 0 4px; font-size: 1.2rem; }
   transition: opacity .2s, transform .2s;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Bibliothèque */
+.chips-filter { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
+.chips-filter::-webkit-scrollbar { display: none; }
+.chips-filter .chip { flex: none; }
+.chips-filter .chip[aria-pressed="true"]::before { content: none; }
+.chip-toggle { width: 100%; text-align: left; }
+.view > p.small { margin: 0; }
+
+.exlist { display: flex; flex-direction: column; gap: 10px; }
+.ex { background: var(--surface); border-radius: var(--radius); }
+.ex summary {
+  list-style: none; cursor: pointer; padding: 14px 18px;
+  display: flex; flex-direction: column; gap: 2px;
+  touch-action: manipulation; user-select: none;
+}
+.ex summary::-webkit-details-marker { display: none; }
+.ex-name { font-weight: 700; font-size: 1.1rem; }
+.ex-name::after { content: " ▾"; color: var(--muted); font-weight: 400; }
+.ex[open] .ex-name::after { content: " ▴"; }
+.ex-meta { color: var(--muted); font-size: .85rem; }
+.ex-issue { color: var(--danger); font-size: .85rem; font-weight: 600; }
+.ex-off .ex-name { color: var(--muted); }
+.ex-body { padding: 0 18px 16px; }
+.ex-body ul { margin: 0 0 10px; padding-left: 20px; }
+.ex-body li { margin-bottom: 4px; }
+.ex-body p { margin: 0 0 6px; }
+.ex-bjj { color: var(--accent); }

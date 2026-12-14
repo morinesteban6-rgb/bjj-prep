@@ -13,6 +13,7 @@
 </head>
 <body>
   <header class="topbar">
+    <button class="back" id="backBtn" hidden aria-label="Retour">←</button>
     <h1 id="viewTitle">Séance</h1>
     <span class="version" id="version"></span>
   </header>
@@ -25,6 +26,14 @@
       </div>
       <div class="card" id="settingsSummary" hidden></div>
       <button class="btn btn-primary" data-goto="reglages" id="gotoSettings">Commencer par mes réglages</button>
+      <button class="btn" data-goto="bibliotheque">📚 Bibliothèque d'exercices</button>
+    </section>
+
+    <section class="view" id="view-bibliotheque" data-title="Exercices" data-parent="seance" hidden>
+      <div class="chips chips-filter" id="libCats"></div>
+      <button type="button" class="chip chip-toggle" id="libMine" aria-pressed="true">Seulement ceux qui me conviennent</button>
+      <p class="muted small" id="libCount"></p>
+      <div class="exlist" id="libList"></div>
     </section>
 
     <section class="view" id="view-historique" data-title="Historique" hidden>
@@ -84,6 +93,7 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="exercises.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

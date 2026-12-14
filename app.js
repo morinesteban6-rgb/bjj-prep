@@ -1,18 +1,24 @@
 'use strict';
 
-const APP_VERSION = '0.2.0';
+const APP_VERSION = '0.3.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
-const VIEWS = ['seance', 'historique', 'reglages', 'sauvegarde'];
+const VIEWS = ['seance', 'historique', 'reglages', 'sauvegarde', 'bibliotheque'];
 
 function showView(name) {
   if (!VIEWS.includes(name)) name = 'seance';
   for (const v of VIEWS) {
     document.getElementById('view-' + v).hidden = v !== name;
   }
+  // Les écrans secondaires (ex. Bibliothèque) allument l'onglet de leur écran parent.
+  const parent = document.getElementById('view-' + name).dataset.parent;
+  const back = document.getElementById('backBtn');
+  back.hidden = !parent;
+  back.dataset.goto = parent || '';
+  if (name === 'bibliotheque') renderLibrary();
   for (const b of document.querySelectorAll('.navbtn')) {
-    if (b.dataset.view === name) b.setAttribute('aria-current', 'page');
+    if (b.dataset.view === (parent || name)) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
   document.getElementById('viewTitle').textContent =
@@ -23,7 +29,7 @@ function showView(name) {
 
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-view], [data-goto]');
-  if (btn) showView(btn.dataset.view || btn.dataset.goto);
+  if (btn && (btn.dataset.view || btn.dataset.goto)) showView(btn.dataset.view || btn.dataset.goto);
 });
 
 /* ---------- Réglages ---------- */
@@ -183,6 +189,100 @@ function renderSummary() {
   btn.textContent = 'Modifier mes réglages';
 }
 
+/* ---------- Bibliothèque d'exercices ---------- */
+
+const LEVEL_LABELS = { debutant: 'Débutant', intermediaire: 'Intermédiaire', avance: 'Avancé' };
+let libCat = 'tout';
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function labelFor(key, value) {
+  const found = OPTIONS[key].find(([k]) => k === value);
+  return found ? found[1] : value;
+}
+
+function buildLibraryFilters() {
+  const box = document.getElementById('libCats');
+  for (const [value, label, ico] of [['tout', 'Tout', ''], ...CATEGORIES]) {
+    const b = el('button', 'chip', (ico ? ico + ' ' : '') + label);
+    b.type = 'button';
+    b.dataset.cat = value;
+    box.append(b);
+  }
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    libCat = b.dataset.cat;
+    renderLibrary();
+  });
+  document.getElementById('libMine').addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+    renderLibrary();
+  });
+}
+
+function issueText(issue) {
+  if (issue.type === 'equip') {
+    return '🚫 Il faut : ' + issue.items.map((g) => g.map((i) => labelFor('equipment', i)).join(' ou ')).join(' + ');
+  }
+  if (issue.type === 'zones') {
+    return '🩹 Sollicite : ' + issue.items.map((z) => labelFor('sensitiveZones', z)).join(', ');
+  }
+  return '📊 Niveau ' + LEVEL_LABELS[issue.items[0]].toLowerCase();
+}
+
+function renderLibrary() {
+  for (const b of document.getElementById('libCats').children) {
+    b.setAttribute('aria-pressed', b.dataset.cat === libCat);
+  }
+  const mineOnly = document.getElementById('libMine').getAttribute('aria-pressed') === 'true';
+  const list = document.getElementById('libList');
+  let shown = 0;
+  let hidden = 0;
+  const items = [];
+  for (const ex of EXERCISES) {
+    if (libCat !== 'tout' && ex.cat !== libCat) continue;
+    const issues = exerciseIssues(ex, settings);
+    if (mineOnly && issues.length) { hidden++; continue; }
+    shown++;
+    items.push(renderExercise(ex, issues));
+  }
+  list.replaceChildren(...items);
+  let count = shown + (shown > 1 ? ' exercices' : ' exercice');
+  if (hidden) count += ` · ${hidden} masqué${hidden > 1 ? 's' : ''} (matériel, niveau ou zones à ménager)`;
+  document.getElementById('libCount').textContent = count;
+}
+
+function renderExercise(ex, issues) {
+  const d = el('details', 'ex' + (issues.length ? ' ex-off' : ''));
+  const sum = el('summary');
+  const cat = CATEGORIES.find(([k]) => k === ex.cat);
+  sum.append(el('span', 'ex-name', ex.name));
+  const equip = ex.equip.length
+    ? ex.equip.map((g) => g.map((i) => labelFor('equipment', i)).join(' ou ')).join(' + ')
+    : 'Poids du corps';
+  sum.append(el('span', 'ex-meta', `${cat[2]} ${cat[1]} · ${equip} · ${ex.mode === 'time' ? '⏱️ durée' : '🔁 répétitions'}`));
+  for (const i of issues) sum.append(el('span', 'ex-issue', issueText(i)));
+  d.append(sum);
+
+  const body = el('div', 'ex-body');
+  const ul = el('ul');
+  for (const c of ex.cues) ul.append(el('li', null, c));
+  body.append(ul);
+  body.append(el('p', 'ex-bjj', '🥋 ' + ex.bjj));
+  const facts = ['Niveau : ' + LEVEL_LABELS[ex.level]];
+  if (ex.zones.length) facts.push('Sollicite : ' + ex.zones.map((z) => labelFor('sensitiveZones', z)).join(', '));
+  body.append(el('p', 'muted small', facts.join(' · ')));
+  d.append(body);
+  return d;
+}
+
 /* ---------- Petit message en bas de l'écran ---------- */
 
 let toastTimer;
@@ -198,8 +298,10 @@ function toast(text) {
 
 document.getElementById('version').textContent = 'v' + APP_VERSION;
 buildSettings();
+buildLibraryFilters();
 renderSettings();
 showView(location.hash.slice(1));
+window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
 
 /* ---------- Mode hors connexion (service worker) ---------- */
 
