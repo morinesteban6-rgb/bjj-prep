@@ -26,6 +26,7 @@
           <p class="big"><strong id="sessionLabel"></strong> <span class="pill" id="sessionMinutes"></span></p>
           <p class="muted" id="sessionReason"></p>
         </div>
+        <button class="card reminder" id="backupReminder" data-goto="sauvegarde" hidden>💾 <span></span> Pense à exporter une sauvegarde →</button>
         <div class="card done-today" id="doneToday" hidden>✅ Séance enregistrée aujourd'hui. Bien joué !</div>
         <button class="btn btn-primary btn-big" id="startBtn">▶ Démarrer la séance</button>
         <div id="sessionBlocks"></div>
@@ -113,11 +114,18 @@
 
     <section class="view" id="view-sauvegarde" data-title="Sauvegarde" hidden>
       <div class="card">
-        <p class="muted">Bientôt : exporter et importer tes données.</p>
+        <p>Tes données restent <strong>uniquement dans ce téléphone</strong>. Si tu effaces les données du navigateur ou changes de téléphone, elles sont perdues.</p>
+        <p class="muted">Exporte régulièrement une sauvegarde et range-la en lieu sûr (Fichiers, Drive, mail…).</p>
+        <p class="small" id="backupStatus"></p>
       </div>
+      <button class="btn btn-primary" id="exportBtn">📤 Exporter mes données</button>
+      <button class="btn" id="importBtn">📥 Importer une sauvegarde</button>
+      <input type="file" id="importInput" accept=".json,application/json" hidden>
+      <p class="muted small">L'import ajoute les séances de la sauvegarde à celles déjà présentes, sans doublons, et reprend ses réglages.</p>
       <div class="card">
         <p class="muted small" id="offlineStatus">Mode hors connexion : vérification…</p>
       </div>
+      <button class="btn btn-ghost btn-danger" id="wipeBtn">Tout effacer de ce téléphone</button>
     </section>
   </main>
 
@@ -134,6 +142,7 @@
   <script src="generator.js"></script>
   <script src="workout.js"></script>
   <script src="history.js"></script>
+  <script src="backup.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

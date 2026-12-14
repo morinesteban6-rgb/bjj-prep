@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.7.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -19,6 +19,7 @@ function showView(name) {
   if (name === 'bibliotheque') renderLibrary();
   if (name === 'seance') renderSession();
   if (name === 'historique') renderHistory();
+  if (name === 'sauvegarde') renderBackup();
   onWorkoutView(name === 'workout');
   document.body.classList.toggle('in-workout', name === 'workout');
   for (const b of document.querySelectorAll('.navbtn')) {
@@ -88,9 +89,14 @@ const SETTINGS_KEY = 'bjjprep.settings';
 
 // Lit les réglages enregistrés en ignorant tout ce qui serait abîmé ou inconnu.
 function loadSettings() {
-  const s = structuredClone(DEFAULT_SETTINGS);
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch { /* abîmé : on repart des valeurs par défaut */ }
+  return sanitizeSettings(saved);
+}
+
+// Ne garde que des valeurs connues (sert aussi pour l'import d'une sauvegarde).
+function sanitizeSettings(saved) {
+  const s = structuredClone(DEFAULT_SETTINGS);
   if (!saved || typeof saved !== 'object') return s;
   for (const key of Object.keys(OPTIONS)) {
     const allowed = OPTIONS[key].map(([k]) => k);
@@ -342,6 +348,7 @@ function renderSession() {
     shuffle.hidden = false;
   }
   const today = dateKey(now);
+  renderBackupReminder();
   document.getElementById('doneToday').hidden = !loadHistory().some((h) => h.date === today);
 }
 
@@ -403,6 +410,7 @@ buildSettings();
 buildLibraryFilters();
 initWorkoutUI();
 initHistoryUI();
+initBackupUI();
 renderSettings();
 showView(location.hash.slice(1));
 window.addEventListener('hashchange', () => showView(location.hash.slice(1)));

@@ -263,3 +263,11 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .records { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); }
 .records p { margin: 0 0 4px; }
 .records-title { font-weight: 800; }
+
+/* Sauvegarde */
+.btn-danger { color: var(--danger); border-color: rgba(255, 90, 90, .35); margin-top: 16px; }
+.reminder {
+  width: 100%; text-align: left; border: 2px solid var(--accent); color: var(--text);
+  font: inherit; cursor: pointer; touch-action: manipulation;
+}
+.reminder[hidden] { display: none; }
