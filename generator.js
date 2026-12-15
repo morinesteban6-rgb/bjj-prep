@@ -250,6 +250,27 @@ function generateWarmup(settings, date) {
 // le grip et le gainage, puis une partie de l'échauffement, puis des séries. La force reste.
 const FIT_DROP_ORDER = ['cardio', 'puissance', 'grip', 'gainage'];
 
+// « Changer » : remplace l'exercice d'origine origId par le step-ième autre exercice faisable
+// de la même famille (absent de la séance), en boucle : step 0 ou un tour complet = l'original. L'original n'est pas modifié.
+function swapItem(session, settings, origId, step) {
+  const items = session.blocks.flatMap((b) => b.items);
+  const cur = items.find((it) => (it.orig || it.ex.id) === origId);
+  if (!cur || !step) return session;
+  const inSession = new Set(items.map((it) => it.ex.id));
+  inSession.add(origId);
+  const others = availableExercises(settings)
+    .filter((ex) => ex.cat === cur.ex.cat && (!inSession.has(ex.id) || ex.id === cur.ex.id) && ex.id !== origId)
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const k = step % (others.length + 1); // après le dernier, retour à l'original
+  if (!k) return session;
+  const ex = others[k - 1];
+  const blocks = session.blocks.map((b) => ({
+    ...b,
+    items: b.items.map((it) => (it === cur ? { ex, ...dosageFor(ex, ex.cat, session.type, settings.level), orig: origId } : it)),
+  }));
+  return { ...session, blocks, minutes: estimateMinutes(blocks) };
+}
+
 // Jour de fatigue : pas d'explosivité ni de cardio, une série de moins (la mobilité reste).
 const EASE_DROP = ['puissance', 'cardio'];
 

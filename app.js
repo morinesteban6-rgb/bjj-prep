@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.23.0';
+const APP_VERSION = '0.24.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -326,13 +326,16 @@ const TIME_CHOICES = [['0', 'Normal'], ['30', '30 min'], ['20', '20 min']];
 
 // Choix du jour : numéro de tirage (« Autre séance »), temps disponible, fatigue. Repart à zéro chaque jour.
 function todayState(dateStr) {
-  const out = { shuffle: 0, time: 0, tired: false };
+  const out = { shuffle: 0, time: 0, tired: false, swaps: {} };
   try {
     const t = JSON.parse(localStorage.getItem(TODAY_KEY));
     if (t && t.date === dateStr) {
       if (Number.isInteger(t.shuffle)) out.shuffle = t.shuffle;
       if (TIME_CHOICES.some(([v]) => Number(v) === t.time)) out.time = t.time;
       out.tired = t.tired === true;
+      if (t.swaps && typeof t.swaps === 'object') {
+        for (const [id, n] of Object.entries(t.swaps)) if (Number.isInteger(n) && n > 0) out.swaps[id] = n;
+      }
     }
   } catch { /* abîmé : on repart à 0 */ }
   return out;
@@ -365,6 +368,7 @@ function renderSession() {
   const now = new Date();
   const choice = todayState(dateKey(now));
   let session = generateSession(settings, now, choice.shuffle);
+  for (const [id, n] of Object.entries(choice.swaps)) session = swapItem(session, settings, id, n);
   const timeBox = document.getElementById('timeChips');
   const tired = document.getElementById('tiredChip');
   timeBox.hidden = session.type === 'legere';
@@ -434,9 +438,32 @@ function renderSessionItem(it) {
   const ul = el('ul');
   for (const c of it.ex.cues) ul.append(el('li', null, c));
   body.append(ul, iconEl('p', 'ex-bjj', 'kimono', it.ex.bjj));
+  if (!wo) {
+    const swap = iconEl('button', 'btn btn-small', 'melange', 'Changer d\'exercice');
+    swap.dataset.swap = it.orig || it.ex.id;
+    body.append(swap);
+  }
   d.append(body);
   return d;
 }
+
+// « Changer d'exercice » : un autre de la même famille, gardé pour la journée.
+document.getElementById('sessionBlocks').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-swap]');
+  if (!b || wo) return;
+  const id = b.dataset.swap;
+  const date = dateKey(new Date());
+  const swaps = { ...todayState(date).swaps };
+  const before = currentSession.blocks.flatMap((x) => x.items).find((it) => (it.orig || it.ex.id) === id);
+  swaps[id] = (swaps[id] || 0) + 1;
+  saveToday(date, { swaps });
+  renderSession();
+  const after = currentSession.blocks.flatMap((x) => x.items).find((it) => (it.orig || it.ex.id) === id);
+  if (!after || after.ex.id === before.ex.id) toast('Pas d\'autre exercice de ce type avec ton matériel');
+  else if (after.ex.id === id) toast('Retour à l\'exercice de départ');
+  const open = document.querySelector(`#sessionBlocks [data-swap="${CSS.escape(id)}"]`);
+  if (open) open.closest('details').open = true;
+});
 
 document.getElementById('startBtn').addEventListener('click', () => {
   if (wo) showView('workout');
@@ -465,7 +492,7 @@ document.getElementById('tiredChip').addEventListener('click', () => {
 
 document.getElementById('shuffleBtn').addEventListener('click', () => {
   const date = dateKey(new Date());
-  saveToday(date, { shuffle: todayShuffle(date) + 1 });
+  saveToday(date, { shuffle: todayShuffle(date) + 1, swaps: {} });
   renderSession();
   toast('Nouvelle séance');
 });

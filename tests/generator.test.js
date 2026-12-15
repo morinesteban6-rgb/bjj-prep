@@ -160,3 +160,29 @@ test('easeSession : jour de fatigue, une série de moins et pas d\'explosivité'
   assert.strictEqual(s.type, full.type);
   assert.strictEqual(items(full).length, items(generateSession(base({ level: 'avance' }), ven, 0)).length, 'l\'original n\'est pas modifié');
 });
+
+const SW = () => loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['generateSession', 'swapItem', 'availableExercises']);
+
+test('swapItem : remplace un exercice par un autre de la même famille', () => {
+  const { generateSession, swapItem, availableExercises } = SW();
+  const st = base({ level: 'avance' });
+  const s0 = generateSession(st, ven, 0);
+  const ids = (s) => s.blocks.flatMap((b) => b.items.map((it) => it.ex.id));
+  const target = s0.blocks.flatMap((b) => b.items).find((it) => it.ex.cat === 'tirage');
+  const s1 = swapItem(s0, st, target.ex.id, 1);
+  const s2 = swapItem(s0, st, target.ex.id, 2);
+  const at = (s) => s.blocks.flatMap((b) => b.items).find((it) => it.orig === target.ex.id);
+  assert.ok(at(s1), 'l\'exercice remplacé garde la trace de l\'original');
+  assert.notStrictEqual(at(s1).ex.id, target.ex.id);
+  assert.strictEqual(at(s1).ex.cat, 'tirage');
+  assert.ok(availableExercises(st).some((e) => e.id === at(s1).ex.id), 'faisable avec le matériel');
+  assert.strictEqual(new Set(ids(s1)).size, ids(s1).length, 'pas de doublon');
+  assert.strictEqual(ids(s1).length, ids(s0).length);
+  const n = availableExercises(st).filter((e) => e.cat === 'tirage' && !ids(s0).includes(e.id)).length;
+  if (n > 1) assert.notStrictEqual(at(s2).ex.id, at(s1).ex.id, 'tirage suivant différent');
+  assert.strictEqual(JSON.stringify(ids(swapItem(s0, st, target.ex.id, n + 1))), JSON.stringify(ids(s0)), 'après le dernier : retour à l\'original');
+  assert.strictEqual(at(swapItem(s0, st, target.ex.id, n + 2)).ex.id, at(s1).ex.id, 'puis on recommence');
+  assert.strictEqual(JSON.stringify(ids(swapItem(s0, st, 'inconnu', 1))), JSON.stringify(ids(s0)), 'id inconnu : rien ne change');
+  assert.ok(ids(s0).includes(target.ex.id), 'l\'original n\'est pas modifié');
+  assert.ok(typeof at(s1).sets === 'number' && at(s1).sets >= 1);
+});

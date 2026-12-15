@@ -192,6 +192,17 @@ async function waitForServer(url) {
 
     // Jour de fatigue : la séance du jour perd la puissance et le cardio.
     await page.click('.navbtn[data-view=seance]');
+    // Changer d'exercice : un autre de la même famille.
+    const swapId = await page.evaluate(() => {
+      const btn = document.querySelector('#sessionBlocks [data-swap]');
+      if (!btn) return null;
+      btn.closest('details').open = true;
+      return btn.dataset.swap;
+    });
+    if (swapId) {
+      await page.click(`[data-swap="${swapId}"]`);
+      assert.ok(await page.evaluate(() => typeof JSON.parse(localStorage.getItem('bjjprep.today')).swaps === 'object'));
+    }
     if (await page.isVisible('#tiredChip')) {
       await page.click('#tiredChip');
       assert.strictEqual(await page.getAttribute('#tiredChip', 'aria-pressed'), 'true');
