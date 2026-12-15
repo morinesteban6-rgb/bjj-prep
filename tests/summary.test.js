@@ -71,3 +71,27 @@ test('monthDays : grille du mois (lundi en premier) avec prépa et JJB par jour'
   assert.strictEqual(monthDays({ history: [], mats: [] }, 2027, 1).days.length, 28);
   assert.strictEqual(monthDays({ history: [], mats: [] }, 2027, 1).lead, 0, 'février 2027 commence un lundi');
 });
+
+const Y = () => loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'summary.js'], ['yearSummary', 'yearText']);
+
+test('yearSummary : totaux de l\'année et mois le plus actif', () => {
+  const { yearSummary, yearText } = Y();
+  const history = [prep('2025-12-30', 40), prep('2026-03-02', 45), prep('2026-03-09', 50), prep('2026-11-09', 30)];
+  const mats = [
+    mat('2026-03-01', 90, { rounds: 5, subsFor: 2, notes: 'Kimura' }),
+    mat('2026-06-10', 120, { type: 'compet', wins: 3, losses: 1, medal: 'or' }),
+    mat('2026-06-11', 60, { notes: 'kimura, armlock' }),
+    mat('2027-01-02', 60),
+  ];
+  const y = yearSummary({ history, mats }, 2026);
+  assert.strictEqual(JSON.stringify([y.preps, y.mats, y.matMinutes, y.rounds, y.subsFor, y.comps, y.wins, y.losses, y.medals, y.topTechnique, y.bestMonth, y.activeDays]),
+    JSON.stringify([3, 3, 270, 5, 2, 1, 3, 1, 1, 'Kimura', 2, 6]));
+  const t = yearText(y, 2026);
+  assert.match(t, /^Mon année 2026 avec BJJ Prep/);
+  assert.match(t, /3 séances de prépa/);
+  assert.match(t, /3 entraînements de JJB \(4 h 30 sur le tatami\)/);
+  assert.match(t, /1 compétition : 3 victoires, 1 défaite, 1 médaille/);
+  assert.match(t, /Technique de l'année : Kimura/);
+  assert.match(t, /Mois le plus actif : mars/);
+  assert.strictEqual(yearSummary({ history: [], mats: [] }, 2026).activities, 0);
+});

@@ -55,3 +55,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 28 : ne plus proposer un exercice (depuis la séance ou la bibliothèque, réversible)
 - [x] Étape 29 : palmarès de compétition (combats gagnés / perdus, médaille, résumé dans le Profil)
 - [x] Étape 30 : mes jours de prépa (facultatif : les autres jours sans JJB deviennent des jours de repos dans « Ma semaine »)
+- [x] Étape 31 : bilan de l'année (jours d'entraînement, prépa, tatami, compétitions, technique et mois les plus forts, à partager)

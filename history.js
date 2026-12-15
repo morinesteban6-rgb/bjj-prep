@@ -269,7 +269,6 @@ let progressExId = null;
 
 /* ---------- Bilan du mois ---------- */
 
-const MONTH_NAMES = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 let monthOffset = 0; // 0 = ce mois-ci, -1 = le mois dernier…
 
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
@@ -337,6 +336,49 @@ function renderMonth(history, mats) {
   document.getElementById('monthBody').replaceChildren(...body);
 }
 
+// Bilan de l'année en cours (carte cachée tant qu'il n'y a rien cette année).
+function renderYear(history, mats) {
+  const year = new Date().getFullYear();
+  const y = yearSummary({ history, mats }, year);
+  document.getElementById('yearCard').hidden = !y.activities;
+  if (!y.activities) return;
+  document.getElementById('yearTitle').textContent = `Mon année ${year}`;
+  const figures = el('div', 'tatami-figures');
+  for (const [value, label] of [
+    [String(y.activeDays), y.activeDays > 1 ? 'jours d\'entraînement' : 'jour d\'entraînement'],
+    [String(y.preps), y.preps > 1 ? 'séances de prépa' : 'séance de prépa'],
+    [fmtMinutes(y.matMinutes), 'sur le tatami'],
+  ]) {
+    const f = el('div', 'tatami-figure');
+    f.append(el('span', 'tatami-value', value), el('span', 'tatami-label', label));
+    figures.append(f);
+  }
+  const body = [figures];
+  if (y.comps) body.push(el('p', null, `${plural(y.comps, 'compétition', 'compétitions')} · ${y.wins} V – ${y.losses} D · ${plural(y.medals, 'médaille', 'médailles')}`));
+  if (y.topTechnique) body.push(el('p', null, `Technique de l'année : ${y.topTechnique}`));
+  if (y.bestMonth != null) body.push(el('p', 'hint', `Mois le plus actif : ${MONTH_NAMES[y.bestMonth]}.`));
+  document.getElementById('yearBody').replaceChildren(...body);
+}
+
+async function shareYear() {
+  const year = new Date().getFullYear();
+  const text = yearText(yearSummary({ history: loadHistory(), mats: loadMats() }, year), year);
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: `Mon année ${year}`, text });
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Bilan copié : colle-le où tu veux');
+  } catch {
+    toast('Partage impossible sur ce téléphone');
+  }
+}
+
 function renderHistory() {
   const history = loadHistory().sort((a, b) => a.startedAt - b.startedAt);
   const mats = loadMats();
@@ -350,6 +392,7 @@ function renderHistory() {
   empty.hidden = true;
   content.hidden = false;
   renderMonth(history, mats);
+  renderYear(history, mats);
 
   // Chiffres clés.
   const now = new Date();
@@ -498,6 +541,7 @@ function renderSessionList(history, mats = []) {
 
 function initHistoryUI() {
   document.getElementById('monthPrev').addEventListener('click', () => { monthOffset--; renderHistory(); });
+  document.getElementById('yearShare').addEventListener('click', shareYear);
   document.getElementById('monthNext').addEventListener('click', () => { if (monthOffset < 0) monthOffset++; renderHistory(); });
   document.getElementById('histSearch').addEventListener('input', (e) => filterSessions(e.target.value));
   document.getElementById('progressSelect').addEventListener('change', (e) => {

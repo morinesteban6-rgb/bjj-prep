@@ -213,6 +213,11 @@ async function waitForServer(url) {
     await page.click('.navbtn[data-view=reglages]');
     assert.strictEqual(await page.locator('[data-setting=prepDays] .chip').count(), 7);
 
+    // Bilan de l'année dans l'Historique.
+    await page.click('.navbtn[data-view=historique]');
+    assert.ok(await page.isVisible('#yearCard'));
+    assert.match(await page.textContent('#yearTitle'), /^Mon année \d{4}$/);
+
     // Calendrier du mois dans l'Historique.
     await page.click('.navbtn[data-view=historique]');
     assert.ok(await page.locator('#monthCard .cal-day.prep').count() >= 1, 'jour de prépa marqué');

@@ -2,6 +2,7 @@
 
 /* Bilan d'un mois : totaux de prépa, de JJB et de poids. Sans affichage. */
 
+const MONTH_NAMES = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const monthPrefix = (year, month) => `${year}-${String(month + 1).padStart(2, '0')}`;
 
 // month : 0 = janvier. data : { history, mats, weights }.
@@ -58,4 +59,45 @@ function monthDays({ history, mats }, year, month) {
     days.push({ day: d, date, prep: prepDates.has(date), mat: matDates.has(date) });
   }
   return { lead: (new Date(year, month, 1).getDay() + 6) % 7, days };
+}
+
+// Bilan d'une année : totaux de prépa, de JJB, de compétition, et le mois le plus actif (0 = janvier).
+function yearSummary({ history, mats }, year) {
+  const inYear = (x) => x.date.startsWith(year + '-');
+  const preps = history.filter(inYear);
+  const yearMats = mats.filter(inYear);
+  const t = matStats(yearMats);
+  const pal = palmares(yearMats);
+  const perMonth = Array(12).fill(0);
+  for (const x of [...preps, ...yearMats]) perMonth[Number(x.date.slice(5, 7)) - 1]++;
+  const activities = preps.length + yearMats.length;
+  return {
+    preps: preps.length,
+    mats: yearMats.length,
+    matMinutes: t.minutes,
+    rounds: t.rounds,
+    subsFor: t.subsFor,
+    comps: pal.comps,
+    wins: pal.wins,
+    losses: pal.losses,
+    medals: pal.or + pal.argent + pal.bronze,
+    topTechnique: t.techniques.length ? t.techniques[0].name : null,
+    bestMonth: activities ? perMonth.indexOf(Math.max(...perMonth)) : null,
+    activeDays: new Set([...preps, ...yearMats].map((x) => x.date)).size,
+    activities,
+  };
+}
+
+// Texte à partager du bilan de l'année.
+function yearText(y, year) {
+  const n = (v, one, many) => `${v} ${v > 1 ? many : one}`;
+  const lines = [`Mon année ${year} avec BJJ Prep`, ''];
+  lines.push(`${n(y.activeDays, 'jour', 'jours')} d'entraînement`);
+  lines.push(n(y.preps, 'séance de prépa', 'séances de prépa'));
+  lines.push(`${n(y.mats, 'entraînement de JJB', 'entraînements de JJB')} (${fmtMinutes(y.matMinutes)} sur le tatami)`);
+  if (y.rounds || y.subsFor) lines.push(`${n(y.rounds, 'round', 'rounds')} · ${n(y.subsFor, 'soumission placée', 'soumissions placées')}`);
+  if (y.comps) lines.push(`${n(y.comps, 'compétition', 'compétitions')} : ${n(y.wins, 'victoire', 'victoires')}, ${n(y.losses, 'défaite', 'défaites')}, ${n(y.medals, 'médaille', 'médailles')}`);
+  if (y.topTechnique) lines.push(`Technique de l'année : ${y.topTechnique}`);
+  if (y.bestMonth != null) lines.push(`Mois le plus actif : ${MONTH_NAMES[y.bestMonth]}`);
+  return lines.join('\n');
 }
