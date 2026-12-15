@@ -21,6 +21,7 @@
   <main id="app">
     <section class="view" id="view-seance" data-title="Séance">
       <div id="sessionBox" hidden>
+        <div class="card comp-card" id="compCard" hidden><span class="ico" data-icon="medaille"></span><span id="compText"></span></div>
         <div class="card session-head">
           <p class="muted small" id="sessionDay"></p>
           <p class="big"><strong id="sessionLabel"></strong> <span class="pill" id="sessionMinutes"></span></p>
@@ -165,6 +166,15 @@
         <h2>Objectif par semaine</h2>
         <p class="muted small">Séances de prépa + entraînements de JJB. Atteins-le chaque semaine pour faire grimper ta série.</p>
         <div class="chips chips-days" data-setting="weeklyGoal"></div>
+      </div>
+
+      <div class="card">
+        <h2>Ma prochaine compétition</h2>
+        <p class="muted small">La prépa s'adapte : plus de cardio les 6 dernières semaines, puis on s'affûte avant le jour J.</p>
+        <div class="comp-row">
+          <input class="select comp-input" id="compDate" type="date" aria-label="Date de ma prochaine compétition">
+          <button class="btn btn-ghost comp-clear" id="compClear" type="button">Effacer</button>
+        </div>
       </div>
 
       <button class="btn" id="gotoBackup" data-goto="sauvegarde"><span class="ico" data-icon="sauvegarde"></span>Sauvegarde et données</button>

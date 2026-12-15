@@ -35,3 +35,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 8 : gamification (ceinture BJJ Prep, niveaux de force, série de semaines, défis, médailles, entraînements de JJB, onglet Profil)
 - [x] Étape 9 : design « tatami » (palette noir chaud et rouge, polices Barlow embarquées, icônes dessinées pour l'appli, logo nœud de ceinture)
 - [x] Étape 10 : carnet de JJB (rounds, soumissions placées / subies et techniques notées par entraînement, recherche dans l'historique, carte Tatami, 3 médailles et 2 défis)
+- [x] Étape 11 : objectif compétition (date dans les Réglages, compte à rebours, prépa adaptée : cardio en plus 6 semaines avant, affûtage la dernière semaine, mobilité les 2 derniers jours)

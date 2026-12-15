@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.10.1';
+const APP_VERSION = '0.11.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -78,6 +78,9 @@ function renderSettings() {
   const bw = document.getElementById('bodyweight');
   if (document.activeElement !== bw) bw.value = settings.bodyweight == null ? '' : settings.bodyweight;
   document.getElementById('bodyweightUnit').textContent = settings.unit;
+  const comp = document.getElementById('compDate');
+  if (document.activeElement !== comp) comp.value = settings.compDate || '';
+  document.getElementById('compClear').hidden = !settings.compDate;
   renderSummary();
 }
 
@@ -113,6 +116,27 @@ document.getElementById('bodyweight').addEventListener('change', (e) => {
   saveSettings();
   renderSettings();
 });
+
+function setCompDate(value) {
+  settings.compDate = sanitizeSettings({ compDate: value }).compDate;
+  settings.configured = true;
+  saveSettings();
+  renderSettings();
+}
+document.getElementById('compDate').addEventListener('change', (e) => setCompDate(e.target.value));
+document.getElementById('compClear').addEventListener('click', () => {
+  document.getElementById('compDate').value = '';
+  setCompDate(null);
+});
+
+// Compte à rebours de la prochaine compétition (jusqu'à un an, rien une fois passée).
+function renderCompCard(now) {
+  const card = document.getElementById('compCard');
+  const days = settings.compDate ? daysUntil(settings.compDate, now) : -1;
+  card.hidden = days < 0 || days > 365;
+  if (card.hidden) return;
+  document.getElementById('compText').textContent = days === 0 ? 'Compétition aujourd\'hui. Bon courage !' : `Compétition ${countdownText(days)}`;
+}
 
 function labelsOf(key) {
   const values = MULTI.includes(key) ? settings[key] : [settings[key]];
@@ -271,6 +295,7 @@ function renderSession() {
   document.getElementById('sessionLabel').textContent = session.label;
   document.getElementById('sessionMinutes').textContent = '≈ ' + session.minutes + ' min';
   document.getElementById('sessionReason').textContent = session.reason;
+  renderCompCard(now);
 
   const blocks = session.blocks.map((b) => {
     const wrap = el('div', 'block');

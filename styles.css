@@ -238,6 +238,16 @@ h2 {
 .ex-dose { color: var(--bone); font-weight: 600; font-variant-numeric: tabular-nums; }
 .done-today { display: flex; align-items: center; color: var(--ok); font-weight: 600; }
 .done-today[hidden] { display: none; }
+.comp-card {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; text-transform: uppercase;
+  box-shadow: inset 6px 0 0 var(--accent);
+}
+.comp-card .ico { color: var(--accent); }
+.comp-card[hidden] { display: none; }
+.comp-row { display: flex; gap: 10px; align-items: stretch; margin-top: 10px; }
+.comp-input { flex: 1; min-width: 0; color-scheme: dark; }
+.comp-clear { flex: none; width: auto; min-height: 0; padding: 0 16px; }
 
 /* Rappel de sauvegarde : barrette rouge sur le côté */
 .reminder {

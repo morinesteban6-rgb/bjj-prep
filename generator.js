@@ -92,6 +92,50 @@ function sessionTypeFor(settings, date) {
   };
 }
 
+// Jours calendaires entre aujourd'hui et une date 'YYYY-MM-DD' (négatif si passée).
+function daysUntil(key, now) {
+  const [y, m, d] = key.split('-').map(Number);
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+}
+
+const COMP_PREPA_DAYS = 42;
+
+function countdownText(days) {
+  if (days === 0) return 'aujourd\'hui';
+  if (days === 1) return 'demain';
+  if (days < 14) return `dans ${days} jours`;
+  return `dans ${Math.floor(days / 7)} semaines`;
+}
+
+// Phase de préparation à la compétition, ou null s'il n'y en a pas.
+function competitionPhase(settings, date) {
+  if (!settings.compDate) return null;
+  const days = daysUntil(settings.compDate, date);
+  let phase = null;
+  if (days === 0) phase = 'jour';
+  else if (days >= 1 && days <= 2) phase = 'veille';
+  else if (days >= 3 && days <= 7) phase = 'affutage';
+  else if (days >= 8 && days <= COMP_PREPA_DAYS) phase = 'prepa';
+  return phase && { phase, days, when: countdownText(days) };
+}
+
+// Ajuste le type de séance à l'approche d'une compétition.
+function withCompetition(base, comp) {
+  if (!comp) return base;
+  if (comp.phase === 'jour') {
+    return { type: 'legere', reason: 'Jour de compétition : juste de la mobilité pour te réveiller le corps. Bon courage !' };
+  }
+  if (comp.phase === 'veille') {
+    return { type: 'legere', reason: `Compétition ${comp.when} : on ne se fatigue plus, juste de la mobilité.` };
+  }
+  if (comp.phase === 'affutage') {
+    return base.type === 'complete'
+      ? { type: 'moderee', reason: `Compétition ${comp.when} : affûtage, on garde la force sans se fatiguer.` }
+      : { type: base.type, reason: `Compétition ${comp.when}. ${base.reason}` };
+  }
+  return { type: base.type, reason: `Compétition ${comp.when}. ${base.reason}` };
+}
+
 function dosageFor(ex, cat, type, level) {
   let sets = DOSAGE.sets[level];
   if (type === 'moderee') sets = Math.max(2, sets - 1);
@@ -128,13 +172,17 @@ function estimateMinutes(blocks) {
 }
 
 function generateSession(settings, date, shuffle = 0) {
-  const { type, reason } = sessionTypeFor(settings, date);
+  const comp = competitionPhase(settings, date);
+  const { type, reason } = withCompetition(sessionTypeFor(settings, date), comp);
   const rand = seededRandom(dateKey(date) + '#' + shuffle);
   const pool = availableExercises(settings);
   const used = new Set();
 
   const blocks = [];
-  for (const [title, cats] of SESSION_TYPES[type].blocks) {
+  const plan = [...SESSION_TYPES[type].blocks];
+  // Prépa compét : du cardio en plus, pour tenir les rounds.
+  if (comp && comp.phase === 'prepa' && type === 'complete') plan.push(['Cardio compét', ['cardio', 'cardio']]);
+  for (const [title, cats] of plan) {
     const items = [];
     for (const cat of cats) {
       const choices = pool.filter((ex) => ex.cat === cat && !used.has(ex.id));

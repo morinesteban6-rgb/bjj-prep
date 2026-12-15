@@ -52,6 +52,7 @@ const DEFAULT_SETTINGS = {
   bodyweight: null,    // poids de corps, dans l'unité choisie (sert aux niveaux de force)
   standard: 'h',       // barème de force : hommes ou femmes
   weeklyGoal: 2,       // activités par semaine (prépa + JJB) pour la série
+  compDate: null,      // prochaine compétition, 'YYYY-MM-DD'
   configured: false,   // passe à true dès le premier réglage touché
 };
 
@@ -78,6 +79,15 @@ function sanitizeSettings(saved) {
   }
   const bw = saved.bodyweight;
   if (typeof bw === 'number' && Number.isFinite(bw) && bw >= 20 && bw <= 400) s.bodyweight = bw;
+  if (isDateKey(saved.compDate)) s.compDate = saved.compDate;
   s.configured = saved.configured === true;
   return s;
+}
+
+// Vraie date du calendrier au format 'YYYY-MM-DD' (refuse le 30 février).
+function isDateKey(v) {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
 }

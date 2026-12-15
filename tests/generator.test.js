@@ -1,0 +1,80 @@
+const { test } = require('node:test');
+const assert = require('node:assert');
+const { loadScripts } = require('./helpers/load');
+
+const G = () => loadScripts(['settings.js', 'exercises.js', 'generator.js'],
+  ['generateSession', 'sessionTypeFor', 'sanitizeSettings', 'competitionPhase', 'daysUntil']);
+
+const base = (extra = {}) => ({ bjjDays: ['lun', 'mer'], equipment: ['halteres', 'traction'], level: 'intermediaire', sensitiveZones: [], unit: 'kg', configured: true, ...extra });
+const ven = new Date(2026, 11, 18, 10); // vendredi, pas de BJJ ni le lendemain : séance complète
+
+test('compDate : date valide gardée, le reste rejeté', () => {
+  const { sanitizeSettings } = G();
+  assert.strictEqual(sanitizeSettings({}).compDate, null);
+  assert.strictEqual(sanitizeSettings({ compDate: '2027-02-14' }).compDate, '2027-02-14');
+  for (const bad of ['2027-02-30', '14/02/2027', 20270214, 'x', '']) assert.strictEqual(sanitizeSettings({ compDate: bad }).compDate, null, String(bad));
+});
+
+test('daysUntil compte des jours calendaires', () => {
+  const { daysUntil } = G();
+  assert.strictEqual(daysUntil('2026-12-18', ven), 0);
+  assert.strictEqual(daysUntil('2026-12-19', new Date(2026, 11, 18, 23, 59)), 1);
+  assert.strictEqual(daysUntil('2027-03-28', new Date(2027, 2, 27, 12)), 1); // passage à l'heure d'été
+  assert.strictEqual(daysUntil('2026-12-17', ven), -1);
+});
+
+test('phases de compétition', () => {
+  const { competitionPhase } = G();
+  const at = (d) => competitionPhase({ compDate: d }, ven);
+  assert.strictEqual(competitionPhase({ compDate: null }, ven), null);
+  assert.strictEqual(at('2026-12-17'), null);
+  assert.strictEqual(at('2026-12-18').phase, 'jour');
+  assert.strictEqual(at('2026-12-20').phase, 'veille');
+  assert.strictEqual(at('2026-12-21').phase, 'affutage');
+  assert.strictEqual(at('2026-12-25').phase, 'affutage');
+  assert.strictEqual(at('2026-12-26').phase, 'prepa');
+  assert.strictEqual(at('2027-01-29').phase, 'prepa'); // 42 jours
+  assert.strictEqual(at('2027-01-30'), null);
+  assert.strictEqual(at('2026-12-26').days, 8);
+});
+
+test('sans date de compétition, la séance est identique', () => {
+  const { generateSession } = G();
+  const a = generateSession(base(), ven, 0);
+  const b = generateSession(base({ compDate: '2026-12-01' }), ven, 0); // passée
+  const ids = (s) => s.blocks.map((bl) => bl.title + ':' + bl.items.map((it) => it.ex.id).join(',')).join('|');
+  assert.strictEqual(ids(a), ids(b));
+  assert.strictEqual(a.type, 'complete');
+  assert.strictEqual(a.reason, b.reason);
+});
+
+test('jour J et veille : séance légère', () => {
+  const { generateSession } = G();
+  for (const d of ['2026-12-18', '2026-12-19', '2026-12-20']) {
+    const s = generateSession(base({ compDate: d }), ven, 0);
+    assert.strictEqual(s.type, 'legere', d);
+  }
+  assert.match(generateSession(base({ compDate: '2026-12-18' }), ven, 0).reason, /jour de (la )?compét/i);
+});
+
+test('affûtage : jamais plus que modérée', () => {
+  const { generateSession } = G();
+  const s = generateSession(base({ compDate: '2026-12-23' }), ven, 0);
+  assert.strictEqual(s.type, 'moderee');
+  assert.match(s.reason, /5 jours/);
+  // un jour de BJJ reste léger
+  const lun = new Date(2026, 11, 21, 10);
+  assert.strictEqual(generateSession(base({ compDate: '2026-12-23' }), lun, 0).type, 'legere');
+});
+
+test('prépa compét : bloc cardio en plus dans la séance complète', () => {
+  const { generateSession } = G();
+  const s = generateSession(base({ compDate: '2027-01-15' }), ven, 0);
+  assert.strictEqual(s.type, 'complete');
+  const cardio = s.blocks.find((b) => b.title === 'Cardio compét');
+  assert.ok(cardio, s.blocks.map((b) => b.title).join(','));
+  assert.ok(cardio.items.length >= 1 && cardio.items.every((it) => it.ex.cat === 'cardio'));
+  const ids = s.blocks.flatMap((b) => b.items.map((it) => it.ex.id));
+  assert.strictEqual(new Set(ids).size, ids.length, 'pas de doublon');
+  assert.match(s.reason, /4 semaines/);
+});

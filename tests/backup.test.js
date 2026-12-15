@@ -23,3 +23,11 @@ test('une ancienne sauvegarde sans mats se lit sans erreur', () => {
   assert.strictEqual(r.mats.length, 0);
   assert.strictEqual(r.droppedMats, 0);
 });
+
+test('la date de compétition suit la sauvegarde', () => {
+  const { parseBackup } = B();
+  const r = parseBackup(JSON.stringify({ app: 'bjj-prep', format: 1, history: [], settings: { compDate: '2027-02-14', configured: true } }));
+  assert.strictEqual(r.settings.compDate, '2027-02-14');
+  const bad = parseBackup(JSON.stringify({ app: 'bjj-prep', format: 1, history: [], settings: { compDate: '2027-02-31' } }));
+  assert.strictEqual(bad.settings.compDate, null);
+});

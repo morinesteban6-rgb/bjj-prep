@@ -100,6 +100,19 @@ async function waitForServer(url) {
     assert.ok((await page.textContent('#profile .tatami-tech')).includes('Kimura'), 'technique dans la carte Tatami');
     assert.ok(tatami.some((t) => /^0 \/ 2/.test(t.trim())), 'soumissions subies tapées : ' + tatami);
 
+    // Objectif compétition : compte à rebours et prépa adaptée
+    assert.ok(await page.isHidden('#compCard'), 'pas de compte à rebours sans date');
+    await page.click('.navbtn[data-view=reglages]');
+    await page.fill('#compDate', '2027-01-16');
+    await page.dispatchEvent('#compDate', 'change');
+    await page.click('.navbtn[data-view=seance]');
+    assert.match(await page.textContent('#compCard'), /Compétition dans 4 semaines/);
+    assert.ok((await page.textContent('#sessionBlocks')).includes('Cardio compét'), 'bloc cardio en prépa compét');
+    await page.click('.navbtn[data-view=reglages]');
+    await page.click('#compClear');
+    await page.click('.navbtn[data-view=seance]');
+    assert.ok(await page.isHidden('#compCard'), 'date effacée');
+
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
