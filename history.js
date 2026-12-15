@@ -327,13 +327,36 @@ function renderProgress(history) {
   renderProgressChart(document.getElementById('progressChart'), document.getElementById('progressReadout'), document.getElementById('progressTable'), pts);
 }
 
+// « 6 rounds · 2 placées · 1 subie » (seulement ce qui a été noté).
+function matCountsText(m) {
+  const parts = [];
+  if (m.rounds) parts.push(`${m.rounds} round${m.rounds > 1 ? 's' : ''}`);
+  if (m.subsFor) parts.push(`${m.subsFor} placée${m.subsFor > 1 ? 's' : ''}`);
+  if (m.subsAgainst) parts.push(`${m.subsAgainst} subie${m.subsAgainst > 1 ? 's' : ''}`);
+  return parts.join(' · ');
+}
+
+// Masque les séances dont le texte ne contient pas la recherche (sans accents ni majuscules).
+function filterSessions(query) {
+  const q = techniqueKey(query || '');
+  let shown = 0;
+  for (const item of document.querySelectorAll('#histList > details')) {
+    item.hidden = Boolean(q) && !techniqueKey(item.textContent).includes(q);
+    if (!item.hidden) shown++;
+  }
+  document.getElementById('histSearchEmpty').hidden = !q || shown > 0;
+}
+
 function renderMatItem(m) {
   const d = el('details', 'ex hist mat');
   const sum = el('summary');
   sum.append(el('span', 'ex-name', longDate(m.date)));
   sum.append(iconEl('span', 'ex-meta', 'kimono', matLabel(m)));
+  const counts = matCountsText(m);
+  if (counts) sum.append(el('span', 'ex-meta mat-counts', counts));
   d.append(sum);
   const body = el('div', 'ex-body');
+  if (m.notes) body.append(el('p', 'mat-notes-text', m.notes));
   const del = el('button', 'btn btn-ghost btn-small', 'Supprimer cet entraînement');
   del.dataset.deleteMat = m.id;
   body.append(del);
@@ -369,9 +392,11 @@ function renderSessionList(history, mats = []) {
     return d;
   });
   list.replaceChildren(...items);
+  filterSessions(document.getElementById('histSearch').value);
 }
 
 function initHistoryUI() {
+  document.getElementById('histSearch').addEventListener('input', (e) => filterSessions(e.target.value));
   document.getElementById('progressSelect').addEventListener('change', (e) => {
     progressExId = e.target.value;
     renderProgress(loadHistory().sort((a, b) => a.startedAt - b.startedAt));

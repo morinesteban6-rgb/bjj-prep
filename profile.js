@@ -57,6 +57,37 @@ function renderProfile() {
   streakCard.append(el('p', 'muted small', `Record : ${s.best} · Cette semaine : ${Math.min(s.thisWeek, goal)} / ${goal} activité${goal > 1 ? 's' : ''}`));
   nodes.push(streakCard);
 
+  // Carnet de JJB
+  const t = state.tatami;
+  if (t.count) {
+    const tatamiCard = el('div', 'card');
+    tatamiCard.append(el('h2', null, 'Tatami'));
+    const figures = el('div', 'tatami-figures');
+    for (const [value, label] of [
+      [fmtMinutes(t.minutes), 'sur le tatami'],
+      [String(t.rounds), t.rounds > 1 ? 'rounds' : 'round'],
+      [`${t.subsFor} / ${t.subsAgainst}`, 'soumissions placées / subies'],
+    ]) {
+      const f = el('div', 'tatami-figure');
+      f.append(el('span', 'tatami-value', value), el('span', 'tatami-label', label));
+      figures.append(f);
+    }
+    tatamiCard.append(figures);
+    if (t.techniques.length) {
+      tatamiCard.append(el('p', 'muted small tatami-tech-title', 'Les plus travaillées'));
+      const ol = el('ol', 'tatami-tech');
+      for (const tech of t.techniques.slice(0, 3)) {
+        const li = el('li');
+        li.append(el('span', null, tech.name), el('span', 'muted', `${tech.count} fois`));
+        ol.append(li);
+      }
+      tatamiCard.append(ol);
+    } else {
+      tatamiCard.append(el('p', 'muted small', 'Note ce que tu travailles dans les détails d\'un entraînement pour voir tes techniques ici.'));
+    }
+    nodes.push(tatamiCard);
+  }
+
   // Force
   const forceCard = el('div', 'card');
   forceCard.append(el('h2', null, 'Niveaux de force'));
