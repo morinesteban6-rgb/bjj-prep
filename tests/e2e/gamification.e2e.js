@@ -216,6 +216,10 @@ async function waitForServer(url) {
     // Jours de prépa : réglage présent dans les Réglages.
     await page.click('.navbtn[data-view=reglages]');
     assert.strictEqual(await page.locator('[data-setting=prepDays] .chip').count(), 7);
+    // Repos entre les séries : choix enregistré.
+    await page.click('[data-setting=restPace] [data-value=court]');
+    assert.strictEqual(await page.evaluate(() => settings.restPace), 'court');
+    await page.click('[data-setting=restPace] [data-value=normal]');
 
     // Export tableur : contient l'en-tête et au moins une série de prépa.
     assert.match(await page.evaluate(() => toCsv(loadHistory(), loadMats())), /^date;activité[\s\S]*;Prépa;/);

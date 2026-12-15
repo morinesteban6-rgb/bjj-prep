@@ -157,6 +157,7 @@ h2 {
 .chips-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .chips-stack { flex-direction: column; }
 .chips-2 { display: grid; grid-template-columns: 1fr 1fr; }
+.chips-3 { display: grid; grid-template-columns: repeat(3, 1fr); }
 .chip {
   min-height: 52px;
   padding: 0 16px;
@@ -171,7 +172,8 @@ h2 {
 .chip:active { transform: scale(.97); }
 .chip[aria-pressed="true"] { background: var(--accent); box-shadow: none; color: var(--accent-text); }
 .chip[aria-pressed="true"]::before { content: "✓ "; font-weight: 700; }
-.chips-days .chip[aria-pressed="true"]::before { content: none; }
+.chips-days .chip[aria-pressed="true"]::before,
+.chips-3 .chip[aria-pressed="true"]::before { content: none; }
 
 /* Message bref */
 .toast {

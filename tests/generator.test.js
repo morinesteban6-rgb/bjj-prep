@@ -259,3 +259,21 @@ test('récup après le JJB : étirements seulement, jamais dans les séances de 
   const noHips = generateCooldown(base({ sensitiveZones: ['hanches'] }), ven).blocks.flatMap((b) => b.items);
   assert.ok(!noHips.some((it) => it.ex.zones.includes('hanches')));
 });
+
+test('temps de repos : court, normal ou long, la mobilité reste sans repos', () => {
+  const { generateSession, sanitizeSettings } = G();
+  assert.strictEqual(sanitizeSettings({}).restPace, 'normal');
+  assert.strictEqual(sanitizeSettings({ restPace: 'long' }).restPace, 'long');
+  assert.strictEqual(sanitizeSettings({ restPace: 'x' }).restPace, 'normal');
+  const rests = (pace) => generateSession({ ...base(), restPace: pace }, ven).blocks.flatMap((b) => b.items).map((it) => it.rest);
+  const norm = rests('normal'); const court = rests('court'); const long = rests('long');
+  assert.strictEqual(norm.length, court.length);
+  norm.forEach((r, i) => {
+    if (r === 0) { assert.strictEqual(court[i], 0); assert.strictEqual(long[i], 0); return; }
+    assert.ok(court[i] < r && court[i] >= 30 && court[i] % 15 === 0, `court ${court[i]} < ${r}`);
+    assert.ok(long[i] > r && long[i] % 15 === 0, `long ${long[i]} > ${r}`);
+  });
+  assert.ok(norm.includes(90) && court[norm.indexOf(90)] === 60 && long[norm.indexOf(90)] === 135);
+  const mins = (pace) => generateSession({ ...base(), restPace: pace }, ven).minutes;
+  assert.ok(mins('court') <= mins('normal') && mins('normal') <= mins('long'));
+});

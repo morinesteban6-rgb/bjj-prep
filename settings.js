@@ -40,6 +40,7 @@ const OPTIONS = {
   ],
   unit: [['kg', 'kg'], ['lb', 'lb']],
   standard: [['h', 'Hommes'], ['f', 'Femmes']],
+  restPace: [['court', 'Court'], ['normal', 'Normal'], ['long', 'Long']],
   weeklyGoal: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7']],
 };
 
@@ -57,6 +58,7 @@ const DEFAULT_SETTINGS = {
   bodyweight: null,    // poids de corps, dans l'unité choisie (sert aux niveaux de force)
   targetWeight: null,  // poids visé (catégorie de compétition), dans l'unité choisie
   standard: 'h',       // barème de force : hommes ou femmes
+  restPace: 'normal',  // temps de repos entre les séries : court, normal ou long
   weeklyGoal: 2,       // activités par semaine (prépa + JJB) pour la série
   compDate: null,      // prochaine compétition, 'YYYY-MM-DD'
   excluded: [],        // exercices que tu ne veux plus voir proposés (ids)

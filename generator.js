@@ -136,7 +136,11 @@ function withCompetition(base, comp) {
   return { type: base.type, reason: `Compétition ${comp.when}. ${base.reason}` };
 }
 
-function dosageFor(ex, cat, type, level) {
+// Temps de repos choisi : × 2/3 (court) ou × 1,5 (long), arrondi au quart de minute.
+const REST_PACE = { court: 2 / 3, normal: 1, long: 1.5 };
+const paceRest = (rest, pace) => (rest ? Math.max(30, Math.round((rest * (REST_PACE[pace] || 1)) / 15) * 15) : 0);
+
+function dosageFor(ex, cat, type, level, pace = 'normal') {
   let sets = DOSAGE.sets[level];
   if (type === 'moderee') sets = Math.max(2, sets - 1);
   if (type === 'legere') sets = 2;
@@ -148,7 +152,7 @@ function dosageFor(ex, cat, type, level) {
       : { sets: 1, reps: ex.reps || 8, rest: 0, perSide };
   }
   if (ex.mode === 'time') {
-    return { sets, seconds: DOSAGE.seconds[level], rest: 60, perSide };
+    return { sets, seconds: DOSAGE.seconds[level], rest: paceRest(60, pace), perSide };
   }
   const rest = cat === 'puissance' || ex.loaded || ex.reps ? 90 : 60;
   let reps;
@@ -156,7 +160,7 @@ function dosageFor(ex, cat, type, level) {
   else if (cat === 'puissance') reps = DOSAGE.repsPower[level];
   else if (ex.loaded) reps = DOSAGE.repsLoaded[level];
   else reps = DOSAGE.repsBody[level];
-  return { sets, reps, rest, perSide };
+  return { sets, reps, rest: paceRest(rest, pace), perSide };
 }
 
 // Durée estimée en minutes (environ 3 s par répétition).
@@ -189,7 +193,7 @@ function generateSession(settings, date, shuffle = 0) {
       if (!choices.length) continue; // rien de faisable dans cette catégorie : on saute
       const ex = choices[Math.floor(rand() * choices.length)];
       used.add(ex.id);
-      items.push({ ex, ...dosageFor(ex, cat, type, settings.level) });
+      items.push({ ex, ...dosageFor(ex, cat, type, settings.level, settings.restPace) });
     }
     if (items.length) blocks.push({ title, items });
   }
@@ -289,7 +293,7 @@ function swapItem(session, settings, origId, step) {
   const ex = others[k - 1];
   const blocks = session.blocks.map((b) => ({
     ...b,
-    items: b.items.map((it) => (it === cur ? { ex, ...dosageFor(ex, ex.cat, session.type, settings.level), orig: origId } : it)),
+    items: b.items.map((it) => (it === cur ? { ex, ...dosageFor(ex, ex.cat, session.type, settings.level, settings.restPace), orig: origId } : it)),
   }));
   return { ...session, blocks, minutes: estimateMinutes(blocks) };
 }
@@ -303,7 +307,7 @@ function addItems(session, settings, ids) {
     const ex = pool.find((e) => e.id === id);
     if (!ex || inSession.has(id)) continue;
     inSession.add(id);
-    items.push({ ex, ...dosageFor(ex, ex.cat, session.type, settings.level), added: true });
+    items.push({ ex, ...dosageFor(ex, ex.cat, session.type, settings.level, settings.restPace), added: true });
   }
   if (!items.length) return session;
   const blocks = [...session.blocks, { title: 'Ajouts', items }];
