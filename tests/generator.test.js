@@ -237,3 +237,25 @@ test('addItems : exercices ajoutés à la main dans un bloc « Ajouts »', () =>
   assert.strictEqual(addItems(s0, st, []), s0);
   assert.strictEqual(s0.blocks.length, generateSession(st, ven, 0).blocks.length, 'original intact');
 });
+
+const CD = () => loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['generateSession', 'generateCooldown', 'generateWarmup', 'EXERCISES', 'swapItem']);
+
+test('récup après le JJB : étirements seulement, jamais dans les séances de prépa', () => {
+  const { generateSession, generateCooldown, generateWarmup, EXERCISES } = CD();
+  const stretches = EXERCISES.filter((e) => e.stretch).map((e) => e.id);
+  assert.ok(stretches.length >= 4);
+  const c = generateCooldown(base(), ven);
+  const items = c.blocks.flatMap((b) => b.items);
+  assert.strictEqual(c.label, 'Récup après le JJB');
+  assert.strictEqual(c.type, 'legere');
+  assert.ok(items.length >= 4 && items.every((it) => it.ex.stretch && it.seconds === 45 && it.sets === 1));
+  assert.ok(c.minutes <= 12, c.minutes + ' min');
+  for (let k = 0; k < 8; k++) {
+    const ids = generateSession(base({ level: 'avance' }), new Date(2026, 11, 14 + k, 10), k).blocks.flatMap((b) => b.items.map((it) => it.ex.id));
+    assert.ok(!ids.some((id) => stretches.includes(id)), 'séance ' + k);
+  }
+  assert.ok(!generateWarmup(base(), ven).blocks.flatMap((b) => b.items).some((it) => it.ex.stretch));
+  // zones sensibles respectées
+  const noHips = generateCooldown(base({ sensitiveZones: ['hanches'] }), ven).blocks.flatMap((b) => b.items);
+  assert.ok(!noHips.some((it) => it.ex.zones.includes('hanches')));
+});

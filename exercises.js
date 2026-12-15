@@ -67,6 +67,38 @@ const EXERCISES = [
     bjj: 'Adducteurs souples et forts pour les gardes ouvertes.',
   },
 
+  /* Étirements de récupération (après le tatami, jamais dans la prépa) */
+  {
+    id: 'pigeon', name: 'Posture du pigeon', cat: 'mobilite', stretch: true,
+    equip: [], zones: ['hanches', 'genoux'], level: 'debutant', mode: 'time', perSide: true,
+    cues: ['Une jambe pliée devant, l\'autre tendue derrière', 'Bassin bien face au sol', 'Respire lentement, relâche à chaque expiration'],
+    bjj: 'Détend les fessiers et les rotateurs de hanche, très sollicités en garde.',
+  },
+  {
+    id: 'etirement_ischios', name: 'Étirement des ischios', cat: 'mobilite', stretch: true,
+    equip: [], zones: ['dos'], level: 'debutant', mode: 'time', perSide: true,
+    cues: ['Assis, une jambe tendue, l\'autre pliée', 'Penche-toi depuis les hanches, dos long', 'Pas de rebond'],
+    bjj: 'Arrière des cuisses plus souple pour les gardes hautes et les triangles.',
+  },
+  {
+    id: 'etirement_pectoraux', name: 'Étirement des pectoraux au mur', cat: 'mobilite', stretch: true,
+    equip: [], zones: ['epaules'], level: 'debutant', mode: 'time', perSide: true,
+    cues: ['Avant-bras contre le mur, coude à hauteur d\'épaule', 'Tourne doucement le buste à l\'opposé', 'Épaule basse, loin de l\'oreille'],
+    bjj: 'Ouvre la poitrine après des heures penché en avant à tirer le kimono.',
+  },
+  {
+    id: 'posture_enfant', name: 'Posture de l\'enfant', cat: 'mobilite', stretch: true,
+    equip: [], zones: [], level: 'debutant', mode: 'time',
+    cues: ['À genoux, fesses sur les talons', 'Bras allongés devant, front au sol', 'Respire dans le bas du dos'],
+    bjj: 'Relâche le dos et les épaules après les rounds.',
+  },
+  {
+    id: 'etirement_avant_bras', name: 'Étirement des avant-bras', cat: 'mobilite', stretch: true,
+    equip: [], zones: ['poignets'], level: 'debutant', mode: 'time',
+    cues: ['À genoux, mains au sol doigts vers toi', 'Recule doucement les fesses', 'Puis paumes retournées, même chose'],
+    bjj: 'Soulage les avant-bras après les grips.',
+  },
+
   /* ---------- Jambes ---------- */
   {
     id: 'squat_pdc', name: 'Squat au poids du corps', cat: 'jambes',

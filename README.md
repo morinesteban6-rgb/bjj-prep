@@ -60,3 +60,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 33 : filtrer mes séances par type (Tout, Prépa, JJB, Compét), avec la recherche
 - [x] Étape 34 : export en tableur (CSV : une ligne par série et par entraînement de JJB)
 - [x] Étape 35 : ajouter un exercice à la séance du jour (bloc « Ajouts », retirable)
+- [x] Étape 36 : récup après le JJB (étirements guidés après le tatami)

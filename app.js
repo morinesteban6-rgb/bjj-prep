@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.35.0';
+const APP_VERSION = '0.36.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -397,9 +397,21 @@ document.getElementById('warmupBtn').addEventListener('click', () => {
   if (!wo) startWorkout(generateWarmup(settings, new Date()));
 });
 
+// Récup après le JJB : étirements guidés (caché pendant une séance en cours).
+function renderCooldownBtn() {
+  const btn = document.getElementById('cooldownBtn');
+  btn.hidden = !settings.configured || !!wo;
+  if (btn.hidden) return;
+  setIconText(btn, 'mobilite', `Récup après le JJB (≈ ${generateCooldown(settings, new Date()).minutes} min)`);
+}
+document.getElementById('cooldownBtn').addEventListener('click', () => {
+  if (!wo) startWorkout(generateCooldown(settings, new Date()));
+});
+
 function renderSession() {
   const box = document.getElementById('sessionBox');
   renderWarmupBtn();
+  renderCooldownBtn();
   if (!settings.configured) { box.hidden = true; return; }
   const now = new Date();
   const choice = todayState(dateKey(now));

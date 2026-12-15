@@ -175,7 +175,7 @@ function generateSession(settings, date, shuffle = 0) {
   const comp = competitionPhase(settings, date);
   const { type, reason } = withCompetition(sessionTypeFor(settings, date), comp);
   const rand = seededRandom(dateKey(date) + '#' + shuffle);
-  const pool = availableExercises(settings);
+  const pool = availableExercises(settings).filter((ex) => !ex.stretch);
   const used = new Set();
 
   const blocks = [];
@@ -224,12 +224,28 @@ function weekPlan(settings, from) {
   return days;
 }
 
+// Récup après le JJB : les étirements faisables, 45 s chacun (par côté si besoin).
+function generateCooldown(settings, date) {
+  const items = availableExercises(settings).filter((ex) => ex.stretch)
+    .map((ex) => ({ ex, sets: 1, seconds: 45, rest: 0, perSide: !!ex.perSide }));
+  const blocks = items.length ? [{ title: 'Étirements', items }] : [];
+  return {
+    date: dateKey(date),
+    dayName: DAY_NAMES[date.getDay()],
+    type: 'legere',
+    label: 'Récup après le JJB',
+    reason: 'Après le tatami : étirements doux, sans forcer, pour mieux récupérer.',
+    blocks,
+    minutes: estimateMinutes(blocks),
+  };
+}
+
 // Échauffement court avant le JJB : mobilité, puis les mouvements de base du tatami.
 const WARMUP_MOVES = ['shrimps', 'releve_technique', 'marche_ours', 'pont_rotation'];
 
 function generateWarmup(settings, date) {
   const rand = seededRandom('echauffement#' + dateKey(date));
-  const pool = availableExercises(settings);
+  const pool = availableExercises(settings).filter((ex) => !ex.stretch);
   const mob = pool.filter((ex) => ex.cat === 'mobilite');
   const first = mob.find((ex) => ex.id === 'rotations') || mob[0];
   const others = mob.filter((ex) => ex !== first);
@@ -266,7 +282,7 @@ function swapItem(session, settings, origId, step) {
   const inSession = new Set(items.map((it) => it.ex.id));
   inSession.add(origId);
   const others = availableExercises(settings)
-    .filter((ex) => ex.cat === cur.ex.cat && (!inSession.has(ex.id) || ex.id === cur.ex.id) && ex.id !== origId)
+    .filter((ex) => !ex.stretch && ex.cat === cur.ex.cat && (!inSession.has(ex.id) || ex.id === cur.ex.id) && ex.id !== origId)
     .sort((a, b) => a.id.localeCompare(b.id));
   const k = step % (others.length + 1); // après le dernier, retour à l'original
   if (!k) return session;

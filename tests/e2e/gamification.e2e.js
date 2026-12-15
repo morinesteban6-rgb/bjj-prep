@@ -160,6 +160,8 @@ async function waitForServer(url) {
 
     // Échauffement avant le JJB : séance guidée courte
     assert.match(await page.textContent('#warmupBtn'), /Échauffement avant le JJB/);
+    // Récup après le JJB : étirements guidés
+    assert.match(await page.textContent('#cooldownBtn'), /Récup après le JJB \(≈ \d+ min\)/);
 
     // Chrono de rounds : 1 round de 3 min, puis noter dans le carnet
     await page.click('#roundsBtn');
