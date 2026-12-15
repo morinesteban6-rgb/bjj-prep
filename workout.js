@@ -477,6 +477,11 @@ function renderWorkout() {
     inputs.append(stepper('Répétitions faites', 'reps', wo.draft.reps, 1));
     if (it.loaded) inputs.append(stepper('Charge', 'weight', wo.draft.weight, wo.unit === 'kg' ? 1 : 2.5, wo.unit));
     nodes.push(inputs);
+    if (isBarbell(it.id)) {
+      const plates = el('p', 'muted small center', platesText(wo.draft.weight, wo.unit));
+      plates.id = 'woPlates';
+      nodes.push(plates);
+    }
     const done = iconEl('button', 'btn btn-primary btn-big', 'check', 'Série faite');
     done.dataset.act = 'done';
     nodes.push(done);
@@ -499,6 +504,12 @@ function renderWorkout() {
 
 /* ---------- Actions ---------- */
 
+// Disques à mettre sur la barre, suivant la charge saisie.
+function updatePlates() {
+  const p = document.getElementById('woPlates');
+  if (p && wo && wo.draft) p.textContent = platesText(wo.draft.weight, wo.unit);
+}
+
 function readDraftInputs() {
   for (const input of document.querySelectorAll('#wo .stepval')) {
     const v = parseFloat(String(input.value).replace(',', '.'));
@@ -518,6 +529,7 @@ function initWorkoutUI() {
       const v = Math.max(0, Math.round((wo.draft[f] + Number(stepBtn.dataset.step)) * 100) / 100);
       wo.draft[f] = v;
       root.querySelector(`.stepval[data-field="${f}"]`).value = v;
+      updatePlates();
       saveCurrent();
       return;
     }
@@ -591,6 +603,12 @@ function initWorkoutUI() {
     if (e.target.classList.contains('stepval') && wo) {
       readDraftInputs();
       saveCurrent();
+    }
+  });
+  root.addEventListener('input', (e) => {
+    if (e.target.classList.contains('stepval') && wo) {
+      readDraftInputs();
+      updatePlates();
     }
   });
 
