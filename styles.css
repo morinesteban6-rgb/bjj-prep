@@ -531,3 +531,9 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .month-next .ico { transform: scaleX(-1); }
 .month-nav:disabled { opacity: .35; }
 #monthBody p { margin: 8px 0 0; }
+
+/* Temps disponible */
+.chips-time { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.chips-time .chip { padding-left: 6px; padding-right: 6px; text-align: center; }
+.chips-time .chip[aria-pressed="true"]::before { content: none; }
+.chips-time[hidden] { display: none; }

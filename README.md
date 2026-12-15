@@ -44,3 +44,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 17 : échauffement avant le JJB (séance guidée de quelques minutes : mobilité et mouvements de base du tatami)
 - [x] Étape 18 : 4 nouvelles médailles (Technicien, Sur la balance, Toujours chaud, Habitué des compétitions)
 - [x] Étape 19 : partager ma semaine (image récap faite dans le téléphone, envoyée par le menu de partage)
+- [x] Étape 20 : temps disponible (séance du jour raccourcie à 30 ou 20 min, la force reste)

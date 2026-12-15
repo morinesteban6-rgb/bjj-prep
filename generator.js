@@ -245,3 +245,31 @@ function generateWarmup(settings, date) {
     minutes: estimateMinutes(blocks),
   };
 }
+
+// Raccourcit une séance pour tenir dans `maxMinutes` : on retire d'abord le finisher, la puissance,
+// le grip et le gainage, puis une partie de l'échauffement, puis des séries. La force reste.
+const FIT_DROP_ORDER = ['cardio', 'puissance', 'grip', 'gainage'];
+
+function fitSession(session, maxMinutes) {
+  let blocks = session.blocks.map((b) => ({ title: b.title, items: b.items.map((it) => ({ ...it })) }));
+  const est = () => estimateMinutes(blocks);
+  const all = () => blocks.flatMap((b) => b.items);
+  const removeLast = (pred) => {
+    for (let i = blocks.length - 1; i >= 0; i--) {
+      const j = blocks[i].items.map(pred).lastIndexOf(true);
+      if (j >= 0) { blocks[i].items.splice(j, 1); return true; }
+    }
+    return false;
+  };
+  for (const cat of FIT_DROP_ORDER) {
+    while (est() > maxMinutes && removeLast((it) => it.ex.cat === cat));
+  }
+  while (est() > maxMinutes && all().filter((it) => it.ex.cat === 'mobilite').length > 1 && removeLast((it) => it.ex.cat === 'mobilite'));
+  while (est() > maxMinutes) {
+    const big = all().filter((it) => it.ex.cat !== 'mobilite' && it.sets > 2).sort((a, b) => b.sets - a.sets)[0];
+    if (!big) break;
+    big.sets--;
+  }
+  blocks = blocks.filter((b) => b.items.length);
+  return { ...session, blocks, minutes: estimateMinutes(blocks) };
+}

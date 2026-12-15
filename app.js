@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.19.0';
+const APP_VERSION = '0.20.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -317,13 +317,26 @@ function renderExercise(ex, issues) {
 
 const TODAY_KEY = 'bjjprep.today';
 
-// Numéro de tirage du jour (change avec « Autre séance », repart à 0 chaque jour).
-function todayShuffle(dateStr) {
+const TIME_CHOICES = [['0', 'Normal'], ['30', '30 min'], ['20', '20 min']];
+
+// Choix du jour : numéro de tirage (« Autre séance ») et temps disponible. Repart à zéro chaque jour.
+function todayState(dateStr) {
+  const out = { shuffle: 0, time: 0 };
   try {
     const t = JSON.parse(localStorage.getItem(TODAY_KEY));
-    if (t && t.date === dateStr && Number.isInteger(t.shuffle)) return t.shuffle;
+    if (t && t.date === dateStr) {
+      if (Number.isInteger(t.shuffle)) out.shuffle = t.shuffle;
+      if (TIME_CHOICES.some(([v]) => Number(v) === t.time)) out.time = t.time;
+    }
   } catch { /* abîmé : on repart à 0 */ }
-  return 0;
+  return out;
+}
+const todayShuffle = (dateStr) => todayState(dateStr).shuffle;
+
+function saveToday(dateStr, patch) {
+  try {
+    localStorage.setItem(TODAY_KEY, JSON.stringify({ date: dateStr, ...todayState(dateStr), ...patch }));
+  } catch { /* pas grave : le choix vaut pour cette fois */ }
 }
 
 let currentSession = null;
@@ -344,7 +357,15 @@ function renderSession() {
   renderWarmupBtn();
   if (!settings.configured) { box.hidden = true; return; }
   const now = new Date();
-  const session = generateSession(settings, now, todayShuffle(dateKey(now)));
+  const choice = todayState(dateKey(now));
+  let session = generateSession(settings, now, choice.shuffle);
+  const timeBox = document.getElementById('timeChips');
+  timeBox.hidden = session.type === 'legere';
+  if (choice.time && session.type !== 'legere') {
+    session = fitSession(session, choice.time);
+    session.reason = `Version ${choice.time} min : l'essentiel de la force, sans le superflu. ${session.reason}`;
+  }
+  for (const b of timeBox.children) b.setAttribute('aria-pressed', Number(b.dataset.value) === (session.type === 'legere' ? 0 : choice.time));
   currentSession = session;
 
   document.getElementById('sessionDay').textContent = 'Aujourd\'hui, ' + session.dayName;
@@ -407,11 +428,22 @@ document.getElementById('startBtn').addEventListener('click', () => {
   else if (currentSession) startWorkout(currentSession);
 });
 
+for (const [value, label] of TIME_CHOICES) {
+  const b = el('button', 'chip', label);
+  b.type = 'button';
+  b.dataset.value = value;
+  document.getElementById('timeChips').append(b);
+}
+document.getElementById('timeChips').addEventListener('click', (e) => {
+  const b = e.target.closest('.chip');
+  if (!b || wo) return;
+  saveToday(dateKey(new Date()), { time: Number(b.dataset.value) });
+  renderSession();
+});
+
 document.getElementById('shuffleBtn').addEventListener('click', () => {
   const date = dateKey(new Date());
-  try {
-    localStorage.setItem(TODAY_KEY, JSON.stringify({ date, shuffle: todayShuffle(date) + 1 }));
-  } catch { /* pas grave : la séance change quand même pour cette fois */ }
+  saveToday(date, { shuffle: todayShuffle(date) + 1 });
   renderSession();
   toast('Nouvelle séance');
 });

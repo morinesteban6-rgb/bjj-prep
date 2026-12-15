@@ -148,6 +148,11 @@ async function waitForServer(url) {
     assert.match(await page.textContent('#profile .weight-card'), /79,5 kg/);
     await page.click('.navbtn[data-view=seance]');
 
+    // Temps disponible : la séance se raccourcit
+    await page.click('#timeChips [data-value="20"]');
+    assert.ok(Number((await page.textContent('#sessionMinutes')).match(/\d+/)[0]) <= 20, 'séance de 20 min');
+    await page.click('#timeChips [data-value="0"]');
+
     // Échauffement avant le JJB : séance guidée courte
     assert.match(await page.textContent('#warmupBtn'), /Échauffement avant le JJB/);
 

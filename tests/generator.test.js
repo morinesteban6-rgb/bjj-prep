@@ -120,3 +120,22 @@ test('échauffement JJB : respecte les zones à ménager', () => {
   assert.ok(!ids.includes('pont_rotation') && !ids.includes('releve_technique') && !ids.includes('marche_ours'), ids.join(','));
   assert.ok(ids.includes('shrimps'));
 });
+
+const F = () => loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['generateSession', 'fitSession']);
+
+test('fitSession : raccourcit la séance au temps disponible en gardant la force', () => {
+  const { generateSession, fitSession } = F();
+  const full = generateSession(base({ level: 'avance' }), ven, 0);
+  assert.ok(full.minutes > 30, 'séance complète ' + full.minutes);
+  for (const max of [30, 20]) {
+    const s = fitSession(full, max);
+    assert.ok(s.minutes <= max, `${max} → ${s.minutes}`);
+    const cats = s.blocks.flatMap((b) => b.items.map((it) => it.ex.cat));
+    for (const c of ['jambes', 'poussee', 'tirage']) assert.ok(cats.includes(c), `${max} garde ${c}`);
+    assert.ok(cats.includes('mobilite'), 'garde un échauffement');
+    assert.ok(s.blocks.every((b) => b.items.length), 'pas de bloc vide');
+  }
+  assert.ok(!fitSession(full, 20).blocks.flatMap((b) => b.items).some((it) => it.ex.cat === 'cardio'), 'le finisher part en premier');
+  assert.strictEqual(fitSession(full, 120).minutes, full.minutes, 'assez de temps : rien ne change');
+  assert.strictEqual(full.blocks.flatMap((b) => b.items).length, generateSession(base({ level: 'avance' }), ven, 0).blocks.flatMap((b) => b.items).length, 'la séance d\'origine n\'est pas modifiée');
+});
