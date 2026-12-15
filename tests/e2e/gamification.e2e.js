@@ -215,6 +215,9 @@ async function waitForServer(url) {
     await page.click('.navbtn[data-view=reglages]');
     assert.strictEqual(await page.locator('[data-setting=prepDays] .chip').count(), 7);
 
+    // Export tableur : contient l'en-tête et au moins une série de prépa.
+    assert.match(await page.evaluate(() => toCsv(loadHistory(), loadMats())), /^date;activité[\s\S]*;Prépa;/);
+
     // Filtre par type dans l'Historique.
     await page.click('.navbtn[data-view=historique]');
     await page.click('#histKinds [data-kind=mat]');

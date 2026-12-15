@@ -58,3 +58,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 31 : bilan de l'année (jours d'entraînement, prépa, tatami, compétitions, technique et mois les plus forts, à partager)
 - [x] Étape 32 : chrono de rounds « comme en compét » (durée d'un combat adulte par ceinture, 8 min ajouté)
 - [x] Étape 33 : filtrer mes séances par type (Tout, Prépa, JJB, Compét), avec la recherche
+- [x] Étape 34 : export en tableur (CSV : une ligne par série et par entraînement de JJB)

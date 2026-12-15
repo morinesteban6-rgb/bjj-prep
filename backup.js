@@ -106,6 +106,50 @@ function parseBackup(text) {
   };
 }
 
+/* ---------- Export tableur (CSV) ---------- */
+
+// Point-virgule et virgule décimale : s'ouvre tel quel dans un tableur réglé en français.
+const CSV_HEAD = ['date', 'activité', 'exercice ou type', 'série', 'répétitions', 'charge', 'unité', 'secondes', 'minutes', 'rounds', 'placées', 'subies', 'victoires', 'défaites', 'médaille', 'notes'];
+
+function csvCell(v) {
+  if (v == null) return '';
+  const t = typeof v === 'number' ? String(v).replace('.', ',') : String(v);
+  return /[;"\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+}
+
+function toCsv(history, mats) {
+  const rows = [];
+  for (const m of mats) {
+    const type = MAT_TYPES.find(([k]) => k === m.type);
+    rows.push({ at: m.date + ' 0', cells: [m.date, 'JJB', type ? type[1] : m.type, null, null, null, null, null, m.minutes, m.rounds, m.subsFor, m.subsAgainst, m.wins, m.losses, m.medal, m.notes] });
+  }
+  for (const h of history) {
+    for (const ex of h.exercises || []) {
+      (ex.log || []).forEach((l, i) => {
+        rows.push({ at: h.date + ' 1', cells: [h.date, 'Prépa', ex.name, i + 1, l.reps, l.weight, l.weight ? h.unit : null, l.seconds, null, null, null, null, null, null, null, null] });
+      });
+    }
+  }
+  // Tri stable par date : JJB puis prépa le même jour, ordre des séries gardé.
+  rows.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  return [CSV_HEAD.join(';'), ...rows.map((r) => r.cells.map(csvCell).join(';'))].join('\r\n');
+}
+
+function exportCsv() {
+  const name = `bjj-prep-tableur-${dateKey(new Date())}.csv`;
+  // BOM : accents corrects à l'ouverture dans un tableur.
+  const blob = new Blob(['\ufeff' + toCsv(loadHistory(), loadMats())], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  toast('Tableur exporté');
+}
+
 /* ---------- Export ---------- */
 
 async function exportData() {
@@ -272,6 +316,7 @@ function renderBackupReminder() {
 
 function initBackupUI() {
   document.getElementById('exportBtn').addEventListener('click', exportData);
+  document.getElementById('csvBtn').addEventListener('click', exportCsv);
   const input = document.getElementById('importInput');
   document.getElementById('importBtn').addEventListener('click', () => input.click());
   input.addEventListener('change', async () => {

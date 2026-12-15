@@ -54,3 +54,18 @@ test('import : les notes d\'exercice sont lues et nettoyées', () => {
   assert.strictEqual(JSON.stringify(p.exNotes), '{"rowing":"Banc cran 3"}');
   assert.strictEqual(JSON.stringify(parseBackup(JSON.stringify({ app: 'bjj-prep', history: [] })).exNotes), '{}');
 });
+
+test('toCsv : une ligne par série de prépa et par entraînement de JJB, prête pour un tableur', () => {
+  const { toCsv } = loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'exnotes.js', 'backup.js'], ['toCsv']);
+  const history = [{ id: 's1', date: '2026-12-02', startedAt: 1, finishedAt: 2, label: 'Séance complète', unit: 'kg', exercises: [
+    { id: 'squat', name: 'Squat gobelet', log: [{ reps: 8, weight: 20.5 }, { reps: 6, weight: 24 }] },
+    { id: 'planche', name: 'Planche', log: [{ seconds: 45 }] },
+  ] }];
+  const mats = [{ id: 'm1', date: '2026-12-01', startedAt: 1, minutes: 90, type: 'compet', rounds: 4, wins: 2, losses: 1, medal: 'or', notes: 'Kimura; "garde" X' }];
+  const lines = toCsv(history, mats).split('\r\n');
+  assert.strictEqual(lines[0], 'date;activité;exercice ou type;série;répétitions;charge;unité;secondes;minutes;rounds;placées;subies;victoires;défaites;médaille;notes');
+  assert.strictEqual(lines[1], '2026-12-01;JJB;Compétition;;;;;;90;4;;;2;1;or;"Kimura; ""garde"" X"');
+  assert.strictEqual(lines[2], '2026-12-02;Prépa;Squat gobelet;1;8;20,5;kg;;;;;;;;;');
+  assert.strictEqual(lines[4], '2026-12-02;Prépa;Planche;1;;;;45;;;;;;;;');
+  assert.strictEqual(lines.length, 5);
+});
