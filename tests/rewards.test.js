@@ -146,7 +146,7 @@ test('défis rounds et soumissions comptent', () => {
 
 test('nouvelles médailles du carnet', () => {
   const { gameState, MEDALS } = G();
-  assert.strictEqual(MEDALS.length, 16);
+  assert.strictEqual(MEDALS.length, 20);
   const mats = Array.from({ length: 10 }, (_, i) => ({ ...mat(`2026-11-${String(i + 1).padStart(2, '0')}`, 60), rounds: 10, subsFor: i < 5 ? 5 : undefined }));
   const st = gameState(settings, [], mats, new Date(2026, 11, 15));
   const earned = new Set(st.medals.filter((m) => m.earned).map((m) => m.id));
@@ -154,4 +154,29 @@ test('nouvelles médailles du carnet', () => {
   assert.strictEqual(st.tatami.rounds, 100);
   const none = gameState(settings, [], [mat('2026-11-01', 60)], new Date(2026, 11, 15));
   assert.ok(!none.medals.find((m) => m.id === 'premiere_soumission').earned);
+});
+
+test('médailles des nouvelles fonctions : techniques, pesées, échauffements, compétitions', () => {
+  const { gameState } = G();
+  const earned = (st) => st.medals.filter((m) => m.earned).map((m) => m.id);
+  const today = new Date(2026, 11, 20);
+  const none = gameState({ weeklyGoal: 2 }, [], [], today, []);
+  for (const id of ['technicien', 'pesee_reguliere', 'toujours_chaud', 'habitue_compet']) assert.ok(!earned(none).includes(id), id);
+
+  const notes = Array.from({ length: 20 }, (_, i) => 'tech' + i);
+  const mats = [
+    { ...mat('2026-11-01', 60), notes: notes.slice(0, 10).join(', ') },
+    { ...mat('2026-11-02', 60), notes: notes.slice(10).join(', ') },
+    ...Array.from({ length: 5 }, (_, i) => ({ ...mat(`2026-10-0${i + 1}`, 60), type: 'compet' })),
+  ];
+  const weights = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'].map((date) => ({ date, kg: 80 }));
+  const warm = Array.from({ length: 10 }, (_, i) => ({
+    id: 'w' + i, date: `2026-11-${String(i + 10)}`, startedAt: i, finishedAt: i + 1, type: 'legere', label: 'Échauffement JJB', exercises: [],
+  }));
+  const all = earned(gameState({ weeklyGoal: 2 }, warm, mats, today, weights));
+  for (const id of ['technicien', 'pesee_reguliere', 'toujours_chaud', 'habitue_compet']) assert.ok(all.includes(id), id);
+
+  // 4 pesées dans la même semaine ne suffisent pas
+  const sameWeek = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05'].map((date) => ({ date, kg: 80 }));
+  assert.ok(!earned(gameState({ weeklyGoal: 2 }, [], [], today, sameWeek)).includes('pesee_reguliere'));
 });

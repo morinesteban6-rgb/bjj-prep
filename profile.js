@@ -29,7 +29,7 @@ function challengeAmount(c, value) {
 }
 
 function renderProfile() {
-  const state = gameState(settings, loadHistory(), loadMats(), new Date());
+  const state = gameState(settings, loadHistory(), loadMats(), new Date(), loadWeights());
   const nodes = [];
 
   // Ceinture
@@ -162,7 +162,7 @@ function loadSeen() {
 // Compare l'état du jeu à ce qui a déjà été fêté, et fête ce qui est nouveau.
 // silent : enregistre ce qui est gagné sans le fêter (après un import, pas d'avalanche).
 function checkAchievements({ silent = false } = {}) {
-  const state = gameState(settings, loadHistory(), loadMats(), new Date());
+  const state = gameState(settings, loadHistory(), loadMats(), new Date(), loadWeights());
   const { items, seen } = silent
     ? { items: [], seen: seenFrom(state, loadSeen()) }
     : diffAchievements(loadSeen(), state);

@@ -116,11 +116,15 @@ const MEDALS = [
   { id: 'cent_rounds', name: '100 rounds', desc: 'Note 100 rounds dans ton carnet', earned: (c) => c.tatami.rounds >= 100 },
   { id: 'premiere_soumission', name: 'Première soumission', desc: 'Note ta première soumission placée', earned: (c) => c.tatami.subsFor >= 1 },
   { id: 'finisseur', name: 'Finisseur', desc: '25 soumissions placées', earned: (c) => c.tatami.subsFor >= 25 },
+  { id: 'technicien', name: 'Technicien', desc: 'Note 20 techniques différentes', earned: (c) => c.tatami.techniques.length >= 20 },
+  { id: 'pesee_reguliere', name: 'Sur la balance', desc: 'Pèse-toi 4 semaines différentes', earned: (c) => new Set(c.weights.map((w) => weekKey(new Date(w.date + 'T12:00:00')))).size >= 4 },
+  { id: 'toujours_chaud', name: 'Toujours chaud', desc: 'Fais 10 échauffements avant le JJB', earned: (c) => c.history.filter((h) => h.label === 'Échauffement JJB').length >= 10 },
+  { id: 'habitue_compet', name: 'Habitué des compétitions', desc: 'Enregistre 5 compétitions', earned: (c) => c.mats.filter((m) => m.type === 'compet').length >= 5 },
 ];
 
 /* ---------- État du jeu ---------- */
 
-function gameState(settings, history, mats, today = new Date()) {
+function gameState(settings, history, mats, today = new Date(), weights = []) {
   const records = recordsIn(history);
   const xp = history.reduce((n, h) => n + sessionXP(h), 0)
     + mats.reduce((n, m) => n + matXP(m), 0)
@@ -129,7 +133,7 @@ function gameState(settings, history, mats, today = new Date()) {
   const streak = weeklyStreak(history, mats, settings.weeklyGoal || 2, today);
   const levels = strengthLevels(history, settings);
   const tatami = matStats(mats);
-  const ctx = { history, mats, belt, streak, levels, records, tatami };
+  const ctx = { history, mats, belt, streak, levels, records, tatami, weights };
   return {
     xp,
     belt,
