@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
-const B = () => loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'backup.js'], ['parseBackup']);
+const B = () => loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'exnotes.js', 'backup.js'], ['parseBackup']);
 
 test('parseBackup lit les entraînements de JJB et ignore ceux abîmés', () => {
   const { parseBackup } = B();
@@ -33,7 +33,7 @@ test('la date de compétition suit la sauvegarde', () => {
 });
 
 test('les pesées suivent la sauvegarde', () => {
-  const { parseBackup } = loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'backup.js'], ['parseBackup']);
+  const { parseBackup } = loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'exnotes.js', 'backup.js'], ['parseBackup']);
   const r = parseBackup(JSON.stringify({ app: 'bjj-prep', format: 1, history: [], weights: [{ date: '2026-12-01', kg: 80 }, { date: 'x', kg: 1 }] }));
   assert.strictEqual(r.weights.length, 1);
   assert.strictEqual(r.droppedWeights, 1);
@@ -46,4 +46,11 @@ test('import : le ressenti d\'une séance est gardé s\'il est valide', () => {
   const s = (id, feel) => ({ id, date: '2026-12-10', startedAt: 1, finishedAt: 2, exercises: [], feel });
   const p = parseBackup(JSON.stringify({ app: 'bjj-prep', settings: {}, history: [s('a', 'dur'), s('b', 'n\'importe'), s('c')] }));
   assert.strictEqual(p.history.map((h) => String(h.feel)).join(), 'dur,undefined,undefined');
+});
+
+test('import : les notes d\'exercice sont lues et nettoyées', () => {
+  const { parseBackup } = loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'exnotes.js', 'backup.js'], ['parseBackup']);
+  const p = parseBackup(JSON.stringify({ app: 'bjj-prep', settings: {}, history: [], exNotes: { rowing: 'Banc cran 3', bad: 4 } }));
+  assert.strictEqual(JSON.stringify(p.exNotes), '{"rowing":"Banc cran 3"}');
+  assert.strictEqual(JSON.stringify(parseBackup(JSON.stringify({ app: 'bjj-prep', history: [] })).exNotes), '{}');
 });

@@ -38,7 +38,7 @@ async function waitForServer(url) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-    page.on('dialog', (d) => d.accept());
+    page.on('dialog', (d) => (d.type() === 'prompt' ? d.accept('Prise large') : d.accept()));
     await page.clock.install({ time: new Date('2026-12-19T10:00:00') });
     await page.addInitScript(() => {
       if (!localStorage.getItem('bjjprep.settings')) {
@@ -73,6 +73,9 @@ async function waitForServer(url) {
         if (await btn.isVisible()) { await btn.click(); break; }
       }
     }
+    // Note d'exercice : gardée hors de la séance.
+    await page.evaluate(() => setExNote('test_e2e', 'Prise large'));
+    assert.strictEqual(await page.evaluate(() => loadExNotes().test_e2e), 'Prise large');
     await page.click('[data-feel=correct]');
     await page.click('[data-act=save]');
     assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('bjjprep.history')).at(-1).feel), 'correct');

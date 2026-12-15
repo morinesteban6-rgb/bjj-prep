@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.25.0';
+const APP_VERSION = '0.26.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -438,6 +438,8 @@ function renderSessionItem(it) {
   const ul = el('ul');
   for (const c of it.ex.cues) ul.append(el('li', null, c));
   body.append(ul, iconEl('p', 'ex-bjj', 'kimono', it.ex.bjj));
+  const note = loadExNotes()[it.ex.id];
+  if (note) sum.append(el('span', 'ex-meta ex-note', 'Ta note : ' + note));
   if (!wo) {
     const swap = iconEl('button', 'btn btn-small', 'melange', 'Changer d\'exercice');
     swap.dataset.swap = it.orig || it.ex.id;

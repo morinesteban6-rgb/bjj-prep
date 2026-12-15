@@ -342,6 +342,17 @@ function exerciseHeader(it) {
   return head;
 }
 
+// Ta note sur l'exercice (réglage, prise…), modifiable pendant la séance.
+function exNoteEl(id) {
+  const note = loadExNotes()[id];
+  const wrap = el('div', 'ex-note-row');
+  if (note) wrap.append(el('p', 'ex-note', 'Ta note : ' + note));
+  const b = el('button', 'btn btn-ghost btn-small', note ? 'Modifier la note' : 'Ajouter une note');
+  b.dataset.act = 'note';
+  wrap.append(b);
+  return wrap;
+}
+
 function cuesFor(id) {
   const ex = EXERCISES.find((e) => e.id === id);
   const d = el('details', 'wo-cues');
@@ -458,7 +469,7 @@ function renderWorkout() {
       card.append(iconEl('p', 'suggest', 'historique', `Toutes tes séries réussies la dernière fois : on passe à ${wo.draft.suggest} ${wo.unit}. Ajuste si besoin.`));
     }
   }
-  card.append(cuesFor(it.id));
+  card.append(exNoteEl(it.id), cuesFor(it.id));
   nodes.push(card);
 
   if (it.mode === 'reps') {
@@ -515,6 +526,13 @@ function initWorkoutUI() {
     unlockSound();
     const it = wo.items[wo.pos.i];
     switch (btn.dataset.act) {
+      case 'note': {
+        const text = prompt(`Ta note pour « ${it.name} » (réglage, prise, charge…) :`, loadExNotes()[it.id] || '');
+        if (text === null) break;
+        try { setExNote(it.id, text); } catch { toast('Impossible d\'enregistrer la note'); break; }
+        renderWorkout();
+        break;
+      }
       case 'feel':
         wo.feel = wo.feel === btn.dataset.feel ? undefined : btn.dataset.feel;
         saveCurrent();

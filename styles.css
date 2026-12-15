@@ -554,3 +554,7 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .wo-feel-title { margin: 14px 0 0; }
 .chip-tired { display: block; width: 100%; margin-top: 8px; text-align: center; }
 .chip-tired[hidden] { display: none; }
+
+/* Notes personnelles par exercice */
+.ex-note { color: var(--bone); font-style: italic; overflow-wrap: anywhere; margin: 10px 0 0; }
+.ex-note-row .btn-small { width: auto; padding: 0 14px; }
