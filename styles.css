@@ -491,3 +491,10 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
 .ico { display: inline-flex; margin-right: .45em; }
 .ico:empty { display: none; }
+
+/* Mes techniques */
+.tech-pill { margin-left: 0; vertical-align: baseline; justify-self: start; align-self: flex-start; width: auto; }
+.tech-log { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.tech-log li { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; border-top: 1px solid var(--surface-2); }
+.tech-log-date { color: var(--muted); font-size: .9rem; font-weight: 600; }
+.mat-review { margin-top: 12px; }

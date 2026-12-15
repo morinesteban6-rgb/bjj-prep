@@ -57,14 +57,24 @@ function matStats(mats) {
       const key = techniqueKey(t);
       if (keys.has(key)) continue;
       keys.add(key);
-      if (!byKey.has(key)) byKey.set(key, { name: t, count: 0, order: byKey.size });
-      byKey.get(key).count++;
+      if (!byKey.has(key)) byKey.set(key, { name: t, key, count: 0, order: byKey.size, first: m.date, last: m.date });
+      const e = byKey.get(key);
+      e.count++;
+      if (m.date < e.first) e.first = m.date;
+      if (m.date > e.last) e.last = m.date;
     }
   }
   s.techniques = [...byKey.values()]
     .sort((a, b) => b.count - a.count || a.order - b.order)
-    .map(({ name, count }) => ({ name, count }));
+    .map(({ name, key, count, first, last }) => ({ name, key, count, first, last }));
   return s;
+}
+
+// Entraînements où une technique (par sa clé) a été notée, du plus récent au plus ancien.
+function techniqueLog(mats, key) {
+  return mats
+    .filter((m) => techniquesOf(m.notes).some((t) => techniqueKey(t) === key))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.startedAt - a.startedAt));
 }
 
 function loadMats() {
@@ -166,6 +176,20 @@ function renderMatCounters() {
 }
 let matDraft = { ...MAT_DEFAULTS };
 
+// Techniques marquées « À revoir », proposées en raccourcis dans les détails.
+function renderMatReview() {
+  const names = new Map(matStats(loadMats()).techniques.map((t) => [t.key, t.name]));
+  const keys = settings.toReview.filter((k) => names.has(k));
+  document.getElementById('matReviewBox').hidden = !keys.length;
+  document.getElementById('matDetailsHint').textContent = keys.length ? `facultatif · ${keys.length} à revoir` : 'facultatif';
+  document.getElementById('matReview').replaceChildren(...keys.map((k) => {
+    const b = el('button', 'chip', names.get(k));
+    b.type = 'button';
+    b.dataset.tech = names.get(k);
+    return b;
+  }));
+}
+
 function renderMatForm() {
   for (const box of document.querySelectorAll('[data-mat]')) {
     for (const b of box.children) b.setAttribute('aria-pressed', matDraft[box.dataset.mat] === b.dataset.value);
@@ -203,6 +227,15 @@ function initMatUI() {
     if (!box) return;
     matCounts[box.dataset.counter] = clampCount(e.target.value);
     renderMatCounters();
+  });
+  document.getElementById('matReview').addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-tech]');
+    if (!chip) return;
+    const notes = document.getElementById('matNotes');
+    const name = chip.dataset.tech;
+    if (techniquesOf(notes.value).some((t) => techniqueKey(t) === techniqueKey(name))) return;
+    const base = notes.value.replace(/[\s,;]+$/, '');
+    notes.value = (base ? base + ', ' : '') + name;
   });
   document.getElementById('matBtn').addEventListener('click', () => {
     matDraft = { ...MAT_DEFAULTS };

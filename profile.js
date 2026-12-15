@@ -82,6 +82,10 @@ function renderProfile() {
         ol.append(li);
       }
       tatamiCard.append(ol);
+      const all = el('button', 'btn btn-small', `Toutes mes techniques (${t.techniques.length})`);
+      all.id = 'gotoTechniques';
+      all.dataset.goto = 'techniques';
+      tatamiCard.append(all);
     } else {
       tatamiCard.append(el('p', 'muted small', 'Note ce que tu travailles dans les détails d\'un entraînement pour voir tes techniques ici.'));
     }
@@ -183,7 +187,57 @@ function showNextCelebration() {
   document.getElementById('celebrateNext').focus();
 }
 
+/* ---------- Mes techniques ---------- */
+
+const openTechniques = new Set(); // techniques dépliées, gardées d'un affichage à l'autre
+
+function renderTechniques() {
+  const mats = loadMats();
+  const review = new Set(settings.toReview);
+  // À revoir d'abord, puis le classement habituel (le tri est stable).
+  const techs = matStats(mats).techniques.sort((a, b) => review.has(b.key) - review.has(a.key));
+  document.getElementById('techEmpty').hidden = techs.length > 0;
+  document.getElementById('techList').replaceChildren(...techs.map((t) => {
+    const d = el('details', 'ex hist tech-item');
+    d.dataset.key = t.key;
+    d.open = openTechniques.has(t.key);
+    d.addEventListener('toggle', () => (d.open ? openTechniques.add(t.key) : openTechniques.delete(t.key)));
+    const sum = el('summary');
+    sum.append(el('span', 'ex-name', t.name));
+    const meta = el('span', 'ex-meta', `${t.count} fois · dernière fois le ${shortDate(t.last)}`);
+    sum.append(meta);
+    if (review.has(t.key)) sum.append(el('span', 'pill tech-pill', 'À revoir'));
+    d.append(sum);
+    const body = el('div', 'ex-body');
+    const toggle = el('button', 'chip chip-toggle', 'À revoir');
+    toggle.type = 'button';
+    toggle.dataset.review = t.key;
+    toggle.setAttribute('aria-pressed', review.has(t.key));
+    const ul = el('ul', 'tech-log');
+    for (const m of techniqueLog(mats, t.key)) {
+      const li = el('li');
+      li.append(el('span', 'tech-log-date', longDate(m.date)), el('span', 'mat-notes-text', m.notes));
+      ul.append(li);
+    }
+    body.append(toggle, ul);
+    d.append(body);
+    return d;
+  }));
+}
+
+function toggleReview(key) {
+  const list = settings.toReview;
+  settings.toReview = list.includes(key) ? list.filter((k) => k !== key) : [...list, key].slice(-TO_REVIEW_MAX);
+  saveSettings();
+}
+
 function initProfileUI() {
+  document.getElementById('techList').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-review]');
+    if (!btn) return;
+    toggleReview(btn.dataset.review);
+    renderTechniques();
+  });
   document.getElementById('celebrateNext').addEventListener('click', () => {
     showNextCelebration();
     if (!document.getElementById('view-profil').hidden) renderProfile();

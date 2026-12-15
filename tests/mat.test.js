@@ -99,3 +99,23 @@ test('matStats sans entraînement', () => {
   const s = matStats([]);
   assert.strictEqual([s.count, s.minutes, s.rounds, s.subsFor, s.subsAgainst, s.techniques.length].join('|'), '0|0|0|0|0|0');
 });
+
+const MT = () => loadScripts(['generator.js', 'mat.js'], ['matStats', 'techniqueLog', 'techniqueKey']);
+const mt = (date, notes) => ({ id: 'mat-' + date, date, startedAt: 1, minutes: 60, type: 'cours', notes });
+
+test('matStats donne la clé et la dernière date de chaque technique', () => {
+  const { matStats } = MT();
+  const s = matStats([mt('2026-12-01', 'Kimura'), mt('2026-12-10', 'kimura, garde'), mt('2026-12-05', 'Kimura')]);
+  const k = s.techniques[0];
+  assert.strictEqual([k.name, k.key, k.count, k.first, k.last].join('|'), 'Kimura|kimura|3|2026-12-01|2026-12-10');
+});
+
+test('techniqueLog : entraînements d\'une technique, du plus récent au plus ancien', () => {
+  const { techniqueLog } = MT();
+  const mats = [mt('2026-12-01', 'Kimura, garde'), mt('2026-12-10', 'Toréando'), mt('2026-12-05', 'KIMURA du dos')];
+  assert.strictEqual(techniqueLog(mats, 'kimura').map((m) => m.date).join(','), '2026-12-01');
+  assert.strictEqual(techniqueLog(mats, 'toreando').map((m) => m.date).join(','), '2026-12-10');
+  const two = [mt('2026-12-01', 'Kimura'), mt('2026-12-05', 'kimura')];
+  assert.strictEqual(techniqueLog(two, 'kimura').map((m) => m.date).join(','), '2026-12-05,2026-12-01');
+  assert.strictEqual(techniqueLog(mats, 'rien').length, 0);
+});

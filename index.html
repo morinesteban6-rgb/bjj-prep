@@ -99,11 +99,15 @@
         </div>
       </div>
       <details class="card mat-details" id="matDetails">
-        <summary><span class="mat-details-title">Détails</span> <span class="muted">facultatif</span></summary>
+        <summary><span class="mat-details-title">Détails</span> <span class="muted" id="matDetailsHint">facultatif</span></summary>
         <div class="steppers" id="matCounters"></div>
         <label class="stepper-label mat-notes-label" for="matNotes">Travaillé aujourd'hui</label>
         <textarea class="mat-notes" id="matNotes" maxlength="300" rows="3" placeholder="Kimura, garde araignée…"></textarea>
         <p class="muted small">Sépare les techniques par des virgules.</p>
+        <div class="mat-review" id="matReviewBox" hidden>
+          <p class="stepper-label">À revoir <span class="muted small">— touche pour ajouter</span></p>
+          <div class="chips" id="matReview"></div>
+        </div>
       </details>
       <div class="card">
         <h2>Quel type ?</h2>
@@ -114,6 +118,12 @@
 
     <section class="view" id="view-profil" data-title="Profil" hidden>
       <div id="profile" class="profile"></div>
+    </section>
+
+    <section class="view" id="view-techniques" data-title="Techniques" data-parent="profil" hidden>
+      <p class="muted small">Tout ce que tu as noté dans tes entraînements. Marque « À revoir » ce que tu veux retravailler : ça t'attendra quand tu noteras ton prochain entraînement.</p>
+      <p class="muted" id="techEmpty" hidden>Pas encore de technique notée. Écris-les dans les détails d'un entraînement de JJB.</p>
+      <div class="exlist" id="techList"></div>
     </section>
 
     <section class="view" id="view-reglages" data-title="Réglages" hidden>

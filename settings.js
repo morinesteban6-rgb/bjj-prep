@@ -53,10 +53,12 @@ const DEFAULT_SETTINGS = {
   standard: 'h',       // barème de force : hommes ou femmes
   weeklyGoal: 2,       // activités par semaine (prépa + JJB) pour la série
   compDate: null,      // prochaine compétition, 'YYYY-MM-DD'
+  toReview: [],        // techniques à revoir (clés sans accents ni majuscules, voir techniqueKey)
   configured: false,   // passe à true dès le premier réglage touché
 };
 
 const SETTINGS_KEY = 'bjjprep.settings';
+const TO_REVIEW_MAX = 30;
 
 // Lit les réglages enregistrés en ignorant tout ce qui serait abîmé ou inconnu.
 function loadSettings() {
@@ -80,6 +82,10 @@ function sanitizeSettings(saved) {
   const bw = saved.bodyweight;
   if (typeof bw === 'number' && Number.isFinite(bw) && bw >= 20 && bw <= 400) s.bodyweight = bw;
   if (isDateKey(saved.compDate)) s.compDate = saved.compDate;
+  if (Array.isArray(saved.toReview)) {
+    const keys = saved.toReview.filter((k) => typeof k === 'string').map((k) => k.trim()).filter((k) => k && k.length <= 80);
+    s.toReview = [...new Set(keys)].slice(0, TO_REVIEW_MAX);
+  }
   s.configured = saved.configured === true;
   return s;
 }

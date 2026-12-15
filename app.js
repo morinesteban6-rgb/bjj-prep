@@ -1,10 +1,10 @@
 'use strict';
 
-const APP_VERSION = '0.11.0';
+const APP_VERSION = '0.12.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
-const VIEWS = ['seance', 'historique', 'profil', 'jjb', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
+const VIEWS = ['seance', 'historique', 'profil', 'techniques', 'jjb', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
 
 function showView(name) {
   if (!VIEWS.includes(name)) name = 'seance';
@@ -20,6 +20,8 @@ function showView(name) {
   if (name === 'seance') renderSession();
   if (name === 'historique') renderHistory();
   if (name === 'profil') renderProfile();
+  if (name === 'techniques') renderTechniques();
+  if (name === 'jjb') renderMatReview();
   if (name === 'sauvegarde') renderBackup();
   onWorkoutView(name === 'workout');
   document.body.classList.toggle('in-workout', name === 'workout');

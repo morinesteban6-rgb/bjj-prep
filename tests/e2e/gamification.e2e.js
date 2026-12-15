@@ -100,6 +100,19 @@ async function waitForServer(url) {
     assert.ok((await page.textContent('#profile .tatami-tech')).includes('Kimura'), 'technique dans la carte Tatami');
     assert.ok(tatami.some((t) => /^0 \/ 2/.test(t.trim())), 'soumissions subies tapées : ' + tatami);
 
+    // Mes techniques : marquer « À revoir », puis la retrouver en raccourci
+    await page.click('#gotoTechniques');
+    const tech = page.locator('#techList .tech-item').first();
+    await tech.locator('summary').click();
+    await tech.locator('[data-review]').click();
+    await page.click('.navbtn[data-view=seance]');
+    await page.click('#matBtn');
+    await page.click('#matDetails summary');
+    assert.strictEqual((await page.$$eval('#matReview .chip', (els) => els.map((e) => e.textContent))).join('|'), 'Kimura');
+    await page.click('#matReview .chip');
+    assert.strictEqual(await page.inputValue('#matNotes'), 'Kimura');
+    await page.click('#backBtn');
+
     // Objectif compétition : compte à rebours et prépa adaptée
     assert.ok(await page.isHidden('#compCard'), 'pas de compte à rebours sans date');
     await page.click('.navbtn[data-view=reglages]');
