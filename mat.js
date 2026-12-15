@@ -12,6 +12,9 @@ const MAT_KEY = 'bjjprep.mat';
 const MAT_TYPES = [['cours', 'Cours'], ['openmat', 'Open mat'], ['compet', 'Compétition']];
 const MAT_COUNT_KEYS = ['rounds', 'subsFor', 'subsAgainst'];
 const MAT_NOTES_MAX = 300;
+// Compétition : combats gagnés / perdus (1 à 20) et médaille.
+const MAT_RESULT_KEYS = ['wins', 'losses'];
+const MEDALS_COMP = [['or', 'Or'], ['argent', 'Argent'], ['bronze', 'Bronze']];
 
 // Renvoie un entraînement propre, ou null s'il est invalide.
 function cleanMat(m) {
@@ -31,7 +34,24 @@ function cleanMat(m) {
     const notes = m.notes.trim().slice(0, MAT_NOTES_MAX);
     if (notes) out.notes = notes;
   }
+  if (out.type === 'compet') {
+    for (const k of MAT_RESULT_KEYS) if (Number.isInteger(m[k]) && m[k] >= 1 && m[k] <= 20) out[k] = m[k];
+    if (MEDALS_COMP.some(([k]) => k === m.medal)) out.medal = m.medal;
+  }
   return out;
+}
+
+// Palmarès : nombre de compétitions, combats et médailles.
+function palmares(mats) {
+  const p = { comps: 0, wins: 0, losses: 0, or: 0, argent: 0, bronze: 0 };
+  for (const m of mats) {
+    if (m.type !== 'compet') continue;
+    p.comps++;
+    p.wins += m.wins || 0;
+    p.losses += m.losses || 0;
+    if (m.medal) p[m.medal]++;
+  }
+  return p;
 }
 
 // Techniques d'une note : morceaux séparés par virgule, point-virgule ou retour à la ligne.
@@ -88,31 +108,22 @@ function saveMats(list) {
   localStorage.setItem(MAT_KEY, JSON.stringify(list));
 }
 
-function addMat({ minutes, type, date, rounds, subsFor, subsAgainst, notes }, now = new Date()) {
-  const [y, mo, d] = date.split('-').map(Number);
-  const mat = cleanMat({
-    id: 'mat-' + now.getTime(),
-    date,
-    startedAt: new Date(y, mo - 1, d, 12).getTime(),
-    minutes,
-    type,
-    rounds,
-    subsFor,
-    subsAgainst,
-    notes,
-  });
+// fields : minutes, type, date et les détails facultatifs (rounds, soumissions, notes, résultat de compét).
+function addMat(fields, now = new Date()) {
+  const [y, mo, d] = fields.date.split('-').map(Number);
+  const mat = cleanMat({ ...fields, id: 'mat-' + now.getTime(), startedAt: new Date(y, mo - 1, d, 12).getTime() });
   if (!mat) throw new Error('Entraînement invalide');
   saveMats([...loadMats(), mat]);
   return mat;
 }
 
 // Remplace les champs modifiables (durée, type, détails) ; l'id, la date et l'heure restent.
-function updateMat(id, { minutes, type, rounds, subsFor, subsAgainst, notes }) {
+function updateMat(id, fields) {
   const all = loadMats();
   const i = all.findIndex((m) => m.id === id);
   if (i < 0) throw new Error('Entraînement introuvable');
   const { id: keepId, date, startedAt } = all[i];
-  const mat = cleanMat({ id: keepId, date, startedAt, minutes, type, rounds, subsFor, subsAgainst, notes });
+  const mat = cleanMat({ ...fields, id: keepId, date, startedAt });
   if (!mat) throw new Error('Entraînement invalide');
   all[i] = mat;
   saveMats(all);
@@ -141,10 +152,13 @@ const MAT_CHOICES = {
   day: [['auj', 'Aujourd\'hui'], ['hier', 'Hier']],
   minutes: [['60', '1 h'], ['90', '1 h 30'], ['120', '2 h'], ['autre', 'Autre']],
   type: MAT_TYPES,
+  medal: [['', 'Aucune'], ...MEDALS_COMP],
 };
-const MAT_DEFAULTS = { day: 'auj', minutes: '90', type: 'cours' };
+const MAT_DEFAULTS = { day: 'auj', minutes: '90', type: 'cours', medal: '' };
 const MAT_COUNTERS = [['rounds', 'Rounds'], ['subsFor', 'Soumissions placées'], ['subsAgainst', 'Soumissions subies']];
-let matCounts = { rounds: 0, subsFor: 0, subsAgainst: 0 };
+const MAT_RESULT_COUNTERS = [['wins', 'Combats gagnés'], ['losses', 'Combats perdus']];
+const emptyMatCounts = () => ({ rounds: 0, subsFor: 0, subsAgainst: 0, wins: 0, losses: 0 });
+let matCounts = emptyMatCounts();
 
 // Compteur − / + (même allure que pendant la séance).
 function matCounter(key, label) {
@@ -161,7 +175,7 @@ function matCounter(key, label) {
   input.type = 'number';
   input.inputMode = 'numeric';
   input.min = '0';
-  input.max = '99';
+  input.max = MAT_RESULT_KEYS.includes(key) ? '20' : '99';
   input.setAttribute('aria-label', label);
   const plus = el('button', 'stepbtn', '+');
   plus.type = 'button';
@@ -172,12 +186,12 @@ function matCounter(key, label) {
   return box;
 }
 
-const clampCount = (v) => Math.min(99, Math.max(0, Math.round(Number(v) || 0)));
+const clampCount = (v, key) => Math.min(MAT_RESULT_KEYS.includes(key) ? 20 : 99, Math.max(0, Math.round(Number(v) || 0)));
 
 // Relit les champs au moment d'enregistrer : un chiffre tapé compte même sans « change ».
 function readMatCounters() {
   for (const box of document.querySelectorAll('[data-counter]')) {
-    matCounts[box.dataset.counter] = clampCount(box.querySelector('input').value);
+    matCounts[box.dataset.counter] = clampCount(box.querySelector('input').value, box.dataset.counter);
   }
   return { ...matCounts };
 }
@@ -216,7 +230,7 @@ function setMatEditMode(mat) {
 function resetMatForm() {
   setMatEditMode(null);
   matDraft = { ...MAT_DEFAULTS };
-  matCounts = { rounds: 0, subsFor: 0, subsAgainst: 0 };
+  matCounts = emptyMatCounts();
   document.getElementById('matOther').value = '';
   document.getElementById('matNotes').value = '';
   document.getElementById('matDetails').open = false;
@@ -237,9 +251,9 @@ function openMatForEdit(id) {
   if (!mat) return;
   resetMatForm();
   const preset = MAT_CHOICES.minutes.some(([v]) => v === String(mat.minutes));
-  matDraft = { ...MAT_DEFAULTS, minutes: preset ? String(mat.minutes) : 'autre', type: mat.type };
+  matDraft = { ...MAT_DEFAULTS, minutes: preset ? String(mat.minutes) : 'autre', type: mat.type, medal: mat.medal || '' };
   document.getElementById('matOther').value = preset ? '' : String(mat.minutes);
-  matCounts = { rounds: mat.rounds || 0, subsFor: mat.subsFor || 0, subsAgainst: mat.subsAgainst || 0 };
+  matCounts = { ...emptyMatCounts(), ...Object.fromEntries([...MAT_COUNT_KEYS, ...MAT_RESULT_KEYS].map((k) => [k, mat[k] || 0])) };
   document.getElementById('matNotes').value = mat.notes || '';
   document.getElementById('matDetails').open = !!(mat.rounds || mat.subsFor || mat.subsAgainst || mat.notes);
   renderMatForm();
@@ -256,6 +270,7 @@ function renderMatForm() {
     for (const b of box.children) b.setAttribute('aria-pressed', matDraft[box.dataset.mat] === b.dataset.value);
   }
   document.getElementById('matOtherRow').hidden = matDraft.minutes !== 'autre';
+  document.getElementById('matResult').hidden = matDraft.type !== 'compet';
 }
 
 function initMatUI() {
@@ -274,21 +289,23 @@ function initMatUI() {
       if (chip.dataset.value === 'autre') document.getElementById('matOther').focus();
     });
   }
-  const counters = document.getElementById('matCounters');
-  counters.append(...MAT_COUNTERS.map(([k, label]) => matCounter(k, label)));
-  counters.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-step]');
-    if (!btn) return;
-    const key = btn.closest('[data-counter]').dataset.counter;
-    matCounts[key] = clampCount(matCounts[key] + Number(btn.dataset.step));
-    renderMatCounters();
-  });
-  counters.addEventListener('change', (e) => {
-    const box = e.target.closest('[data-counter]');
-    if (!box) return;
-    matCounts[box.dataset.counter] = clampCount(e.target.value);
-    renderMatCounters();
-  });
+  document.getElementById('matCounters').append(...MAT_COUNTERS.map(([k, label]) => matCounter(k, label)));
+  document.getElementById('matResultCounters').append(...MAT_RESULT_COUNTERS.map(([k, label]) => matCounter(k, label)));
+  for (const counters of [document.getElementById('matCounters'), document.getElementById('matResultCounters')]) {
+    counters.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-step]');
+      if (!btn) return;
+      const key = btn.closest('[data-counter]').dataset.counter;
+      matCounts[key] = clampCount(matCounts[key] + Number(btn.dataset.step), key);
+      renderMatCounters();
+    });
+    counters.addEventListener('change', (e) => {
+      const box = e.target.closest('[data-counter]');
+      if (!box) return;
+      matCounts[box.dataset.counter] = clampCount(e.target.value, box.dataset.counter);
+      renderMatCounters();
+    });
+  }
   document.getElementById('matReview').addEventListener('click', (e) => {
     const chip = e.target.closest('[data-tech]');
     if (!chip) return;
@@ -308,7 +325,7 @@ function initMatUI() {
     }
     if (matEditId) {
       try {
-        updateMat(matEditId, { minutes, type: matDraft.type, ...readMatCounters(), notes: document.getElementById('matNotes').value });
+        updateMat(matEditId, { minutes, type: matDraft.type, ...readMatCounters(), medal: matDraft.medal, notes: document.getElementById('matNotes').value });
       } catch {
         toast('Impossible d\'enregistrer');
         return;
@@ -324,7 +341,7 @@ function initMatUI() {
     try {
       addMat({
         minutes, type: matDraft.type, date: dateKey(day),
-        ...readMatCounters(), notes: document.getElementById('matNotes').value,
+        ...readMatCounters(), medal: matDraft.medal, notes: document.getElementById('matNotes').value,
       });
     } catch {
       toast('Impossible d\'enregistrer');

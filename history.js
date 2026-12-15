@@ -415,11 +415,15 @@ function renderProgress(history) {
 }
 
 // « 6 rounds · 2 placées · 1 subie » (seulement ce qui a été noté).
+const MEDAL_TEXT = { or: 'médaille d\'or', argent: 'médaille d\'argent', bronze: 'médaille de bronze' };
+
 function matCountsText(m) {
   const parts = [];
   if (m.rounds) parts.push(`${m.rounds} round${m.rounds > 1 ? 's' : ''}`);
   if (m.subsFor) parts.push(`${m.subsFor} placée${m.subsFor > 1 ? 's' : ''}`);
   if (m.subsAgainst) parts.push(`${m.subsAgainst} subie${m.subsAgainst > 1 ? 's' : ''}`);
+  if (m.wins || m.losses) parts.push(`${m.wins || 0} V – ${m.losses || 0} D`);
+  if (m.medal) parts.push(MEDAL_TEXT[m.medal]);
   return parts.join(' · ');
 }
 

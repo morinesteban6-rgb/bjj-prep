@@ -138,3 +138,23 @@ test('updateMat : modifie un entraînement en gardant son id et sa date', () => 
   assert.throws(() => updateMat(m.id, { minutes: 0, type: 'cours' }));
   assert.strictEqual(loadMats().find((x) => x.id === m.id).minutes, 75, 'rien d\'abîmé après un refus');
 });
+
+const PM = () => loadScripts(['generator.js', 'mat.js'], ['cleanMat', 'palmares']);
+
+test('compétition : victoires, défaites et médaille gardées seulement pour une compét', () => {
+  const { cleanMat } = PM();
+  const c = cleanMat({ id: 'a', date: '2026-12-12', startedAt: 1, minutes: 120, type: 'compet', wins: 3, losses: 1, medal: 'argent' });
+  assert.strictEqual([c.wins, c.losses, c.medal].join(), '3,1,argent');
+  const bad = cleanMat({ id: 'b', date: '2026-12-12', startedAt: 1, minutes: 120, type: 'compet', wins: 0, losses: 99, medal: 'platine' });
+  assert.strictEqual([bad.wins, bad.losses, bad.medal].join('|'), '||');
+  const cours = cleanMat({ id: 'c', date: '2026-12-12', startedAt: 1, minutes: 60, type: 'cours', wins: 2, medal: 'or' });
+  assert.strictEqual([cours.wins, cours.medal].join('|'), '|');
+});
+
+test('palmares : totaux des compétitions', () => {
+  const { palmares } = PM();
+  const m = (type, extra) => ({ id: Math.random() + '', date: '2026-12-01', startedAt: 1, minutes: 60, type, ...extra });
+  const p = palmares([m('compet', { wins: 3, losses: 1, medal: 'or' }), m('compet', { losses: 1 }), m('compet', { wins: 2, losses: 1, medal: 'bronze' }), m('cours', {})]);
+  assert.strictEqual(JSON.stringify(p), JSON.stringify({ comps: 3, wins: 5, losses: 3, or: 1, argent: 0, bronze: 1 }));
+  assert.strictEqual(palmares([]).comps, 0);
+});

@@ -77,6 +77,16 @@ function renderProfile() {
       figures.append(f);
     }
     tatamiCard.append(figures);
+    const pal = palmares(loadMats());
+    if (pal.comps) {
+      const parts = [plural(pal.comps, 'compétition', 'compétitions')];
+      if (pal.wins || pal.losses) parts.push(`${plural(pal.wins, 'victoire', 'victoires')}, ${plural(pal.losses, 'défaite', 'défaites')}`);
+      const medals = MEDALS_COMP.filter(([k]) => pal[k]).map(([k, label]) => `${pal[k]} ${label.toLowerCase()}`);
+      if (medals.length) parts.push(medals.join(', '));
+      const line = iconEl('p', 'palmares', 'medaille', 'Palmarès : ' + parts.join(' · '));
+      line.id = 'palmares';
+      tatamiCard.append(line);
+    }
     if (t.techniques.length) {
       tatamiCard.append(el('p', 'muted small tatami-tech-title', 'Les plus travaillées'));
       const ol = el('ol', 'tatami-tech');

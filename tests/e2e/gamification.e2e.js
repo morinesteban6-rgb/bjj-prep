@@ -202,6 +202,13 @@ async function waitForServer(url) {
       assert.ok(await page.locator('.record-item').count() >= 1);
     }
 
+    // Palmarès : une compét avec médaille apparaît dans le Profil.
+    await page.evaluate(() => addMat({ minutes: 120, type: 'compet', date: dateKey(new Date()), wins: 2, losses: 1, medal: 'bronze' }));
+    await page.click('.navbtn[data-view=historique]');
+    await page.click('.navbtn[data-view=profil]');
+    while (await page.isVisible('#celebrate')) await page.click('#celebrateNext');
+    assert.match(await page.textContent('#palmares'), /2 victoires, 1 défaite · 1 bronze/);
+
     // Calendrier du mois dans l'Historique.
     await page.click('.navbtn[data-view=historique]');
     assert.ok(await page.locator('#monthCard .cal-day.prep').count() >= 1, 'jour de prépa marqué');

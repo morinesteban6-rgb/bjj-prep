@@ -566,3 +566,9 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .record-name { font-weight: 600; font-size: 1.1rem; overflow-wrap: anywhere; }
 .record-value { font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; color: var(--bone); white-space: nowrap; font-variant-numeric: tabular-nums; }
 #gotoRecords { margin-top: 12px; }
+
+/* Palmarès de compétition */
+.palmares { display: flex; align-items: baseline; margin: 12px 0 0; color: var(--bone); font-weight: 600; }
+.chips-medal { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.chips-medal .chip { padding-left: 4px; padding-right: 4px; text-align: center; }
+.chips-medal .chip[aria-pressed="true"]::before { content: none; }
