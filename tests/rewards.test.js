@@ -95,3 +95,63 @@ test('jamais deux défis du même genre la même semaine', () => {
     assert.ok(!(ids.includes('mat_2') && ids.includes('mat_3h')), wk + ' : ' + ids);
   }
 });
+
+/* ---------- Carnet : défis et médailles ---------- */
+
+const weeksFrom = (start, n) => Array.from({ length: n }, (_, i) => {
+  const d = new Date(start + 'T12:00'); d.setDate(d.getDate() + 7 * i);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+});
+
+test('les défis d\'avant la bascule ne changent pas', () => {
+  const { weeklyChallenges, __context } = G();
+  const OLD = [['prepa_2', 'prepa'], ['prepa_3', 'prepa'], ['mat_2', 'mat'], ['mat_3h', 'mat'], ['series_40'], ['mobilite_4'], ['record_1']];
+  const oldDraw = (wk) => {
+    const rand = __context.seededRandom('defis#' + wk);
+    let pool = OLD.map(([id, g]) => ({ id, g: g || id }));
+    const out = [];
+    while (out.length < 3) {
+      const pick = pool[Math.floor(rand() * pool.length)];
+      out.push(pick.id);
+      pool = pool.filter((c) => c.g !== pick.g);
+    }
+    return out.join(',');
+  };
+  for (const wk of weeksFrom('2026-05-04', 33)) {
+    assert.strictEqual(weeklyChallenges(wk).map((c) => c.id).join(','), oldDraw(wk), wk);
+  }
+});
+
+test('les nouveaux défis apparaissent après la bascule', () => {
+  const { weeklyChallenges } = G();
+  const seen = new Set();
+  for (const wk of weeksFrom('2026-12-21', 40)) {
+    const list = weeklyChallenges(wk);
+    list.forEach((c) => seen.add(c.id));
+    assert.strictEqual(new Set(list.map((c) => c.group || c.id)).size, 3, wk);
+  }
+  assert.ok(seen.has('rounds_10') && seen.has('soumissions_3'), [...seen].join(','));
+});
+
+test('défis rounds et soumissions comptent', () => {
+  const { CHALLENGES_V2, weekActivity } = loadScripts(FILES, ['CHALLENGES_V2', 'weekActivity']);
+  const mats = [{ ...mat('2026-12-22', 60), rounds: 6, subsFor: 2, subsAgainst: 3 }, { ...mat('2026-12-23', 60), rounds: 5, subsFor: 1 }, mat('2026-12-24', 60)];
+  const w = weekActivity('2026-12-21', [], mats, []);
+  const byId = Object.fromEntries(CHALLENGES_V2.map((c) => [c.id, c]));
+  assert.strictEqual(byId.rounds_10.count(w), 11);
+  assert.strictEqual(byId.soumissions_3.count(w), 3);
+  assert.strictEqual(byId.rounds_10.target, 10);
+  assert.strictEqual(byId.soumissions_3.target, 3);
+});
+
+test('nouvelles médailles du carnet', () => {
+  const { gameState, MEDALS } = G();
+  assert.strictEqual(MEDALS.length, 16);
+  const mats = Array.from({ length: 10 }, (_, i) => ({ ...mat(`2026-11-${String(i + 1).padStart(2, '0')}`, 60), rounds: 10, subsFor: i < 5 ? 5 : undefined }));
+  const st = gameState(settings, [], mats, new Date(2026, 11, 15));
+  const earned = new Set(st.medals.filter((m) => m.earned).map((m) => m.id));
+  for (const id of ['cent_rounds', 'premiere_soumission', 'finisseur']) assert.ok(earned.has(id), id);
+  assert.strictEqual(st.tatami.rounds, 100);
+  const none = gameState(settings, [], [mat('2026-11-01', 60)], new Date(2026, 11, 15));
+  assert.ok(!none.medals.find((m) => m.id === 'premiere_soumission').earned);
+});

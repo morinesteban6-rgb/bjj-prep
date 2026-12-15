@@ -76,3 +76,26 @@ test('addMat enregistre les détails', () => {
   const m = loadMats()[0];
   assert.strictEqual([m.rounds, m.subsFor, m.notes, 'subsAgainst' in m].join('|'), '5|1|kimura|false');
 });
+
+test('matStats additionne et classe les techniques', () => {
+  const { matStats } = loadScripts(['generator.js', 'mat.js'], ['matStats']);
+  const s = matStats([
+    { ...OK, id: '1', minutes: 60 },
+    { ...OK, id: '2', minutes: 90, rounds: 6, subsFor: 2, subsAgainst: 1, notes: 'Kimura, garde' },
+    { ...OK, id: '3', minutes: 30, rounds: 4, subsAgainst: 2, notes: ' kimura ' },
+  ]);
+  assert.strictEqual([s.count, s.minutes, s.rounds, s.subsFor, s.subsAgainst].join('|'), '3|180|10|2|3');
+  assert.strictEqual(s.techniques.map((t) => `${t.name}:${t.count}`).join('|'), 'Kimura:2|garde:1');
+});
+
+test('matStats regroupe sans accents ni majuscules', () => {
+  const { matStats } = loadScripts(['generator.js', 'mat.js'], ['matStats']);
+  const s = matStats([{ ...OK, notes: 'Toréando' }, { ...OK, id: 'b', notes: 'toreando  ' }]);
+  assert.strictEqual(s.techniques.map((t) => `${t.name}:${t.count}`).join('|'), 'Toréando:2');
+});
+
+test('matStats sans entraînement', () => {
+  const { matStats } = loadScripts(['generator.js', 'mat.js'], ['matStats']);
+  const s = matStats([]);
+  assert.strictEqual([s.count, s.minutes, s.rounds, s.subsFor, s.subsAgainst, s.techniques.length].join('|'), '0|0|0|0|0|0');
+});

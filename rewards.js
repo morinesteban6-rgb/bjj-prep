@@ -55,9 +55,19 @@ const CHALLENGES = [
   { id: 'record_1', text: 'Bats un record', target: 1, count: (w) => w.records.length },
 ];
 
+// Défis du carnet de JJB, ajoutés à partir d'une semaine précise : les semaines d'avant
+// gardent exactement leur tirage, donc les points déjà gagnés ne bougent pas.
+const CHALLENGES_V2_FROM = '2026-12-21';
+const sumMat = (k) => (w) => w.mats.reduce((n, m) => n + (m[k] || 0), 0);
+const CHALLENGES_V2 = [
+  ...CHALLENGES,
+  { id: 'rounds_10', group: 'rounds', text: '10 rounds', target: 10, count: sumMat('rounds') },
+  { id: 'soumissions_3', group: 'soumissions', text: '3 soumissions placées', target: 3, count: sumMat('subsFor') },
+];
+
 function weeklyChallenges(wk) {
   const rand = seededRandom('defis#' + wk);
-  let pool = [...CHALLENGES];
+  let pool = [...(wk >= CHALLENGES_V2_FROM ? CHALLENGES_V2 : CHALLENGES)];
   const out = [];
   while (out.length < 3) {
     const pick = pool[Math.floor(rand() * pool.length)];
@@ -103,6 +113,9 @@ const MEDALS = [
   { id: 'ceinture_bleue', name: 'Bleue', desc: 'Atteins la ceinture bleue BJJ Prep', earned: (c) => c.belt.step >= 5 },
   { id: 'niveau_5', name: 'Costaud', desc: 'Atteins le niveau 5 dans une qualité', earned: (c) => Object.values(c.levels).some((l) => l.level >= 5) },
   { id: 'complet', name: 'Complet', desc: 'Sois évalué dans les 5 qualités', earned: (c) => Object.values(c.levels).every((l) => l.level >= 1) },
+  { id: 'cent_rounds', name: '100 rounds', desc: 'Note 100 rounds dans ton carnet', earned: (c) => c.tatami.rounds >= 100 },
+  { id: 'premiere_soumission', name: 'Première soumission', desc: 'Note ta première soumission placée', earned: (c) => c.tatami.subsFor >= 1 },
+  { id: 'finisseur', name: 'Finisseur', desc: '25 soumissions placées', earned: (c) => c.tatami.subsFor >= 25 },
 ];
 
 /* ---------- État du jeu ---------- */
@@ -115,12 +128,14 @@ function gameState(settings, history, mats, today = new Date()) {
   const belt = beltFromXP(xp);
   const streak = weeklyStreak(history, mats, settings.weeklyGoal || 2, today);
   const levels = strengthLevels(history, settings);
-  const ctx = { history, mats, belt, streak, levels, records };
+  const tatami = matStats(mats);
+  const ctx = { history, mats, belt, streak, levels, records, tatami };
   return {
     xp,
     belt,
     streak,
     levels,
+    tatami,
     challenges: challengeStatus(weekKey(today), history, mats, records),
     medals: MEDALS.map((m) => ({ id: m.id, name: m.name, desc: m.desc, earned: m.earned(ctx) })),
   };

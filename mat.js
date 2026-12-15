@@ -40,6 +40,33 @@ function techniquesOf(notes) {
   return notes.split(/[,;\n]+/).map((t) => t.trim()).filter(Boolean);
 }
 
+// Clé de comparaison d'une technique : sans accents, sans majuscules, espaces simplifiés.
+function techniqueKey(t) {
+  return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+// Totaux du carnet. Les techniques sont classées par nombre d'entraînements, puis par ordre d'apparition.
+function matStats(mats) {
+  const s = { count: mats.length, minutes: 0, rounds: 0, subsFor: 0, subsAgainst: 0, techniques: [] };
+  const byKey = new Map();
+  for (const m of mats) {
+    s.minutes += m.minutes;
+    for (const k of MAT_COUNT_KEYS) s[k] += m[k] || 0;
+    const keys = new Set();
+    for (const t of techniquesOf(m.notes)) {
+      const key = techniqueKey(t);
+      if (keys.has(key)) continue;
+      keys.add(key);
+      if (!byKey.has(key)) byKey.set(key, { name: t, count: 0, order: byKey.size });
+      byKey.get(key).count++;
+    }
+  }
+  s.techniques = [...byKey.values()]
+    .sort((a, b) => b.count - a.count || a.order - b.order)
+    .map(({ name, count }) => ({ name, count }));
+  return s;
+}
+
 function loadMats() {
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(MAT_KEY)); } catch { /* abîmé */ }
