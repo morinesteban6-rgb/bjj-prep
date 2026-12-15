@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.27.0';
+const APP_VERSION = '0.28.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -265,7 +265,28 @@ function issueText(issue) {
   if (issue.type === 'zones') {
     return 'Sollicite : ' + issue.items.map((z) => labelFor('sensitiveZones', z)).join(', ');
   }
+  if (issue.type === 'excluded') return 'Tu ne veux plus le voir proposé';
   return 'Niveau ' + LEVEL_LABELS[issue.items[0]].toLowerCase();
+}
+
+// Ne plus proposer un exercice (ou le reproposer). Renvoie true s'il est maintenant exclu.
+function toggleExcluded(id) {
+  const list = settings.excluded;
+  const now = !list.includes(id);
+  settings.excluded = now ? [...list, id] : list.filter((k) => k !== id);
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    toast('Impossible d\'enregistrer');
+  }
+  return now;
+}
+
+function excludeButton(id) {
+  const off = settings.excluded.includes(id);
+  const b = el('button', 'btn btn-ghost btn-small', off ? 'Le reproposer' : 'Ne plus me le proposer');
+  b.dataset.exclude = id;
+  return b;
 }
 
 function renderLibrary() {
@@ -286,9 +307,20 @@ function renderLibrary() {
   }
   list.replaceChildren(...items);
   let count = shown + (shown > 1 ? ' exercices' : ' exercice');
-  if (hidden) count += ` · ${hidden} masqué${hidden > 1 ? 's' : ''} (matériel, niveau ou zones à ménager)`;
+  if (hidden) count += ` · ${hidden} masqué${hidden > 1 ? 's' : ''} (matériel, niveau, zones à ménager ou exclus)`;
   document.getElementById('libCount').textContent = count;
 }
+
+document.getElementById('libList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-exclude]');
+  if (!b) return;
+  const id = b.dataset.exclude;
+  const off = toggleExcluded(id);
+  renderLibrary();
+  const again = document.querySelector(`#libList [data-exclude="${CSS.escape(id)}"]`);
+  if (again) again.closest('details').open = true;
+  toast(off ? 'Il ne sera plus proposé' : 'Il peut de nouveau être proposé');
+});
 
 function renderExercise(ex, issues) {
   const d = el('details', 'ex' + (issues.length ? ' ex-off' : ''));
@@ -309,7 +341,7 @@ function renderExercise(ex, issues) {
   body.append(iconEl('p', 'ex-bjj', 'kimono', ex.bjj));
   const facts = ['Niveau : ' + LEVEL_LABELS[ex.level]];
   if (ex.zones.length) facts.push('Sollicite : ' + ex.zones.map((z) => labelFor('sensitiveZones', z)).join(', '));
-  body.append(el('p', 'muted small', facts.join(' · ')));
+  body.append(el('p', 'muted small', facts.join(' · ')), excludeButton(ex.id));
   d.append(body);
   return d;
 }
@@ -444,7 +476,7 @@ function renderSessionItem(it) {
   if (!wo) {
     const swap = iconEl('button', 'btn btn-small', 'melange', 'Changer d\'exercice');
     swap.dataset.swap = it.orig || it.ex.id;
-    body.append(swap);
+    body.append(swap, excludeButton(it.ex.id));
   }
   d.append(body);
   return d;
@@ -452,6 +484,13 @@ function renderSessionItem(it) {
 
 // « Changer d'exercice » : un autre de la même famille, gardé pour la journée.
 document.getElementById('sessionBlocks').addEventListener('click', (e) => {
+  const x = e.target.closest('[data-exclude]');
+  if (x && !wo) {
+    toggleExcluded(x.dataset.exclude);
+    renderSession();
+    toast('Exercice retiré : tu peux le reproposer depuis Exercices');
+    return;
+  }
   const b = e.target.closest('[data-swap]');
   if (!b || wo) return;
   const id = b.dataset.swap;

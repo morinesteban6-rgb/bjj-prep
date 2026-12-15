@@ -353,6 +353,7 @@ function exerciseIssues(ex, settings) {
   if (LEVEL_ORDER.indexOf(ex.level) > LEVEL_ORDER.indexOf(settings.level)) {
     issues.push({ type: 'level', items: [ex.level] });
   }
+  if ((settings.excluded || []).includes(ex.id)) issues.push({ type: 'excluded', items: [] });
   return issues;
 }
 

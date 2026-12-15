@@ -207,6 +207,13 @@ async function waitForServer(url) {
     assert.ok(await page.locator('#monthCard .cal-day.prep').count() >= 1, 'jour de prépa marqué');
     await page.click('.navbtn[data-view=seance]');
 
+    // Ne plus proposer un exercice, puis le reproposer.
+    const exclId = await page.evaluate(() => currentSession && currentSession.blocks[0] && currentSession.blocks[0].items[0].ex.id);
+    if (exclId) {
+      assert.strictEqual(await page.evaluate((id) => toggleExcluded(id), exclId), true);
+      assert.strictEqual(await page.evaluate((id) => toggleExcluded(id), exclId), false);
+    }
+
     // Changer d'exercice : un autre de la même famille.
     const swapId = await page.evaluate(() => {
       const btn = document.querySelector('#sessionBlocks [data-swap]');

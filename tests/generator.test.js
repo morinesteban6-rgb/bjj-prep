@@ -186,3 +186,21 @@ test('swapItem : remplace un exercice par un autre de la même famille', () => {
   assert.ok(ids(s0).includes(target.ex.id), 'l\'original n\'est pas modifié');
   assert.ok(typeof at(s1).sets === 'number' && at(s1).sets >= 1);
 });
+
+const X = () => loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['generateSession', 'sanitizeSettings', 'exerciseIssues', 'EXERCISES']);
+
+test('exercices exclus : jamais proposés, signalés dans la bibliothèque', () => {
+  const { generateSession, sanitizeSettings, exerciseIssues, EXERCISES } = X();
+  const st = base({ level: 'avance' });
+  const first = generateSession(st, ven, 0).blocks.flatMap((b) => b.items.map((it) => it.ex.id));
+  const excluded = first.slice(0, 3);
+  const s2 = sanitizeSettings({ ...st, excluded: [...excluded, excluded[0], 42, 'x'.repeat(80)] });
+  assert.strictEqual(s2.excluded.join(), excluded.join(), 'nettoyé, sans doublon');
+  for (let k = 0; k < 5; k++) {
+    const ids = generateSession(s2, ven, k).blocks.flatMap((b) => b.items.map((it) => it.ex.id));
+    assert.ok(!ids.some((id) => excluded.includes(id)), 'tirage ' + k);
+  }
+  const ex = EXERCISES.find((e) => e.id === excluded[0]);
+  assert.ok(exerciseIssues(ex, s2).some((i) => i.type === 'excluded'));
+  assert.strictEqual(JSON.stringify(sanitizeSettings({}).excluded), '[]');
+});

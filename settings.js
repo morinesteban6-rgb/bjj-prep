@@ -54,6 +54,7 @@ const DEFAULT_SETTINGS = {
   standard: 'h',       // barème de force : hommes ou femmes
   weeklyGoal: 2,       // activités par semaine (prépa + JJB) pour la série
   compDate: null,      // prochaine compétition, 'YYYY-MM-DD'
+  excluded: [],        // exercices que tu ne veux plus voir proposés (ids)
   toReview: [],        // techniques à revoir (clés sans accents ni majuscules, voir techniqueKey)
   configured: false,   // passe à true dès le premier réglage touché
 };
@@ -91,6 +92,9 @@ function sanitizeSettings(saved) {
   if (Array.isArray(saved.toReview)) {
     const keys = saved.toReview.filter((k) => typeof k === 'string').map((k) => k.trim()).filter((k) => k && k.length <= 80);
     s.toReview = [...new Set(keys)].slice(0, TO_REVIEW_MAX);
+  }
+  if (Array.isArray(saved.excluded)) {
+    s.excluded = [...new Set(saved.excluded.filter((k) => typeof k === 'string' && k && k.length <= 60))].slice(0, 200);
   }
   s.configured = saved.configured === true;
   return s;
