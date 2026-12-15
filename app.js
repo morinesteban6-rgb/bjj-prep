@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.13.0';
+const APP_VERSION = '0.14.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -81,6 +81,9 @@ function renderSettings() {
   const bw = document.getElementById('bodyweight');
   if (document.activeElement !== bw) bw.value = settings.bodyweight == null ? '' : settings.bodyweight;
   document.getElementById('bodyweightUnit').textContent = settings.unit;
+  const tw = document.getElementById('targetWeight');
+  if (document.activeElement !== tw) tw.value = settings.targetWeight == null ? '' : settings.targetWeight;
+  document.getElementById('targetWeightUnit').textContent = settings.unit;
   const comp = document.getElementById('compDate');
   if (document.activeElement !== comp) comp.value = settings.compDate || '';
   document.getElementById('compClear').hidden = !settings.compDate;
@@ -97,10 +100,12 @@ document.getElementById('view-reglages').addEventListener('click', (e) => {
     settings[key] = list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
     // Garde l'ordre d'origine (lun → dim, etc.).
     settings[key] = OPTIONS[key].map(([k]) => k).filter((k) => settings[key].includes(k));
-  } else if (key === 'unit' && value !== settings.unit && settings.bodyweight != null) {
+  } else if (key === 'unit' && value !== settings.unit && (settings.bodyweight != null || settings.targetWeight != null)) {
     // Le poids de corps suit l'unité choisie.
     const kgToLb = 2.20462;
-    settings.bodyweight = Math.round((value === 'lb' ? settings.bodyweight * kgToLb : settings.bodyweight / kgToLb) * 10) / 10;
+    const conv = (v) => (v == null ? null : Math.round((value === 'lb' ? v * kgToLb : v / kgToLb) * 10) / 10);
+    settings.bodyweight = conv(settings.bodyweight);
+    settings.targetWeight = conv(settings.targetWeight);
     settings.unit = value;
   } else {
     settings[key] = NUMERIC.includes(key) ? Number(value) : value;
@@ -115,6 +120,19 @@ document.getElementById('bodyweight').addEventListener('change', (e) => {
   const clean = sanitizeSettings({ ...settings, bodyweight: v }).bodyweight;
   if (e.target.value !== '' && clean == null) toast('Poids entre 20 et 400');
   settings.bodyweight = e.target.value === '' ? null : clean;
+  if (clean != null) {
+    try { saveWeights(recordWeight(loadWeights(), dateKey(new Date()), toKg(clean, settings.unit))); } catch { /* pas grave */ }
+  }
+  settings.configured = true;
+  saveSettings();
+  renderSettings();
+});
+
+document.getElementById('targetWeight').addEventListener('change', (e) => {
+  const v = parseFloat(String(e.target.value).replace(',', '.'));
+  const clean = sanitizeSettings({ targetWeight: v }).targetWeight;
+  if (e.target.value !== '' && clean == null) toast('Poids entre 20 et 400');
+  settings.targetWeight = e.target.value === '' ? null : clean;
   settings.configured = true;
   saveSettings();
   renderSettings();

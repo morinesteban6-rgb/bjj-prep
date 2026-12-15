@@ -50,6 +50,7 @@ const DEFAULT_SETTINGS = {
   sensitiveZones: [],
   unit: 'kg',
   bodyweight: null,    // poids de corps, dans l'unité choisie (sert aux niveaux de force)
+  targetWeight: null,  // poids visé (catégorie de compétition), dans l'unité choisie
   standard: 'h',       // barème de force : hommes ou femmes
   weeklyGoal: 2,       // activités par semaine (prépa + JJB) pour la série
   compDate: null,      // prochaine compétition, 'YYYY-MM-DD'
@@ -80,7 +81,9 @@ function sanitizeSettings(saved) {
     }
   }
   const bw = saved.bodyweight;
-  if (typeof bw === 'number' && Number.isFinite(bw) && bw >= 20 && bw <= 400) s.bodyweight = bw;
+  const okWeight = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 20 && v <= 400;
+  if (okWeight(bw)) s.bodyweight = bw;
+  if (okWeight(saved.targetWeight)) s.targetWeight = saved.targetWeight;
   if (isDateKey(saved.compDate)) s.compDate = saved.compDate;
   if (Array.isArray(saved.toReview)) {
     const keys = saved.toReview.filter((k) => typeof k === 'string').map((k) => k.trim()).filter((k) => k && k.length <= 80);

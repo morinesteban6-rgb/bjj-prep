@@ -102,3 +102,15 @@ test('le rouge ne sert pas pour du texte (contraste trop faible), seulement pour
 test('pas de :has() dans la feuille de style (ignoré par iOS avant 15.4)', () => {
   assert.ok(!read('styles.css').includes(':has('));
 });
+
+test('aucun nom global déclaré deux fois (les scripts partagent la même portée)', () => {
+  const seen = new Map();
+  const dup = [];
+  for (const f of APP_JS()) {
+    for (const m of read(f).matchAll(/^(?:const|let|function|class)\s+([A-Za-z_$][\w$]*)/gm)) {
+      if (seen.has(m[1])) dup.push(`${m[1]} (${seen.get(m[1])} et ${f})`);
+      else seen.set(m[1], f);
+    }
+  }
+  assert.deepStrictEqual(dup, []);
+});

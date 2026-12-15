@@ -126,6 +126,14 @@ async function waitForServer(url) {
     await page.click('.navbtn[data-view=seance]');
     assert.ok(await page.isHidden('#compCard'), 'date effacée');
 
+    // Suivi du poids : une pesée dans Réglages, la carte Poids apparaît dans Profil
+    await page.click('.navbtn[data-view=reglages]');
+    await page.fill('#bodyweight', '79.5');
+    await page.dispatchEvent('#bodyweight', 'change');
+    await page.click('.navbtn[data-view=profil]');
+    assert.match(await page.textContent('#profile .weight-card'), /79,5 kg/);
+    await page.click('.navbtn[data-view=seance]');
+
     // Chrono de rounds : 1 round de 3 min, puis noter dans le carnet
     await page.click('#roundsBtn');
     await page.click('[data-rounds=roundSec] [data-value="180"]');

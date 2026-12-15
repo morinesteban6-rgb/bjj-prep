@@ -202,10 +202,15 @@
 
       <div class="card">
         <h2>Mon poids de corps</h2>
-        <p class="muted small">Sert à calculer tes niveaux de force avec charge.</p>
+        <p class="muted small">Sert à calculer tes niveaux de force avec charge. Chaque pesée est gardée : ton évolution apparaît dans Profil.</p>
         <div class="bw-row">
           <input class="stepval bw-input" id="bodyweight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="—" aria-label="Poids de corps">
           <span class="bw-unit" id="bodyweightUnit">kg</span>
+        </div>
+        <label class="stepper-label target-label" for="targetWeight">Poids visé (catégorie de compétition), facultatif</label>
+        <div class="bw-row">
+          <input class="stepval bw-input" id="targetWeight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="—">
+          <span class="bw-unit" id="targetWeightUnit">kg</span>
         </div>
       </div>
 
@@ -272,6 +277,7 @@
   <script src="settings.js"></script>
   <script src="exercises.js"></script>
   <script src="generator.js"></script>
+  <script src="weight.js"></script>
   <script src="mat.js"></script>
   <script src="ranks.js"></script>
   <script src="strength.js"></script>

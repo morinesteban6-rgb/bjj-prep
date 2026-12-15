@@ -506,3 +506,8 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 #roundsSetup, #roundsRun, #roundsDone { display: flex; flex-direction: column; gap: 14px; }
 #roundsSetup > p.small { margin: 0; }
 .rounds-count .stepbtn { background: var(--line); }
+
+/* Poids */
+.target-label { display: block; margin-top: 14px; }
+.weight-spark { display: block; width: 100%; height: 60px; margin: 10px 0 4px; }
+.weight-spark polyline { fill: none; stroke: var(--bone); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }

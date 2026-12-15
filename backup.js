@@ -90,12 +90,16 @@ function parseBackup(text) {
   const history = rawHistory.map(cleanSession).filter(Boolean);
   const rawMats = Array.isArray(data.mats) ? data.mats : [];
   const mats = rawMats.map(cleanMat).filter(Boolean);
+  const rawWeights = Array.isArray(data.weights) ? data.weights : [];
+  const weights = rawWeights.map(cleanWeight).filter(Boolean);
   return {
     settings: data.settings && typeof data.settings === 'object' ? sanitizeSettings(data.settings) : null,
     history,
     dropped: rawHistory.length - history.length,
     mats,
     droppedMats: rawMats.length - mats.length,
+    weights,
+    droppedWeights: rawWeights.length - weights.length,
     exportedAt: num(data.exportedAt),
   };
 }
@@ -112,6 +116,7 @@ async function exportData() {
     settings,
     history: loadHistory(),
     mats: loadMats(),
+    weights: loadWeights(),
   };
   const name = `bjj-prep-sauvegarde-${dateKey(now)}.json`;
   const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
@@ -178,6 +183,12 @@ async function importFile(file) {
     const n = parsed.mats.length;
     lines.push(`• ${n} entraînement${n > 1 ? 's' : ''} de JJB, dont ${freshMats.length} nouveau${freshMats.length > 1 ? 'x' : ''}`);
   }
+  const currentWeights = loadWeights();
+  const weightDates = new Set(currentWeights.map((w) => w.date));
+  const freshWeights = parsed.weights.filter((w) => !weightDates.has(w.date));
+  if (parsed.weights.length) {
+    lines.push(`• ${parsed.weights.length} pesée${parsed.weights.length > 1 ? 's' : ''}, dont ${freshWeights.length} nouvelle${freshWeights.length > 1 ? 's' : ''}`);
+  }
   if (parsed.settings) lines.push('• tes réglages actuels seront remplacés par ceux de la sauvegarde');
   if (parsed.dropped) lines.push(`• ${parsed.dropped} séance${parsed.dropped > 1 ? 's' : ''} abîmée${parsed.dropped > 1 ? 's' : ''}, ignorée${parsed.dropped > 1 ? 's' : ''}`);
   if (parsed.droppedMats) lines.push(`• ${parsed.droppedMats} entraînement${parsed.droppedMats > 1 ? 's' : ''} de JJB abîmé${parsed.droppedMats > 1 ? 's' : ''}, ignoré${parsed.droppedMats > 1 ? 's' : ''}`);
@@ -188,6 +199,7 @@ async function importFile(file) {
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(merged));
     if (freshMats.length) saveMats([...currentMats, ...freshMats]);
+    if (freshWeights.length) saveWeights([...currentWeights, ...freshWeights].sort((a, b) => (a.date < b.date ? -1 : 1)));
     if (parsed.settings) {
       settings = parsed.settings;
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -207,7 +219,7 @@ async function importFile(file) {
 function wipeAll() {
   if (!confirm('Effacer TOUTES tes données (réglages, historique, entraînements de JJB, séance en cours) de ce téléphone ?')) return;
   if (!confirm('Vraiment ? C\'est définitif. Pense à exporter une sauvegarde avant.')) return;
-  for (const k of [SETTINGS_KEY, HISTORY_KEY, CURRENT_KEY, TODAY_KEY, LAST_EXPORT_KEY, MAT_KEY, SEEN_KEY, ROUNDS_KEY, ROUNDS_RUN_KEY]) {
+  for (const k of [SETTINGS_KEY, HISTORY_KEY, CURRENT_KEY, TODAY_KEY, LAST_EXPORT_KEY, MAT_KEY, SEEN_KEY, ROUNDS_KEY, ROUNDS_RUN_KEY, WEIGHTS_KEY]) {
     try { localStorage.removeItem(k); } catch { /* rien */ }
   }
   settings = loadSettings();

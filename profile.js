@@ -92,6 +92,10 @@ function renderProfile() {
     nodes.push(tatamiCard);
   }
 
+  // Poids
+  const weightCard = renderWeightCard(new Date());
+  if (weightCard) nodes.push(weightCard);
+
   // Force
   const forceCard = el('div', 'card');
   forceCard.append(el('h2', null, 'Niveaux de force'));
@@ -185,6 +189,55 @@ function showNextCelebration() {
   box.classList.add('pop');
   if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
   document.getElementById('celebrateNext').focus();
+}
+
+/* ---------- Poids ---------- */
+
+// Petite courbe des pesées des 90 derniers jours.
+function weightSparkline(list, today) {
+  const from = new Date(today); from.setDate(from.getDate() - 90);
+  const pts = list.filter((w) => w.date >= dateKey(from));
+  if (pts.length < 2) return null;
+  const W = 300, H = 60, pad = 4;
+  const t0 = parseDay(pts[0].date).getTime(), t1 = parseDay(pts[pts.length - 1].date).getTime();
+  const lo = Math.min(...pts.map((w) => w.kg)), hi = Math.max(...pts.map((w) => w.kg));
+  const x = (w) => pad + ((parseDay(w.date).getTime() - t0) / (t1 - t0 || 1)) * (W - 2 * pad);
+  const y = (w) => pad + (hi === lo ? 0.5 : (hi - w.kg) / (hi - lo)) * (H - 2 * pad);
+  const box = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'weight-spark', 'aria-hidden': 'true', preserveAspectRatio: 'none' });
+  box.append(svg('polyline', { points: pts.map((w) => `${x(w).toFixed(1)},${y(w).toFixed(1)}`).join(' ') }));
+  return box;
+}
+
+function renderWeightCard(today) {
+  const list = loadWeights();
+  const t = weightTrend(list, today);
+  if (!t) return null;
+  const unit = settings.unit;
+  const card = el('div', 'card weight-card');
+  card.append(el('h2', null, 'Poids'));
+  const fig = el('div', 'tatami-figure');
+  fig.append(el('span', 'tatami-value', fmtWeight(t.kg, unit)), el('span', 'tatami-label', `le ${shortDate(t.date)}`));
+  card.append(fig);
+  if (t.delta != null) {
+    const d = fromKg(Math.abs(t.delta), unit);
+    const sign = t.delta > 0 ? '+' : t.delta < 0 ? '−' : '±';
+    card.append(el('p', 'muted', `${sign}${String(d).replace('.', ',')} ${unit} depuis le ${shortDate(t.since)}`));
+  }
+  const spark = weightSparkline(list, today);
+  if (spark) card.append(spark);
+  if (settings.targetWeight != null) {
+    const target = toKg(settings.targetWeight, unit);
+    const diff = Math.round((t.kg - target) * 10) / 10;
+    const goal = fmtWeight(target, unit);
+    let text;
+    if (Math.abs(diff) < 0.1) text = `Objectif atteint : ${goal}.`;
+    else if (diff > 0) text = `Encore ${fmtWeight(diff, unit)} à perdre pour atteindre ${goal}.`;
+    else text = `${fmtWeight(-diff, unit)} sous ton objectif de ${goal}.`;
+    const days = settings.compDate ? daysUntil(settings.compDate, today) : -1;
+    if (days >= 0 && days <= 365) text += ` Compétition ${countdownText(days)}.`;
+    card.append(el('p', 'hint', text));
+  }
+  return card;
 }
 
 /* ---------- Mes techniques ---------- */

@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
-const B = () => loadScripts(['settings.js', 'generator.js', 'mat.js', 'backup.js'], ['parseBackup']);
+const B = () => loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'backup.js'], ['parseBackup']);
 
 test('parseBackup lit les entraînements de JJB et ignore ceux abîmés', () => {
   const { parseBackup } = B();
@@ -30,4 +30,13 @@ test('la date de compétition suit la sauvegarde', () => {
   assert.strictEqual(r.settings.compDate, '2027-02-14');
   const bad = parseBackup(JSON.stringify({ app: 'bjj-prep', format: 1, history: [], settings: { compDate: '2027-02-31' } }));
   assert.strictEqual(bad.settings.compDate, null);
+});
+
+test('les pesées suivent la sauvegarde', () => {
+  const { parseBackup } = loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'backup.js'], ['parseBackup']);
+  const r = parseBackup(JSON.stringify({ app: 'bjj-prep', format: 1, history: [], weights: [{ date: '2026-12-01', kg: 80 }, { date: 'x', kg: 1 }] }));
+  assert.strictEqual(r.weights.length, 1);
+  assert.strictEqual(r.droppedWeights, 1);
+  const old = parseBackup(JSON.stringify({ app: 'bjj-prep', format: 1, history: [] }));
+  assert.strictEqual(old.weights.length, 0);
 });
