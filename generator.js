@@ -250,6 +250,21 @@ function generateWarmup(settings, date) {
 // le grip et le gainage, puis une partie de l'échauffement, puis des séries. La force reste.
 const FIT_DROP_ORDER = ['cardio', 'puissance', 'grip', 'gainage'];
 
+// Jour de fatigue : pas d'explosivité ni de cardio, une série de moins (la mobilité reste).
+const EASE_DROP = ['puissance', 'cardio'];
+
+function easeSession(session) {
+  const blocks = session.blocks
+    .map((b) => ({
+      title: b.title,
+      items: b.items.filter((it) => !EASE_DROP.includes(it.ex.cat))
+        .map((it) => (it.ex.cat === 'mobilite' ? { ...it } : { ...it, sets: Math.max(1, it.sets - 1) })),
+    }))
+    .filter((b) => b.items.length);
+  if (!blocks.length) return session;
+  return { ...session, blocks, minutes: estimateMinutes(blocks) };
+}
+
 function fitSession(session, maxMinutes) {
   let blocks = session.blocks.map((b) => ({ title: b.title, items: b.items.map((it) => ({ ...it })) }));
   const est = () => estimateMinutes(blocks);

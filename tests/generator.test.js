@@ -139,3 +139,24 @@ test('fitSession : raccourcit la séance au temps disponible en gardant la force
   assert.strictEqual(fitSession(full, 120).minutes, full.minutes, 'assez de temps : rien ne change');
   assert.strictEqual(full.blocks.flatMap((b) => b.items).length, generateSession(base({ level: 'avance' }), ven, 0).blocks.flatMap((b) => b.items).length, 'la séance d\'origine n\'est pas modifiée');
 });
+
+const E = () => loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['generateSession', 'easeSession']);
+
+test('easeSession : jour de fatigue, une série de moins et pas d\'explosivité', () => {
+  const { generateSession, easeSession } = E();
+  const full = generateSession(base({ level: 'avance' }), ven, 0);
+  const items = (s) => s.blocks.flatMap((b) => b.items);
+  assert.ok(items(full).some((it) => ['puissance', 'cardio'].includes(it.ex.cat)), 'la séance complète a de la puissance ou du cardio');
+  const s = easeSession(full);
+  assert.ok(!items(s).some((it) => ['puissance', 'cardio'].includes(it.ex.cat)), 'ni puissance ni cardio');
+  for (const c of ['jambes', 'poussee', 'tirage', 'mobilite']) assert.ok(items(s).some((it) => it.ex.cat === c), 'garde ' + c);
+  for (const it of items(s)) {
+    const before = items(full).find((x) => x.ex.id === it.ex.id);
+    if (it.ex.cat === 'mobilite') assert.strictEqual(it.sets, before.sets, 'mobilité inchangée');
+    else assert.strictEqual(it.sets, Math.max(1, before.sets - 1), it.ex.id);
+  }
+  assert.ok(s.blocks.every((b) => b.items.length), 'pas de bloc vide');
+  assert.ok(s.minutes < full.minutes);
+  assert.strictEqual(s.type, full.type);
+  assert.strictEqual(items(full).length, items(generateSession(base({ level: 'avance' }), ven, 0)).length, 'l\'original n\'est pas modifié');
+});

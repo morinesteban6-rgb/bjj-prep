@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.21.0';
+const APP_VERSION = '0.22.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -319,14 +319,15 @@ const TODAY_KEY = 'bjjprep.today';
 
 const TIME_CHOICES = [['0', 'Normal'], ['30', '30 min'], ['20', '20 min']];
 
-// Choix du jour : numéro de tirage (« Autre séance ») et temps disponible. Repart à zéro chaque jour.
+// Choix du jour : numéro de tirage (« Autre séance »), temps disponible, fatigue. Repart à zéro chaque jour.
 function todayState(dateStr) {
-  const out = { shuffle: 0, time: 0 };
+  const out = { shuffle: 0, time: 0, tired: false };
   try {
     const t = JSON.parse(localStorage.getItem(TODAY_KEY));
     if (t && t.date === dateStr) {
       if (Number.isInteger(t.shuffle)) out.shuffle = t.shuffle;
       if (TIME_CHOICES.some(([v]) => Number(v) === t.time)) out.time = t.time;
+      out.tired = t.tired === true;
     }
   } catch { /* abîmé : on repart à 0 */ }
   return out;
@@ -360,7 +361,14 @@ function renderSession() {
   const choice = todayState(dateKey(now));
   let session = generateSession(settings, now, choice.shuffle);
   const timeBox = document.getElementById('timeChips');
+  const tired = document.getElementById('tiredChip');
   timeBox.hidden = session.type === 'legere';
+  tired.hidden = session.type === 'legere';
+  tired.setAttribute('aria-pressed', choice.tired && session.type !== 'legere');
+  if (choice.tired && session.type !== 'legere') {
+    session = easeSession(session);
+    session.reason = `Jour de fatigue : une série de moins, pas d'explosivité. ${session.reason}`;
+  }
   if (choice.time && session.type !== 'legere') {
     session = fitSession(session, choice.time);
     session.reason = `Version ${choice.time} min : l'essentiel de la force, sans le superflu. ${session.reason}`;
@@ -438,6 +446,13 @@ document.getElementById('timeChips').addEventListener('click', (e) => {
   const b = e.target.closest('.chip');
   if (!b || wo) return;
   saveToday(dateKey(new Date()), { time: Number(b.dataset.value) });
+  renderSession();
+});
+
+document.getElementById('tiredChip').addEventListener('click', () => {
+  if (wo) return;
+  const date = dateKey(new Date());
+  saveToday(date, { tired: !todayState(date).tired });
   renderSession();
 });
 

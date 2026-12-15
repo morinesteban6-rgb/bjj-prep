@@ -188,6 +188,15 @@ async function waitForServer(url) {
     const edited = await page.evaluate((id) => JSON.parse(localStorage.getItem('bjjprep.mat')).find((m) => m.id === id), editId);
     assert.strictEqual(edited.notes, 'Berimbolo');
 
+    // Jour de fatigue : la séance du jour perd la puissance et le cardio.
+    await page.click('.navbtn[data-view=seance]');
+    if (await page.isVisible('#tiredChip')) {
+      await page.click('#tiredChip');
+      assert.strictEqual(await page.getAttribute('#tiredChip', 'aria-pressed'), 'true');
+      assert.match(await page.textContent('#sessionReason'), /^Jour de fatigue/);
+      await page.click('#tiredChip');
+    }
+
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

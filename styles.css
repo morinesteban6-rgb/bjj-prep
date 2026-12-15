@@ -539,3 +539,5 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .chips-time .chip { padding-left: 6px; padding-right: 6px; text-align: center; }
 .chips-time .chip[aria-pressed="true"]::before { content: none; }
 .chips-time[hidden] { display: none; }
+.chip-tired { display: block; width: 100%; margin-top: 8px; text-align: center; }
+.chip-tired[hidden] { display: none; }
