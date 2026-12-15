@@ -192,6 +192,11 @@ async function waitForServer(url) {
 
     // Jour de fatigue : la séance du jour perd la puissance et le cardio.
     await page.click('.navbtn[data-view=seance]');
+    // Calendrier du mois dans l'Historique.
+    await page.click('.navbtn[data-view=historique]');
+    assert.ok(await page.locator('#monthCard .cal-day.prep').count() >= 1, 'jour de prépa marqué');
+    await page.click('.navbtn[data-view=seance]');
+
     // Changer d'exercice : un autre de la même famille.
     const swapId = await page.evaluate(() => {
       const btn = document.querySelector('#sessionBlocks [data-swap]');

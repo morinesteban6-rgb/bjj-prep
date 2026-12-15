@@ -533,6 +533,18 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .month-next .ico { transform: scaleX(-1); }
 .month-nav:disabled { opacity: .35; }
 #monthBody p { margin: 8px 0 0; }
+.cal-wrap { margin-top: 14px; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-head { text-align: center; font-size: .8rem; color: var(--muted); }
+.cal-day { position: relative; aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; font-size: .9rem; color: var(--muted); background: var(--surface-2); font-variant-numeric: tabular-nums; }
+.cal-empty { background: none; }
+.cal-day.prep { background: var(--bone); color: var(--bg); font-weight: 700; }
+.cal-day.mat::after { content: ""; position: absolute; bottom: 4px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--accent); }
+.cal-day.today { box-shadow: inset 0 0 0 2px var(--text); }
+.cal-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; vertical-align: middle; margin-left: 4px; }
+.cal-key.prep { background: var(--bone); }
+.cal-key.mat { border-radius: 50%; background: var(--accent); }
+#monthBody .cal-legend { margin-top: 8px; }
 
 /* Temps disponible */
 .chips-time { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

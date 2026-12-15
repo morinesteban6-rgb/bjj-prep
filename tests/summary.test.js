@@ -53,3 +53,21 @@ test('feelAdvice : conseil selon le ressenti des dernières séances de prépa',
   const list = h('dur', 'dur', 'correct');
   assert.strictEqual(feelAdvice([list[2], list[0], list[1]]), null);
 });
+
+const MD = () => loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'summary.js'], ['monthDays']);
+
+test('monthDays : grille du mois (lundi en premier) avec prépa et JJB par jour', () => {
+  const { monthDays } = MD();
+  const history = [prep('2026-12-02', 40), prep('2026-11-30', 40)];
+  const mats = [mat('2026-12-02', 60), mat('2026-12-31', 90)];
+  const g = monthDays({ history, mats }, 2026, 11);
+  // 1er décembre 2026 = mardi : une case vide avant
+  assert.strictEqual(g.lead, 1);
+  assert.strictEqual(g.days.length, 31);
+  const d2 = g.days[1];
+  assert.strictEqual(JSON.stringify(d2), JSON.stringify({ day: 2, date: '2026-12-02', prep: true, mat: true }));
+  assert.strictEqual(g.days[0].prep || g.days[0].mat, false);
+  assert.strictEqual(g.days[30].mat, true);
+  assert.strictEqual(monthDays({ history: [], mats: [] }, 2027, 1).days.length, 28);
+  assert.strictEqual(monthDays({ history: [], mats: [] }, 2027, 1).lead, 0, 'février 2027 commence un lundi');
+});

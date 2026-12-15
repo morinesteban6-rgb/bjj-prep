@@ -258,6 +258,28 @@ let monthOffset = 0; // 0 = ce mois-ci, -1 = le mois dernier…
 
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 
+// Calendrier du mois : case claire = prépa, point rouge = JJB.
+function monthCalendar(history, mats, d) {
+  const g = monthDays({ history, mats }, d.getFullYear(), d.getMonth());
+  const today = dateKey(new Date());
+  const cal = el('div', 'cal');
+  cal.setAttribute('role', 'img');
+  const prepN = g.days.filter((x) => x.prep).length;
+  const matN = g.days.filter((x) => x.mat).length;
+  cal.setAttribute('aria-label', `Calendrier : ${plural(prepN, 'jour de prépa', 'jours de prépa')}, ${plural(matN, 'jour de JJB', 'jours de JJB')}`);
+  for (const l of ['L', 'M', 'M', 'J', 'V', 'S', 'D']) cal.append(el('span', 'cal-head', l));
+  for (let i = 0; i < g.lead; i++) cal.append(el('span', 'cal-day cal-empty'));
+  for (const x of g.days) {
+    const c = el('span', 'cal-day' + (x.prep ? ' prep' : '') + (x.mat ? ' mat' : '') + (x.date === today ? ' today' : ''), String(x.day));
+    cal.append(c);
+  }
+  const wrap = el('div', 'cal-wrap');
+  const legend = el('p', 'cal-legend muted small');
+  legend.append(el('span', 'cal-key prep'), ' prépa ', el('span', 'cal-key mat'), ' JJB');
+  wrap.append(cal, legend);
+  return wrap;
+}
+
 function renderMonth(history, mats) {
   const now = new Date();
   const d = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
@@ -280,7 +302,7 @@ function renderMonth(history, mats) {
       f.append(el('span', 'tatami-value', value), el('span', 'tatami-label', label));
       figures.append(f);
     }
-    body.push(figures);
+    body.push(figures, monthCalendar(history, mats, d));
     const detail = [];
     if (s.rounds) detail.push(plural(s.rounds, 'round', 'rounds'));
     if (s.subsFor) detail.push(plural(s.subsFor, 'soumission placée', 'soumissions placées'));

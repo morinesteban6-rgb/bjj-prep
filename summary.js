@@ -46,3 +46,16 @@ function feelAdvice(history) {
   if (last.length === 3 && last.every((f) => f === 'facile')) return 'facile';
   return null;
 }
+
+// Grille du mois pour le calendrier : lead = cases vides avant le 1er (semaine commençant le lundi).
+function monthDays({ history, mats }, year, month) {
+  const prepDates = new Set(history.map((h) => h.date));
+  const matDates = new Set(mats.map((m) => m.date));
+  const count = new Date(year, month + 1, 0).getDate();
+  const days = [];
+  for (let d = 1; d <= count; d++) {
+    const date = `${monthPrefix(year, month)}-${String(d).padStart(2, '0')}`;
+    days.push({ day: d, date, prep: prepDates.has(date), mat: matDates.has(date) });
+  }
+  return { lead: (new Date(year, month, 1).getDay() + 6) % 7, days };
+}

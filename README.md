@@ -49,3 +49,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 22 : jour de fatigue (une série de moins, pas d'explosivité ni de cardio)
 - [x] Étape 23 : ressenti après la séance (facile, correct, dur) et conseil pour la suivante
 - [x] Étape 24 : changer d'exercice (un autre de la même famille, faisable avec ton matériel)
+- [x] Étape 25 : calendrier du mois dans le bilan (jours de prépa et de JJB d'un coup d'œil)
