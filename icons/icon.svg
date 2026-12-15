@@ -1,6 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#101418"/>
-  <path d="M164 260 C120 40 392 40 348 260" fill="none" stroke="#ffb020" stroke-width="40" stroke-linecap="round"/>
-  <circle cx="256" cy="336" r="122" fill="#ffb020"/>
-  <text x="256" y="370" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="96" fill="#101418">BJJ</text>
+  <rect width="512" height="512" fill="#0f0d0c"/>
+  <g transform="translate(0 -62)">
+    <g fill="#1b1714" stroke="#f3ede6" stroke-width="12" stroke-linejoin="round">
+      <!-- bande -->
+      <rect x="44" y="196" width="424" height="70" rx="6"/>
+      <!-- pans qui tombent -->
+      <g transform="rotate(24 228 262)">
+        <rect x="196" y="250" width="64" height="214" rx="5"/>
+        <rect x="196" y="372" width="64" height="62" fill="#c8102e"/>
+      </g>
+      <g transform="rotate(-24 284 262)">
+        <rect x="252" y="250" width="64" height="214" rx="5"/>
+        <rect x="252" y="372" width="64" height="62" fill="#c8102e"/>
+      </g>
+      <!-- nœud -->
+      <rect x="196" y="176" width="120" height="110" rx="12"/>
+    </g>
+    <g stroke="#f3ede6" stroke-width="10" stroke-linecap="round" fill="none">
+      <path d="M214 192 L298 270"/>
+    </g>
+    <g fill="#f3ede6">
+      <g transform="rotate(24 228 262)"><rect x="212" y="380" width="9" height="46"/><rect x="235" y="380" width="9" height="46"/></g>
+      <g transform="rotate(-24 284 262)"><rect x="268" y="380" width="9" height="46"/><rect x="291" y="380" width="9" height="46"/></g>
+    </g>
+  </g>
 </svg>

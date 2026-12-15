@@ -75,3 +75,16 @@ test('chaque icône utilisée existe', () => {
   assert.strictEqual(missing.join(','), '');
   assert.ok(used.size >= 20, 'icônes utilisées : ' + used.size);
 });
+
+test('icônes de l\'appli aux bonnes tailles et couleurs', () => {
+  const size = (f) => { const b = fs.readFileSync(path.join(ROOT, f)); return [b.readUInt32BE(16), b.readUInt32BE(20)].join('x'); };
+  assert.strictEqual(size('icons/icon-192.png'), '192x192');
+  assert.strictEqual(size('icons/icon-512.png'), '512x512');
+  assert.strictEqual(size('icons/icon-maskable-512.png'), '512x512');
+  const m = JSON.parse(read('manifest.webmanifest'));
+  assert.strictEqual(m.background_color, '#0f0d0c');
+  assert.strictEqual(m.theme_color, '#0f0d0c');
+  const svg = read('icons/icon.svg');
+  assert.ok(svg.includes('#0f0d0c') && svg.includes('#c8102e'), 'logo aux couleurs tatami');
+  assert.ok(!/<text/.test(svg), 'logo sans texte');
+});
