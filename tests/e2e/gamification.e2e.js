@@ -84,6 +84,7 @@ async function waitForServer(url) {
     // Entraînement de JJB d'1 h 30
     await page.click('.navbtn[data-view=seance]');
     await page.click('#matBtn');
+    assert.ok(await page.isHidden('#matOtherRow'), 'le champ « autre durée » est caché tant que « Autre » n\'est pas choisi');
     await page.click('[data-mat=minutes] [data-value="90"]');
     await page.click('#matSave');
     await dismiss();
