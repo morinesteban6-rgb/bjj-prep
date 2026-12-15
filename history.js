@@ -432,7 +432,10 @@ function filterSessions(query) {
   const q = techniqueKey(query || '');
   let shown = 0;
   for (const item of document.querySelectorAll('#histList > details')) {
-    item.hidden = Boolean(q) && !techniqueKey(item.textContent).includes(q);
+    // Le texte des boutons (« Modifier », « Supprimer… ») ne compte pas.
+    let text = item.textContent;
+    for (const btn of item.querySelectorAll('button')) text = text.replace(btn.textContent, ' ');
+    item.hidden = Boolean(q) && !techniqueKey(text).includes(q);
     if (!item.hidden) shown++;
   }
   document.getElementById('histSearchEmpty').hidden = !q || shown > 0;
