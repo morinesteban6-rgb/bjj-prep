@@ -120,6 +120,42 @@ const MAT_CHOICES = {
   type: MAT_TYPES,
 };
 const MAT_DEFAULTS = { day: 'auj', minutes: '90', type: 'cours' };
+const MAT_COUNTERS = [['rounds', 'Rounds'], ['subsFor', 'Soumissions placées'], ['subsAgainst', 'Soumissions subies']];
+let matCounts = { rounds: 0, subsFor: 0, subsAgainst: 0 };
+
+// Compteur − / + (même allure que pendant la séance).
+function matCounter(key, label) {
+  const box = el('div', 'stepper');
+  box.dataset.counter = key;
+  box.append(el('span', 'stepper-label', label));
+  const row = el('div', 'stepper-row');
+  const minus = el('button', 'stepbtn', '−');
+  minus.type = 'button';
+  minus.dataset.step = '-1';
+  minus.setAttribute('aria-label', label + ' : moins un');
+  const input = document.createElement('input');
+  input.className = 'stepval';
+  input.type = 'number';
+  input.inputMode = 'numeric';
+  input.min = '0';
+  input.max = '99';
+  input.setAttribute('aria-label', label);
+  const plus = el('button', 'stepbtn', '+');
+  plus.type = 'button';
+  plus.dataset.step = '1';
+  plus.setAttribute('aria-label', label + ' : plus un');
+  row.append(minus, input, plus);
+  box.append(row);
+  return box;
+}
+
+const clampCount = (v) => Math.min(99, Math.max(0, Math.round(Number(v) || 0)));
+
+function renderMatCounters() {
+  for (const box of document.querySelectorAll('[data-counter]')) {
+    box.querySelector('input').value = String(matCounts[box.dataset.counter]);
+  }
+}
 let matDraft = { ...MAT_DEFAULTS };
 
 function renderMatForm() {
@@ -145,10 +181,29 @@ function initMatUI() {
       if (chip.dataset.value === 'autre') document.getElementById('matOther').focus();
     });
   }
+  const counters = document.getElementById('matCounters');
+  counters.append(...MAT_COUNTERS.map(([k, label]) => matCounter(k, label)));
+  counters.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-step]');
+    if (!btn) return;
+    const key = btn.closest('[data-counter]').dataset.counter;
+    matCounts[key] = clampCount(matCounts[key] + Number(btn.dataset.step));
+    renderMatCounters();
+  });
+  counters.addEventListener('change', (e) => {
+    const box = e.target.closest('[data-counter]');
+    if (!box) return;
+    matCounts[box.dataset.counter] = clampCount(e.target.value);
+    renderMatCounters();
+  });
   document.getElementById('matBtn').addEventListener('click', () => {
     matDraft = { ...MAT_DEFAULTS };
+    matCounts = { rounds: 0, subsFor: 0, subsAgainst: 0 };
     document.getElementById('matOther').value = '';
+    document.getElementById('matNotes').value = '';
+    document.getElementById('matDetails').open = false;
     renderMatForm();
+    renderMatCounters();
   });
   document.getElementById('matSave').addEventListener('click', () => {
     let minutes = Number(matDraft.minutes);
@@ -160,7 +215,10 @@ function initMatUI() {
     const day = new Date();
     if (matDraft.day === 'hier') day.setDate(day.getDate() - 1);
     try {
-      addMat({ minutes, type: matDraft.type, date: dateKey(day) });
+      addMat({
+        minutes, type: matDraft.type, date: dateKey(day),
+        ...matCounts, notes: document.getElementById('matNotes').value,
+      });
     } catch {
       toast('Impossible d\'enregistrer');
       return;
@@ -170,4 +228,5 @@ function initMatUI() {
     if (typeof checkAchievements === 'function') checkAchievements();
   });
   renderMatForm();
+  renderMatCounters();
 }
