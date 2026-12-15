@@ -536,9 +536,15 @@ function renderSessionList(history, mats = []) {
       ul.append(el('li', null, `${ex.name} : ${txt}${ex.log.some((l) => l.weight) ? ' ' + h.unit : ''}`));
     }
     body.append(ul);
-    const del = el('button', 'btn btn-ghost btn-small', 'Supprimer cette séance');
+    const actions = el('div', 'mat-actions');
+    const again = el('button', 'btn btn-small', 'Refaire');
+    again.dataset.repeatSession = h.id;
+    again.setAttribute('aria-label', 'Refaire cette séance');
+    const del = el('button', 'btn btn-ghost btn-small', 'Supprimer');
     del.dataset.deleteSession = h.id;
-    body.append(del);
+    del.setAttribute('aria-label', 'Supprimer cette séance');
+    actions.append(again, del);
+    body.append(actions);
     d.append(body);
     return d;
   });
@@ -572,6 +578,15 @@ function initHistoryUI() {
     const be = e.target.closest('[data-edit-mat]');
     if (be) {
       openMatForEdit(be.dataset.editMat);
+      return;
+    }
+    const br = e.target.closest('[data-repeat-session]');
+    if (br) {
+      if (wo) { toast('Termine d\'abord ta séance en cours'); return; }
+      const h = loadHistory().find((x) => x.id === br.dataset.repeatSession);
+      const session = h && repeatSession(h, settings, new Date());
+      if (!session) { toast('Exercices introuvables'); return; }
+      startWorkout(session);
       return;
     }
     const bm = e.target.closest('[data-delete-mat]');

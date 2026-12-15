@@ -229,6 +229,10 @@ async function waitForServer(url) {
     await page.click('#histKinds [data-kind=mat]');
     assert.strictEqual(await page.locator('#histList > details[data-kind=prep]:not([hidden])').count(), 0);
     await page.click('#histKinds [data-kind=tout]');
+    // Refaire une séance : un bouton par séance de prépa.
+    const preps = await page.locator('#histList > details[data-kind=prep]').count();
+    assert.ok(preps > 0);
+    assert.strictEqual(await page.locator('#histList [data-repeat-session]').count(), preps);
 
     // Bilan de l'année dans l'Historique.
     await page.click('.navbtn[data-view=historique]');

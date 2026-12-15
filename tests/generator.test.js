@@ -277,3 +277,28 @@ test('temps de repos : court, normal ou long, la mobilité reste sans repos', ()
   const mins = (pace) => generateSession({ ...base(), restPace: pace }, ven).minutes;
   assert.ok(mins('court') <= mins('normal') && mins('normal') <= mins('long'));
 });
+
+test('refaire une séance passée : mêmes exercices, mêmes séries et objectifs', () => {
+  const { repeatSession } = loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['repeatSession']);
+  const entry = {
+    id: '1', date: '2026-12-10', startedAt: 1, finishedAt: 2, type: 'complete', label: 'Prépa complète', unit: 'kg',
+    exercises: [
+      { id: 'tractions', name: 'Tractions', cat: 'tirage', mode: 'reps', log: [{ reps: 6 }, { reps: 5 }], sets: 3, target: 6 },
+      { id: 'planche', name: 'Planche', cat: 'gainage', mode: 'time', log: [{ seconds: 40 }], sets: 2, target: 40 },
+      { id: 'disparu', name: 'Ancien exo', cat: 'force', mode: 'reps', log: [{ reps: 5 }], sets: 3, target: 5 },
+      { id: 'tractions', name: 'Tractions', cat: 'tirage', mode: 'reps', log: [{ reps: 6 }] },
+    ],
+  };
+  const s = repeatSession(entry, { ...base(), restPace: 'normal' }, ven);
+  const items = s.blocks.flatMap((b) => b.items);
+  assert.strictEqual(items.map((it) => it.ex.id).join(), 'tractions,planche,tractions');
+  assert.strictEqual(s.label, 'Prépa complète');
+  assert.strictEqual(s.type, 'complete');
+  assert.strictEqual(s.date, '2026-12-18');
+  assert.strictEqual(items[0].sets, 3); assert.strictEqual(items[0].reps, 6); assert.ok(items[0].rest > 0);
+  assert.strictEqual(items[1].sets, 2); assert.strictEqual(items[1].seconds, 40);
+  assert.strictEqual(items[2].sets, 1, 'sans séries prévues : autant que de séries faites');
+  assert.ok(s.minutes >= 5);
+  assert.match(s.reason, /10 déc/);
+  assert.strictEqual(repeatSession({ ...entry, exercises: [] }, base(), ven), null);
+});

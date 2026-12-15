@@ -352,3 +352,30 @@ function fitSession(session, maxMinutes) {
   blocks = blocks.filter((b) => b.items.length);
   return { ...session, blocks, minutes: estimateMinutes(blocks) };
 }
+
+// Refaire une séance de l'historique : mêmes exercices, mêmes séries et objectifs.
+// Les charges sont proposées en séance à partir de la dernière fois, comme d'habitude.
+function repeatSession(entry, settings, date) {
+  const items = (entry.exercises || []).map((e) => {
+    const ex = EXERCISES.find((x) => x.id === e.id);
+    if (!ex) return null;
+    const sets = Number.isInteger(e.sets) && e.sets > 0 ? e.sets : Math.max(1, (e.log || []).length);
+    const base = dosageFor(ex, ex.cat, entry.type, settings.level, settings.restPace);
+    const amount = Number(e.target) > 0 ? Number(e.target) : (base.seconds || base.reps);
+    const dose = ex.mode === 'time' ? { seconds: amount } : { reps: amount };
+    return { ex, sets, ...dose, rest: sets > 1 ? base.rest : 0, perSide: !!ex.perSide };
+  }).filter(Boolean);
+  if (!items.length) return null;
+  const blocks = [{ title: 'Même séance', items }];
+  const [y, m, d] = entry.date.split('-').map(Number);
+  const when = new Date(y, m - 1, d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return {
+    date: dateKey(date),
+    dayName: DAY_NAMES[date.getDay()],
+    type: entry.type,
+    label: entry.label,
+    reason: `Même séance que le ${when} : bats ta perf de la dernière fois.`,
+    blocks,
+    minutes: estimateMinutes(blocks),
+  };
+}
