@@ -32,3 +32,47 @@ test('données abîmées → liste vide', () => {
   m.__context.localStorage.setItem(m.MAT_KEY, '{pas du json');
   assert.deepStrictEqual(Array.from(m.loadMats()), []);
 });
+
+/* ---------- Carnet : détails facultatifs ---------- */
+
+const MC = () => loadScripts(['generator.js', 'mat.js'], ['cleanMat', 'addMat', 'loadMats', 'techniquesOf']);
+const OK = { id: 'a', date: '2026-12-14', startedAt: 1, minutes: 90, type: 'cours' };
+
+test('cleanMat garde les détails valides', () => {
+  const { cleanMat } = MC();
+  const r = cleanMat({ ...OK, rounds: 6, subsFor: 2, subsAgainst: 1, notes: ' garde araignée ' });
+  assert.strictEqual(r.rounds, 6);
+  assert.strictEqual(r.subsFor, 2);
+  assert.strictEqual(r.subsAgainst, 1);
+  assert.strictEqual(r.notes, 'garde araignée');
+});
+
+test('cleanMat ignore les détails invalides', () => {
+  const { cleanMat } = MC();
+  for (const bad of [{ rounds: 0 }, { rounds: 100 }, { subsFor: -1 }, { subsAgainst: 2.5 }, { rounds: '6' }, { notes: '   ' }, { notes: 42 }]) {
+    const r = cleanMat({ ...OK, ...bad });
+    assert.ok(r, JSON.stringify(bad));
+    for (const k of Object.keys(bad)) assert.ok(!(k in r), JSON.stringify(bad));
+  }
+  assert.strictEqual(cleanMat({ ...OK, notes: 'x'.repeat(400) }).notes.length, 300);
+});
+
+test('ancien format sans détails', () => {
+  const { cleanMat } = MC();
+  const r = cleanMat(OK);
+  for (const k of ['rounds', 'subsFor', 'subsAgainst', 'notes']) assert.ok(!(k in r), k);
+});
+
+test('techniquesOf découpe la note', () => {
+  const { techniquesOf } = MC();
+  assert.strictEqual(techniquesOf(' Garde araignée, ,toreando;\nkimura ,, ').join('|'), 'Garde araignée|toreando|kimura');
+  assert.strictEqual(techniquesOf('').length, 0);
+  assert.strictEqual(techniquesOf(undefined).length, 0);
+});
+
+test('addMat enregistre les détails', () => {
+  const { addMat, loadMats } = MC();
+  addMat({ minutes: 60, type: 'openmat', date: '2026-12-15', rounds: 5, subsFor: 1, notes: 'kimura' }, new Date(2026, 11, 15, 20));
+  const m = loadMats()[0];
+  assert.strictEqual([m.rounds, m.subsFor, m.notes, 'subsAgainst' in m].join('|'), '5|1|kimura|false');
+});

@@ -2,12 +2,16 @@
 
 /*
   Entraînements de JJB (tatami) : stockage.
-  Chaque entraînement : { id, date: 'YYYY-MM-DD', startedAt, minutes (1 à 600), type }.
+  Chaque entraînement : { id, date: 'YYYY-MM-DD', startedAt, minutes (1 à 600), type }
+  et, en option (carnet) : rounds, subsFor (soumissions placées), subsAgainst (subies) : entiers 1 à 99,
+  notes : texte de 300 caractères au plus. Un détail absent n'a pas été noté.
   L'écran pour en enregistrer un est plus bas dans ce fichier.
 */
 
 const MAT_KEY = 'bjjprep.mat';
 const MAT_TYPES = [['cours', 'Cours'], ['openmat', 'Open mat'], ['compet', 'Compétition']];
+const MAT_COUNT_KEYS = ['rounds', 'subsFor', 'subsAgainst'];
+const MAT_NOTES_MAX = 300;
 
 // Renvoie un entraînement propre, ou null s'il est invalide.
 function cleanMat(m) {
@@ -18,7 +22,22 @@ function cleanMat(m) {
   if (!MAT_TYPES.some(([k]) => k === m.type)) return null;
   const startedAt = typeof m.startedAt === 'number' && Number.isFinite(m.startedAt) ? m.startedAt : 0;
   const id = typeof m.id === 'string' && m.id && m.id.length <= 40 ? m.id : 'mat-' + startedAt;
-  return { id, date: m.date, startedAt, minutes: Math.round(minutes), type: m.type };
+  const out = { id, date: m.date, startedAt, minutes: Math.round(minutes), type: m.type };
+  for (const k of MAT_COUNT_KEYS) {
+    const v = m[k];
+    if (Number.isInteger(v) && v >= 1 && v <= 99) out[k] = v;
+  }
+  if (typeof m.notes === 'string') {
+    const notes = m.notes.trim().slice(0, MAT_NOTES_MAX);
+    if (notes) out.notes = notes;
+  }
+  return out;
+}
+
+// Techniques d'une note : morceaux séparés par virgule, point-virgule ou retour à la ligne.
+function techniquesOf(notes) {
+  if (typeof notes !== 'string') return [];
+  return notes.split(/[,;\n]+/).map((t) => t.trim()).filter(Boolean);
 }
 
 function loadMats() {
@@ -32,7 +51,7 @@ function saveMats(list) {
   localStorage.setItem(MAT_KEY, JSON.stringify(list));
 }
 
-function addMat({ minutes, type, date }, now = new Date()) {
+function addMat({ minutes, type, date, rounds, subsFor, subsAgainst, notes }, now = new Date()) {
   const [y, mo, d] = date.split('-').map(Number);
   const mat = cleanMat({
     id: 'mat-' + now.getTime(),
@@ -40,6 +59,10 @@ function addMat({ minutes, type, date }, now = new Date()) {
     startedAt: new Date(y, mo - 1, d, 12).getTime(),
     minutes,
     type,
+    rounds,
+    subsFor,
+    subsAgainst,
+    notes,
   });
   if (!mat) throw new Error('Entraînement invalide');
   saveMats([...loadMats(), mat]);
