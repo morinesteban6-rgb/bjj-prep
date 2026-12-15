@@ -68,6 +68,15 @@
       <div id="histContent" class="hist-content" hidden>
         <div class="tiles" id="histTiles"></div>
 
+        <div class="card month-card" id="monthCard">
+          <div class="month-head">
+            <button class="stepbtn month-nav" id="monthPrev" type="button" aria-label="Mois précédent"><span class="ico" data-icon="retour"></span></button>
+            <h2 id="monthTitle"></h2>
+            <button class="stepbtn month-nav month-next" id="monthNext" type="button" aria-label="Mois suivant"><span class="ico" data-icon="retour"></span></button>
+          </div>
+          <div id="monthBody"></div>
+        </div>
+
         <div class="card">
           <h2>Séances par semaine</h2>
           <p class="muted small c-readout" id="weeksReadout" aria-live="polite"></p>
@@ -282,6 +291,7 @@
   <script src="exercises.js"></script>
   <script src="generator.js"></script>
   <script src="weight.js"></script>
+  <script src="summary.js"></script>
   <script src="mat.js"></script>
   <script src="ranks.js"></script>
   <script src="strength.js"></script>

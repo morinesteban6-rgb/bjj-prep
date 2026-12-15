@@ -126,6 +126,12 @@ async function waitForServer(url) {
     await page.click('.navbtn[data-view=seance]');
     assert.ok(await page.isHidden('#compCard'), 'date effacée');
 
+    // Bilan du mois dans l'Historique
+    await page.click('.navbtn[data-view=historique]');
+    assert.strictEqual(await page.textContent('#monthTitle'), 'Décembre 2026');
+    assert.match(await page.textContent('#monthCard'), /activités/);
+    await page.click('.navbtn[data-view=seance]');
+
     // Ma semaine : 7 jours sur l'écran Séance, aujourd'hui coché (séance et JJB faits)
     assert.strictEqual(await page.locator('#weekList li').count(), 7);
     assert.ok(await page.isVisible('#weekList li:first-child .week-done'), 'aujourd\'hui coché');

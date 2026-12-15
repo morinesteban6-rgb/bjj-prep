@@ -251,6 +251,54 @@ function renderProgressChart(box, readout, table, pts) {
 
 let progressExId = null;
 
+/* ---------- Bilan du mois ---------- */
+
+const MONTH_NAMES = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+let monthOffset = 0; // 0 = ce mois-ci, -1 = le mois dernier…
+
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+
+function renderMonth(history, mats) {
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+  const name = MONTH_NAMES[d.getMonth()];
+  const prevName = MONTH_NAMES[(d.getMonth() + 11) % 12];
+  document.getElementById('monthTitle').textContent = `${name[0].toUpperCase() + name.slice(1)} ${d.getFullYear()}`;
+  document.getElementById('monthNext').disabled = monthOffset >= 0;
+  const s = monthSummary({ history, mats, weights: loadWeights() }, d.getFullYear(), d.getMonth());
+  const body = [];
+  if (!s.activities) {
+    body.push(el('p', 'muted', 'Rien d\'enregistré ce mois-ci.'));
+  } else {
+    const figures = el('div', 'tatami-figures');
+    for (const [value, label] of [
+      [String(s.preps), s.preps > 1 ? 'séances de prépa' : 'séance de prépa'],
+      [String(s.mats), s.mats > 1 ? 'entraînements de JJB' : 'entraînement de JJB'],
+      [fmtMinutes(s.matMinutes), 'sur le tatami'],
+    ]) {
+      const f = el('div', 'tatami-figure');
+      f.append(el('span', 'tatami-value', value), el('span', 'tatami-label', label));
+      figures.append(f);
+    }
+    body.push(figures);
+    const detail = [];
+    if (s.rounds) detail.push(plural(s.rounds, 'round', 'rounds'));
+    if (s.subsFor) detail.push(plural(s.subsFor, 'soumission placée', 'soumissions placées'));
+    if (s.subsAgainst) detail.push(plural(s.subsAgainst, 'subie', 'subies'));
+    if (detail.length) body.push(el('p', null, detail.join(' · ')));
+    if (s.topTechnique) body.push(el('p', null, `Technique du mois : ${s.topTechnique}`));
+    if (s.weightDelta != null) {
+      const v = fromKg(Math.abs(s.weightDelta), settings.unit);
+      const sign = s.weightDelta > 0 ? '+' : s.weightDelta < 0 ? '−' : '±';
+      body.push(el('p', null, `Poids : ${sign}${String(v).replace('.', ',')} ${settings.unit}`));
+    }
+    const diff = s.activities - s.previousActivities;
+    const cmp = diff > 0 ? `${diff} de plus qu'en ${prevName}` : diff < 0 ? `${-diff} de moins qu'en ${prevName}` : `autant qu'en ${prevName}`;
+    body.push(el('p', 'hint', `${plural(s.activities, 'activité', 'activités')}, ${cmp}.`));
+  }
+  document.getElementById('monthBody').replaceChildren(...body);
+}
+
 function renderHistory() {
   const history = loadHistory().sort((a, b) => a.startedAt - b.startedAt);
   const mats = loadMats();
@@ -263,6 +311,7 @@ function renderHistory() {
   }
   empty.hidden = true;
   content.hidden = false;
+  renderMonth(history, mats);
 
   // Chiffres clés.
   const now = new Date();
@@ -396,6 +445,8 @@ function renderSessionList(history, mats = []) {
 }
 
 function initHistoryUI() {
+  document.getElementById('monthPrev').addEventListener('click', () => { monthOffset--; renderHistory(); });
+  document.getElementById('monthNext').addEventListener('click', () => { if (monthOffset < 0) monthOffset++; renderHistory(); });
   document.getElementById('histSearch').addEventListener('input', (e) => filterSessions(e.target.value));
   document.getElementById('progressSelect').addEventListener('change', (e) => {
     progressExId = e.target.value;

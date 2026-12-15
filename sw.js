@@ -1,6 +1,6 @@
 // Garde une copie de l'appli dans le téléphone pour qu'elle marche sans internet.
 // À chaque nouvelle version de l'appli, changer CACHE pour forcer la mise à jour.
-const CACHE = 'bjj-prep-v0.15.0';
+const CACHE = 'bjj-prep-v0.16.0';
 
 const FILES = [
   './',
@@ -15,6 +15,7 @@ const FILES = [
   'exercises.js',
   'generator.js',
   'weight.js',
+  'summary.js',
   'mat.js',
   'ranks.js',
   'strength.js',

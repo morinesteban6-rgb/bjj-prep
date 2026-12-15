@@ -1,0 +1,39 @@
+const { test } = require('node:test');
+const assert = require('node:assert');
+const { loadScripts } = require('./helpers/load');
+
+const S = () => loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'summary.js'], ['monthSummary']);
+const prep = (date, min) => { const t = new Date(date + 'T18:00:00').getTime(); return { id: 's' + date, date, startedAt: t, finishedAt: t + min * 60000, exercises: [] }; };
+const mat = (date, minutes, extra = {}) => ({ id: 'm' + date, date, startedAt: 1, minutes, type: 'cours', ...extra });
+
+test('bilan du mois : totaux et comparaison au mois précédent', () => {
+  const { monthSummary } = S();
+  const history = [prep('2026-11-28', 40), prep('2026-12-02', 45), prep('2026-12-09', 50)];
+  const mats = [
+    mat('2026-11-30', 60),
+    mat('2026-12-01', 90, { rounds: 5, subsFor: 2, notes: 'Kimura, garde' }),
+    mat('2026-12-08', 60, { rounds: 4, subsAgainst: 1, notes: 'kimura' }),
+    mat('2027-01-02', 60),
+  ];
+  const weights = [{ date: '2026-11-25', kg: 80 }, { date: '2026-12-05', kg: 79.4 }, { date: '2026-12-20', kg: 78.6 }];
+  const s = monthSummary({ history, mats, weights }, 2026, 11);
+  assert.strictEqual([s.preps, s.prepMinutes, s.mats, s.matMinutes, s.rounds, s.subsFor, s.subsAgainst].join(','), '2,95,2,150,9,2,1');
+  assert.strictEqual(s.topTechnique, 'Kimura');
+  assert.strictEqual(s.weightDelta, -1.4);
+  assert.strictEqual(s.activities, 4);
+  assert.strictEqual(s.previousActivities, 2);
+});
+
+test('bilan d\'un mois vide', () => {
+  const { monthSummary } = S();
+  const s = monthSummary({ history: [], mats: [], weights: [] }, 2026, 5);
+  assert.strictEqual([s.preps, s.mats, s.activities, s.previousActivities, s.topTechnique, s.weightDelta].join(','), '0,0,0,0,,');
+});
+
+test('poids du mois : sans pesée avant le mois, comparaison à la première du mois', () => {
+  const { monthSummary } = S();
+  const s = monthSummary({ history: [], mats: [], weights: [{ date: '2026-12-01', kg: 80 }, { date: '2026-12-28', kg: 79 }] }, 2026, 11);
+  assert.strictEqual(s.weightDelta, -1);
+  const one = monthSummary({ history: [], mats: [], weights: [{ date: '2026-12-01', kg: 80 }] }, 2026, 11);
+  assert.strictEqual(one.weightDelta, null);
+});
