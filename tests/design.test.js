@@ -88,3 +88,13 @@ test('icônes de l\'appli aux bonnes tailles et couleurs', () => {
   assert.ok(svg.includes('#0f0d0c') && svg.includes('#c8102e'), 'logo aux couleurs tatami');
   assert.ok(!/<text/.test(svg), 'logo sans texte');
 });
+
+test('le rouge ne sert pas pour du texte (contraste trop faible), seulement pour icônes et barrettes', () => {
+  const css = read('styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const bad = [];
+  for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    const sel = m[1].trim();
+    if (/(^|[\s;])color:\s*var\(--accent\)/.test(m[2]) && !/\.ico|\.icon|medal-ico/.test(sel)) bad.push(sel);
+  }
+  assert.deepStrictEqual(bad, []);
+});
