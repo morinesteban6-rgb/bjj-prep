@@ -5,7 +5,9 @@
 
 const ROUNDS_KEY = 'bjjprep.rounds';         // derniers réglages utilisés
 const ROUNDS_RUN_KEY = 'bjjprep.roundsRun';  // chrono en cours (survit à un rechargement)
-const ROUND_CHOICES = [[180, '3 min'], [240, '4 min'], [300, '5 min'], [360, '6 min'], [420, '7 min'], [600, '10 min']];
+const ROUND_CHOICES = [[180, '3 min'], [240, '4 min'], [300, '5 min'], [360, '6 min'], [420, '7 min'], [480, '8 min'], [600, '10 min']];
+// Durée d'un combat en compétition, adultes (règles IBJJF), par ceinture.
+const ROUND_PRESETS = [['blanche', 300, 'Blanche'], ['bleue', 360, 'Bleue'], ['violette', 420, 'Violette'], ['marron', 480, 'Marron'], ['noire', 600, 'Noire']];
 const REST_CHOICES = [[0, 'Aucun'], [30, '30 s'], [60, '1 min'], [90, '1 min 30'], [120, '2 min']];
 const ROUNDS_DEFAULTS = { roundSec: 300, restSec: 60, rounds: 5, prepSec: 10 };
 const ROUNDS_MAX = 20;
@@ -80,6 +82,7 @@ function renderRoundsSetup() {
   for (const box of document.querySelectorAll('[data-rounds]')) {
     for (const b of box.children) b.setAttribute('aria-pressed', String(roundsCfg[box.dataset.rounds]) === b.dataset.value);
   }
+  for (const b of document.getElementById('roundsPresets').children) b.setAttribute('aria-pressed', Number(b.dataset.sec) === roundsCfg.roundSec);
   document.getElementById('roundsCount').value = String(roundsCfg.rounds);
   const total = roundsCfg.rounds * roundsCfg.roundSec + (roundsCfg.rounds - 1) * roundsCfg.restSec;
   document.getElementById('roundsTotal').textContent = `Durée totale : ${fmtClock(total * 1000)}`;
@@ -185,6 +188,21 @@ function initRoundsUI() {
       renderRoundsSetup();
     });
   }
+  const presets = document.getElementById('roundsPresets');
+  for (const [belt, sec, label] of ROUND_PRESETS) {
+    const b = el('button', 'chip chip-belt', label);
+    b.type = 'button';
+    b.dataset.sec = String(sec);
+    b.dataset.belt = belt;
+    b.setAttribute('aria-label', `Ceinture ${label.toLowerCase()} : ${sec / 60} min`);
+    presets.append(b);
+  }
+  presets.addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    roundsCfg = { ...roundsCfg, roundSec: Number(b.dataset.sec) };
+    renderRoundsSetup();
+  });
   const count = document.getElementById('roundsCount');
   const setCount = (v) => {
     roundsCfg = { ...roundsCfg, rounds: Math.min(ROUNDS_MAX, Math.max(1, Math.round(Number(v) || 1))) };

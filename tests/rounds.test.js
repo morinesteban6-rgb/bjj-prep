@@ -35,3 +35,9 @@ test('réglages nettoyés', () => {
   assert.strictEqual([bad.roundSec, bad.restSec, bad.rounds].join(','), [ROUNDS_DEFAULTS.roundSec, ROUNDS_DEFAULTS.restSec, ROUNDS_DEFAULTS.rounds].join(','));
   assert.strictEqual(cleanRoundsConfig({ rounds: 50 }).rounds, ROUNDS_DEFAULTS.rounds);
 });
+
+test('durées de combat en compét par ceinture : toutes réglables', () => {
+  const { cleanRoundsConfig, ROUND_PRESETS } = loadScripts(['rounds.js'], ['cleanRoundsConfig', 'ROUND_PRESETS']);
+  assert.strictEqual(ROUND_PRESETS.map(([k, sec]) => `${k}:${sec / 60}`).join(), 'blanche:5,bleue:6,violette:7,marron:8,noire:10');
+  for (const [, sec] of ROUND_PRESETS) assert.strictEqual(cleanRoundsConfig({ roundSec: sec }).roundSec, sec);
+});

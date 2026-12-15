@@ -577,3 +577,12 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 /* Bilan de l'année */
 #yearBody p { margin: 8px 0 0; }
 #yearShare { margin-top: 14px; }
+
+/* Chrono de rounds : durées de compét par ceinture */
+.rounds-presets-title { margin: 14px 0 8px; }
+.chips-belts .chip::after { content: ""; display: inline-block; width: 14px; height: 8px; margin-left: 8px; border-radius: 2px; vertical-align: middle; box-shadow: inset 0 0 0 1px var(--line); }
+.chips-belts [data-belt="blanche"]::after { background: var(--belt-blanche); }
+.chips-belts [data-belt="bleue"]::after { background: var(--belt-bleue); }
+.chips-belts [data-belt="violette"]::after { background: var(--belt-violette); }
+.chips-belts [data-belt="marron"]::after { background: var(--belt-marron); }
+.chips-belts [data-belt="noire"]::after { background: var(--belt-noire); box-shadow: inset 0 0 0 1px var(--muted); }

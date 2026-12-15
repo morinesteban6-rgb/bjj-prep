@@ -163,6 +163,8 @@ async function waitForServer(url) {
 
     // Chrono de rounds : 1 round de 3 min, puis noter dans le carnet
     await page.click('#roundsBtn');
+    await page.click('#roundsPresets [data-belt=bleue]');
+    assert.strictEqual(await page.getAttribute('[data-rounds=roundSec] [data-value="360"]', 'aria-pressed'), 'true');
     await page.click('[data-rounds=roundSec] [data-value="180"]');
     await page.click('[data-rounds=restSec] [data-value="0"]');
     await page.fill('#roundsCount', '1');
