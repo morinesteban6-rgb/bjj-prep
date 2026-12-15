@@ -49,3 +49,29 @@ test('contrastes suffisants', () => {
     assert.ok(r >= 4.5, `--${fg} sur --${bg} : ${r.toFixed(2)}`);
   }
 });
+
+const APP_JS = () => fs.readdirSync(ROOT).filter((f) => f.endsWith('.js') && f !== 'sw.js');
+
+test('aucun emoji dans l\'interface', () => {
+  const bad = [];
+  for (const f of ['index.html', ...APP_JS()]) {
+    read(f).split('\n').forEach((l, i) => { if (/\p{Extended_Pictographic}/u.test(l)) bad.push(`${f}:${i + 1}`); });
+  }
+  assert.deepStrictEqual(bad, []);
+});
+
+test('chaque icône utilisée existe', () => {
+  const { loadScripts } = require('./helpers/load');
+  const { ICONS } = loadScripts(['icons.js'], ['ICONS']);
+  const used = new Set();
+  for (const m of read('index.html').matchAll(/data-icon="([\w-]+)"/g)) used.add(m[1]);
+  for (const f of APP_JS()) {
+    for (const m of read(f).matchAll(/\bicon\('([\w-]+)'/g)) used.add(m[1]);
+    for (const m of read(f).matchAll(/data-icon="([\w-]+)"/g)) used.add(m[1]);
+  }
+  const { CATEGORIES } = loadScripts(['exercises.js'], ['CATEGORIES']);
+  for (const c of CATEGORIES) used.add(c[2]);
+  const missing = [...used].filter((n) => !Object.prototype.hasOwnProperty.call(ICONS, n));
+  assert.strictEqual(missing.join(','), '');
+  assert.ok(used.size >= 20, 'icônes utilisées : ' + used.size);
+});

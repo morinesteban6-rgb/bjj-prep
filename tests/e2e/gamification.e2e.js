@@ -78,8 +78,8 @@ async function waitForServer(url) {
     await dismiss();
     const afterSession = await points();
     assert.ok(afterSession >= 100, 'points après séance : ' + afterSession);
-    const profile = await page.textContent('#profile');
-    assert.ok(/🏅\s*Premier pas/.test(profile), 'médaille Premier pas');
+    const earned = await page.$$eval('#profile .medal.earned .medal-name', (els) => els.map((e) => e.textContent));
+    assert.ok(earned.includes('Premier pas'), 'médaille Premier pas : ' + earned);
 
     // Entraînement de JJB d'1 h 30
     await page.click('.navbtn[data-view=seance]');

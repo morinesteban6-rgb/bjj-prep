@@ -351,3 +351,8 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .celebrate.pop .celebrate-card { animation: pop .45s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes pop { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .celebrate.pop .celebrate-card { animation: none; } }
+
+/* ---------- Icônes ---------- */
+.icon { width: 1.15em; height: 1.15em; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+.ico { display: inline-flex; margin-right: .45em; }
+.ico:empty { display: none; }

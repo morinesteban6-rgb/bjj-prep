@@ -245,7 +245,7 @@ function renderBackupReminder() {
   const old = !last || daysSince(last.at) >= REMIND_AFTER_DAYS;
   box.hidden = !(n >= 3 && unsaved > 0 && old);
   if (!box.hidden) {
-    box.querySelector('span').textContent = last
+    box.querySelector('.reminder-text').textContent = last
       ? `${unsaved} séance${unsaved > 1 ? 's' : ''} pas encore sauvegardée${unsaved > 1 ? 's' : ''}.`
       : 'Tes séances ne sont que dans ce téléphone.';
   }

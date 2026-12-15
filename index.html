@@ -26,22 +26,22 @@
           <p class="big"><strong id="sessionLabel"></strong> <span class="pill" id="sessionMinutes"></span></p>
           <p class="muted" id="sessionReason"></p>
         </div>
-        <button class="card reminder" id="backupReminder" data-goto="sauvegarde" hidden>💾 <span></span> Pense à exporter une sauvegarde →</button>
-        <div class="card done-today" id="doneToday" hidden>✅ Séance enregistrée aujourd'hui. Bien joué !</div>
-        <button class="btn btn-primary btn-big" id="startBtn">▶ Démarrer la séance</button>
+        <button class="card reminder" id="backupReminder" data-goto="sauvegarde" hidden><span class="ico" data-icon="sauvegarde"></span><span class="reminder-text"></span> Pense à exporter une sauvegarde.</button>
+        <div class="card done-today" id="doneToday" hidden><span class="ico" data-icon="check"></span>Séance enregistrée aujourd'hui. Bien joué !</div>
+        <button class="btn btn-primary btn-big" id="startBtn"><span class="ico" data-icon="play"></span>Démarrer la séance</button>
         <div id="sessionBlocks"></div>
-        <button class="btn" id="shuffleBtn">🔀 Autre séance</button>
+        <button class="btn" id="shuffleBtn"><span class="ico" data-icon="melange"></span>Autre séance</button>
       </div>
 
-      <button class="btn" id="matBtn" data-goto="jjb">🥋 J'ai fait du JJB</button>
+      <button class="btn" id="matBtn" data-goto="jjb"><span class="ico" data-icon="kimono"></span>J'ai fait du JJB</button>
 
       <div class="card" id="welcomeCard">
-        <p class="big">Bienvenue dans <strong>BJJ Prep</strong> 🥋</p>
+        <p class="big">Bienvenue dans <strong>BJJ Prep</strong>.</p>
         <p class="muted">Ici apparaîtra ta séance du jour, adaptée à tes jours de BJJ et à ton matériel.</p>
       </div>
       <div class="card" id="settingsSummary" hidden></div>
       <button class="btn btn-primary" data-goto="reglages" id="gotoSettings">Commencer par mes réglages</button>
-      <button class="btn" data-goto="bibliotheque">📚 Bibliothèque d'exercices</button>
+      <button class="btn" data-goto="bibliotheque"><span class="ico" data-icon="bibliotheque"></span>Bibliothèque d'exercices</button>
     </section>
 
     <section class="view" id="view-bibliotheque" data-title="Exercices" data-parent="seance" hidden>
@@ -99,7 +99,7 @@
         <h2>Quel type ?</h2>
         <div class="chips chips-stack" data-mat="type"></div>
       </div>
-      <button class="btn btn-primary btn-big" id="matSave">✓ Enregistrer</button>
+      <button class="btn btn-primary btn-big" id="matSave"><span class="ico" data-icon="check"></span>Enregistrer</button>
     </section>
 
     <section class="view" id="view-profil" data-title="Profil" hidden>
@@ -158,7 +158,7 @@
         <div class="chips chips-days" data-setting="weeklyGoal"></div>
       </div>
 
-      <button class="btn" id="gotoBackup" data-goto="sauvegarde">💾 Sauvegarde et données</button>
+      <button class="btn" id="gotoBackup" data-goto="sauvegarde"><span class="ico" data-icon="sauvegarde"></span>Sauvegarde et données</button>
     </section>
 
     <section class="view" id="view-sauvegarde" data-title="Sauvegarde" data-parent="reglages" hidden>
@@ -167,8 +167,8 @@
         <p class="muted">Exporte régulièrement une sauvegarde et range-la en lieu sûr (Fichiers, Drive, mail…).</p>
         <p class="small" id="backupStatus"></p>
       </div>
-      <button class="btn btn-primary" id="exportBtn">📤 Exporter mes données</button>
-      <button class="btn" id="importBtn">📥 Importer une sauvegarde</button>
+      <button class="btn btn-primary" id="exportBtn"><span class="ico" data-icon="export"></span>Exporter mes données</button>
+      <button class="btn" id="importBtn"><span class="ico" data-icon="import"></span>Importer une sauvegarde</button>
       <input type="file" id="importInput" accept=".json,application/json" hidden>
       <p class="muted small">L'import ajoute les séances de la sauvegarde à celles déjà présentes, sans doublons, et reprend ses réglages.</p>
       <div class="card">
@@ -179,10 +179,10 @@
   </main>
 
   <nav class="bottomnav" aria-label="Navigation">
-    <button class="navbtn" data-view="seance"><span class="ico">🏋️</span><span>Séance</span></button>
-    <button class="navbtn" data-view="historique"><span class="ico">📈</span><span>Historique</span></button>
-    <button class="navbtn" data-view="profil"><span class="ico">🏅</span><span>Profil</span></button>
-    <button class="navbtn" data-view="reglages"><span class="ico">⚙️</span><span>Réglages</span></button>
+    <button class="navbtn" data-view="seance"><span class="ico" data-icon="seance"></span><span>Séance</span></button>
+    <button class="navbtn" data-view="historique"><span class="ico" data-icon="historique"></span><span>Historique</span></button>
+    <button class="navbtn" data-view="profil"><span class="ico" data-icon="profil"></span><span>Profil</span></button>
+    <button class="navbtn" data-view="reglages"><span class="ico" data-icon="reglages"></span><span>Réglages</span></button>
   </nav>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -196,6 +196,7 @@
     </div>
   </div>
 
+  <script src="icons.js"></script>
   <script src="settings.js"></script>
   <script src="exercises.js"></script>
   <script src="generator.js"></script>

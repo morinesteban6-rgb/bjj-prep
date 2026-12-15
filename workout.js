@@ -177,12 +177,12 @@ function saveToHistory() {
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
   } catch {
-    toast('⚠️ Impossible d\'enregistrer : mémoire pleine ?');
+    toast('Impossible d\'enregistrer : mémoire pleine ?');
     return;
   }
   wo = null;
   saveCurrent();
-  toast('Séance enregistrée 💪');
+  toast('Séance enregistrée');
   showView('seance');
   checkAchievements();
 }
@@ -261,7 +261,7 @@ function tick() {
     saveCurrent();
     beep(1);
     const hint = document.getElementById('woHint');
-    if (hint) hint.textContent = '↔️ Change de côté !';
+    if (hint) setIconText(hint, 'alterner', 'Change de côté !');
   }
 
   if (left > 0) return;
@@ -365,13 +365,13 @@ function renderWorkout() {
     let volume = 0;
     for (const x of wo.items) for (const l of x.log) if (l.weight && l.reps) volume += l.weight * l.reps;
     const card = el('div', 'card wo-done');
-    card.append(el('p', 'wo-big', 'Bravo 💪'));
+    card.append(el('p', 'wo-big', 'Bravo !'));
     card.append(el('p', null, `${sets} série${sets > 1 ? 's' : ''} en ${minutes} min`));
     if (volume) card.append(el('p', 'muted', `Volume soulevé : ${Math.round(volume)} ${wo.unit}`));
     const recs = newRecords(wo.items, wo.unit);
     if (recs.length) {
       const r = el('div', 'records');
-      r.append(el('p', 'records-title', `🏆 Nouveau${recs.length > 1 ? 'x' : ''} record${recs.length > 1 ? 's' : ''} !`));
+      r.append(iconEl('p', 'records-title', 'record', `Nouveau${recs.length > 1 ? 'x' : ''} record${recs.length > 1 ? 's' : ''} !`));
       for (const t of recs) r.append(el('p', null, t));
       card.append(r);
     }
@@ -382,7 +382,7 @@ function renderWorkout() {
       list.append(el('li', null, `${x.name} : ${sets}`));
     }
     card.append(list);
-    const save = el('button', 'btn btn-primary', '✓ Enregistrer la séance');
+    const save = iconEl('button', 'btn btn-primary', 'check', 'Enregistrer la séance');
     save.dataset.act = 'save';
     const drop = el('button', 'btn btn-ghost', 'Supprimer sans enregistrer');
     drop.dataset.act = 'abandon';
@@ -403,7 +403,7 @@ function renderWorkout() {
     const row = el('div', 'btn-row');
     const more = el('button', 'btn', '+30 s');
     more.dataset.act = 'more';
-    const skip = el('button', 'btn btn-primary', 'Passer ⏭');
+    const skip = iconEl('button', 'btn btn-primary', 'passer', 'Passer');
     skip.dataset.act = 'skiprest';
     row.append(more, skip);
     nodes.push(card, row);
@@ -417,10 +417,10 @@ function renderWorkout() {
     card.append(el('p', 'wo-phase', it.name));
     card.append(el('p', 'wo-clock', fmt(remainingMs() / 1000)));
     card.lastChild.id = 'woClock';
-    const hint = el('p', 'muted', it.perSide ? (wo.halfDone ? '↔️ Deuxième côté' : 'Premier côté') : `Série ${wo.pos.set + 1} sur ${it.sets}`);
+    const hint = el('p', 'muted', it.perSide ? (wo.halfDone ? 'Deuxième côté' : 'Premier côté') : `Série ${wo.pos.set + 1} sur ${it.sets}`);
     hint.id = 'woHint';
     card.append(hint);
-    const stop = el('button', 'btn', '■ Arrêter ici');
+    const stop = iconEl('button', 'btn', 'stop', 'Arrêter ici');
     stop.dataset.act = 'stoptimer';
     nodes.push(card, stop);
     root.replaceChildren(...nodes);
@@ -440,7 +440,7 @@ function renderWorkout() {
       card.append(el('p', 'muted small', `La dernière fois : ${last.reps} × ${last.weight} ${last.unit || wo.unit}`));
     }
     if (wo.draft.suggest) {
-      card.append(el('p', 'suggest', `📈 Toutes tes séries réussies la dernière fois : on passe à ${wo.draft.suggest} ${wo.unit}. Ajuste si besoin.`));
+      card.append(iconEl('p', 'suggest', 'historique', `Toutes tes séries réussies la dernière fois : on passe à ${wo.draft.suggest} ${wo.unit}. Ajuste si besoin.`));
     }
   }
   card.append(cuesFor(it.id));
@@ -451,20 +451,20 @@ function renderWorkout() {
     inputs.append(stepper('Répétitions faites', 'reps', wo.draft.reps, 1));
     if (it.loaded) inputs.append(stepper('Charge', 'weight', wo.draft.weight, wo.unit === 'kg' ? 1 : 2.5, wo.unit));
     nodes.push(inputs);
-    const done = el('button', 'btn btn-primary btn-big', '✓ Série faite');
+    const done = iconEl('button', 'btn btn-primary btn-big', 'check', 'Série faite');
     done.dataset.act = 'done';
     nodes.push(done);
   } else {
-    const go = el('button', 'btn btn-primary btn-big', `▶ Lancer ${fmt(it.seconds * (it.perSide ? 2 : 1))} s`);
+    const go = iconEl('button', 'btn btn-primary btn-big', 'play', `Lancer ${fmt(it.seconds * (it.perSide ? 2 : 1))} s`);
     go.dataset.act = 'starttimer';
     nodes.push(go);
     if (it.perSide) nodes.push(el('p', 'muted small center', 'Un bip à mi-temps pour changer de côté.'));
   }
 
   const row = el('div', 'btn-row');
-  const skip = el('button', 'btn btn-ghost', '⏭ Passer l\'exercice');
+  const skip = iconEl('button', 'btn btn-ghost', 'passer', 'Passer l\'exercice');
   skip.dataset.act = 'skipex';
-  const pause = el('button', 'btn btn-ghost', '⏸ Pause');
+  const pause = iconEl('button', 'btn btn-ghost', 'pause', 'Pause');
   pause.dataset.act = 'pause';
   row.append(skip, pause);
   nodes.push(row);

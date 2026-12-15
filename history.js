@@ -320,7 +320,7 @@ function renderProgress(history) {
   if (pts.length) {
     const unit = pts[pts.length - 1].unit;
     const best = pts.reduce((a, p) => (p.best.value > a.best.value ? p : a));
-    record.textContent = `🏆 Record : ${bestText(best.best, unit)} (${shortDate(best.date)}) · ${best.best.metric.label.toLowerCase()}`;
+    setIconText(record, 'record', `Record : ${bestText(best.best, unit)} (${shortDate(best.date)}) · ${best.best.metric.label.toLowerCase()}`);
   } else {
     record.textContent = '';
   }
@@ -331,7 +331,7 @@ function renderMatItem(m) {
   const d = el('details', 'ex hist mat');
   const sum = el('summary');
   sum.append(el('span', 'ex-name', longDate(m.date)));
-  sum.append(el('span', 'ex-meta', '🥋 ' + matLabel(m)));
+  sum.append(iconEl('span', 'ex-meta', 'kimono', matLabel(m)));
   d.append(sum);
   const body = el('div', 'ex-body');
   const del = el('button', 'btn btn-ghost btn-small', 'Supprimer cet entraînement');
@@ -384,7 +384,7 @@ function initHistoryUI() {
         deleteMat(bm.dataset.deleteMat);
         toast('Entraînement supprimé');
       } catch {
-        toast('⚠️ Impossible de supprimer');
+        toast('Impossible de supprimer');
       }
       renderHistory();
       return;
@@ -397,7 +397,7 @@ function initHistoryUI() {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
       toast('Séance supprimée');
     } catch {
-      toast('⚠️ Impossible de supprimer');
+      toast('Impossible de supprimer');
     }
     renderHistory();
   });

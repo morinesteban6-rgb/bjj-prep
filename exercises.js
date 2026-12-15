@@ -22,14 +22,14 @@
 */
 
 const CATEGORIES = [
-  ['mobilite', 'Mobilité', '🧘'],
-  ['jambes', 'Jambes', '🦵'],
-  ['poussee', 'Poussée', '🫸'],
-  ['tirage', 'Tirage', '🪢'],
-  ['gainage', 'Gainage', '🧱'],
-  ['grip', 'Grip', '✊'],
-  ['puissance', 'Puissance', '⚡'],
-  ['cardio', 'Cardio / BJJ', '🔥'],
+  ['mobilite', 'Mobilité', 'mobilite'],
+  ['jambes', 'Jambes', 'jambes'],
+  ['poussee', 'Poussée', 'poussee'],
+  ['tirage', 'Tirage', 'tirage'],
+  ['gainage', 'Gainage', 'gainage'],
+  ['grip', 'Grip', 'grip'],
+  ['puissance', 'Puissance', 'puissance'],
+  ['cardio', 'Cardio / BJJ', 'cardio'],
 ];
 
 const LEVEL_ORDER = ['debutant', 'intermediaire', 'avance'];

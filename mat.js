@@ -104,7 +104,7 @@ function initMatUI() {
     let minutes = Number(matDraft.minutes);
     if (matDraft.minutes === 'autre') minutes = Math.round(parseFloat(document.getElementById('matOther').value));
     if (!(minutes >= 1 && minutes <= 600)) {
-      toast('⚠️ Durée entre 1 et 600 minutes');
+      toast('Durée entre 1 et 600 minutes');
       return;
     }
     const day = new Date();
@@ -112,10 +112,10 @@ function initMatUI() {
     try {
       addMat({ minutes, type: matDraft.type, date: dateKey(day) });
     } catch {
-      toast('⚠️ Impossible d\'enregistrer');
+      toast('Impossible d\'enregistrer');
       return;
     }
-    toast('Entraînement enregistré 🥋');
+    toast('Entraînement enregistré');
     showView('seance');
     if (typeof checkAchievements === 'function') checkAchievements();
   });

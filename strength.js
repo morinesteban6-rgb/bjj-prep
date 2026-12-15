@@ -3,7 +3,7 @@
 /*
   Niveaux de force (0 à 10) pour 5 qualités du lutteur.
 
-  ⚠️ Les barèmes ci-dessous sont des APPROXIMATIONS raisonnables, faites maison :
+  Attention : les barèmes ci-dessous sont des APPROXIMATIONS raisonnables, faites maison :
   [valeur au niveau 1, valeur au niveau 10], pour les hommes (h) et les femmes (f).
   - ratio   : 1RM estimé / poids de corps. Pour les haltères, la charge notée est celle d'UNE haltère.
   - reps    : meilleure série en répétitions.

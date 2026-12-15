@@ -48,7 +48,7 @@ function saveSettings() {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
     toast('Enregistré ✓');
   } catch {
-    toast('⚠️ Impossible d\'enregistrer');
+    toast('Impossible d\'enregistrer');
   }
 }
 
@@ -107,7 +107,7 @@ document.getElementById('view-reglages').addEventListener('click', (e) => {
 document.getElementById('bodyweight').addEventListener('change', (e) => {
   const v = parseFloat(String(e.target.value).replace(',', '.'));
   const clean = sanitizeSettings({ ...settings, bodyweight: v }).bodyweight;
-  if (e.target.value !== '' && clean == null) toast('⚠️ Poids entre 20 et 400');
+  if (e.target.value !== '' && clean == null) toast('Poids entre 20 et 400');
   settings.bodyweight = e.target.value === '' ? null : clean;
   settings.configured = true;
   saveSettings();
@@ -135,15 +135,14 @@ function renderSummary() {
   const equip = labelsOf('equipment');
   const zones = labelsOf('sensitiveZones');
   const rows = [
-    ['🥋 BJJ', days.length ? days.join(', ') : 'aucun jour choisi'],
-    ['🏋️ Matériel', equip.length ? equip.join(', ') : 'poids du corps'],
-    ['📊 Niveau', labelsOf('level')[0].split(' — ')[0]],
-    ['🩹 À ménager', zones.length ? zones.join(', ') : 'rien'],
+    ['kimono', 'BJJ', days.length ? days.join(', ') : 'aucun jour choisi'],
+    ['seance', 'Matériel', equip.length ? equip.join(', ') : 'poids du corps'],
+    ['stats', 'Niveau', labelsOf('level')[0].split(' — ')[0]],
+    ['blessure', 'À ménager', zones.length ? zones.join(', ') : 'rien'],
   ];
-  box.replaceChildren(...rows.map(([k, v]) => {
+  box.replaceChildren(...rows.map(([ico, k, v]) => {
     const p = document.createElement('p');
-    const strong = document.createElement('strong');
-    strong.textContent = k + ' : ';
+    const strong = iconEl('strong', null, ico, k + ' : ');
     p.append(strong, v);
     return p;
   }));
@@ -192,12 +191,12 @@ function buildLibraryFilters() {
 
 function issueText(issue) {
   if (issue.type === 'equip') {
-    return '🚫 Il faut : ' + issue.items.map((g) => g.map((i) => labelFor('equipment', i)).join(' ou ')).join(' + ');
+    return 'Il faut : ' + issue.items.map((g) => g.map((i) => labelFor('equipment', i)).join(' ou ')).join(' + ');
   }
   if (issue.type === 'zones') {
-    return '🩹 Sollicite : ' + issue.items.map((z) => labelFor('sensitiveZones', z)).join(', ');
+    return 'Sollicite : ' + issue.items.map((z) => labelFor('sensitiveZones', z)).join(', ');
   }
-  return '📊 Niveau ' + LEVEL_LABELS[issue.items[0]].toLowerCase();
+  return 'Niveau ' + LEVEL_LABELS[issue.items[0]].toLowerCase();
 }
 
 function renderLibrary() {
@@ -230,7 +229,7 @@ function renderExercise(ex, issues) {
   const equip = ex.equip.length
     ? ex.equip.map((g) => g.map((i) => labelFor('equipment', i)).join(' ou ')).join(' + ')
     : 'Poids du corps';
-  sum.append(el('span', 'ex-meta', `${cat[2]} ${cat[1]} · ${equip} · ${ex.mode === 'time' ? '⏱️ durée' : '🔁 répétitions'}`));
+  sum.append(iconEl('span', 'ex-meta', cat[2], `${cat[1]} · ${equip} · ${ex.mode === 'time' ? 'durée' : 'répétitions'}`));
   for (const i of issues) sum.append(el('span', 'ex-issue', issueText(i)));
   d.append(sum);
 
@@ -238,7 +237,7 @@ function renderExercise(ex, issues) {
   const ul = el('ul');
   for (const c of ex.cues) ul.append(el('li', null, c));
   body.append(ul);
-  body.append(el('p', 'ex-bjj', '🥋 ' + ex.bjj));
+  body.append(iconEl('p', 'ex-bjj', 'kimono', ex.bjj));
   const facts = ['Niveau : ' + LEVEL_LABELS[ex.level]];
   if (ex.zones.length) facts.push('Sollicite : ' + ex.zones.map((z) => labelFor('sensitiveZones', z)).join(', '));
   body.append(el('p', 'muted small', facts.join(' · ')));
@@ -288,12 +287,11 @@ function renderSession() {
   if (wo) {
     const total = wo.items.reduce((n, it) => n + it.sets, 0);
     const done = wo.items.reduce((n, it) => n + it.log.length, 0);
-    start.textContent = wo.phase === 'done'
-      ? '✓ Terminer et enregistrer la séance'
-      : `▶ Reprendre la séance (${done}/${total} séries)`;
+    if (wo.phase === 'done') setIconText(start, 'check', 'Terminer et enregistrer la séance');
+    else setIconText(start, 'play', `Reprendre la séance (${done}/${total} séries)`);
     shuffle.hidden = true;
   } else {
-    start.textContent = '▶ Démarrer la séance';
+    setIconText(start, 'play', 'Démarrer la séance');
     shuffle.hidden = false;
   }
   const today = dateKey(now);
@@ -317,7 +315,7 @@ function renderSessionItem(it) {
   const body = el('div', 'ex-body');
   const ul = el('ul');
   for (const c of it.ex.cues) ul.append(el('li', null, c));
-  body.append(ul, el('p', 'ex-bjj', '🥋 ' + it.ex.bjj));
+  body.append(ul, iconEl('p', 'ex-bjj', 'kimono', it.ex.bjj));
   d.append(body);
   return d;
 }
@@ -333,7 +331,7 @@ document.getElementById('shuffleBtn').addEventListener('click', () => {
     localStorage.setItem(TODAY_KEY, JSON.stringify({ date, shuffle: todayShuffle(date) + 1 }));
   } catch { /* pas grave : la séance change quand même pour cette fois */ }
   renderSession();
-  toast('Nouvelle séance 🔀');
+  toast('Nouvelle séance');
 });
 
 // Si l'appli reste ouverte jusqu'au lendemain, on met la séance à jour au retour.
@@ -361,6 +359,7 @@ initWorkoutUI();
 initHistoryUI();
 initBackupUI();
 initMatUI();
+hydrateIcons(document);
 initProfileUI();
 renderSettings();
 showView(location.hash.slice(1));
@@ -375,10 +374,10 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(
     () => navigator.serviceWorker.ready,
   ).then(() => {
-    offlineStatus.textContent = '✅ Mode hors connexion prêt : l\'appli marche sans internet.';
+    setIconText(offlineStatus, 'check', 'Mode hors connexion prêt : l\'appli marche sans internet.');
   }).catch(() => {
-    offlineStatus.textContent = '⚠️ Mode hors connexion indisponible ici.';
+    setIconText(offlineStatus, 'attention', 'Mode hors connexion indisponible ici.');
   });
 } else {
-  offlineStatus.textContent = '⚠️ Ce navigateur ne gère pas le mode hors connexion.';
+  setIconText(offlineStatus, 'attention', 'Ce navigateur ne gère pas le mode hors connexion.');
 }

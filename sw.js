@@ -6,6 +6,7 @@ const FILES = [
   './',
   'index.html',
   'styles.css',
+  'icons.js',
   'fonts/barlow-latin-400.woff2',
   'fonts/barlow-latin-600.woff2',
   'fonts/barlow-condensed-latin-700.woff2',

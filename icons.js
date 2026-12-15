@@ -1,0 +1,94 @@
+'use strict';
+
+/*
+  Icônes de l'appli, dessinées pour BJJ Prep (pas de bibliothèque).
+  Grille 24 × 24, un seul trait épais à bouts ronds : c'est la « main » de l'appli.
+  Dans le HTML : un <span class="ico"> avec l'attribut data-icon, rempli par hydrateIcons().
+  Dans le JS : icon(nom) renvoie l'élément <svg>.
+*/
+
+const ICONS = {
+  // Onglets
+  seance: '<path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9"/><circle cx="12" cy="15" r="6"/>',
+  historique: '<path d="M4 4v16h16"/><path d="M7.5 15l3.5-4 3 2.5 5-6"/>',
+  profil: '<path d="M2.5 8h6.5m6 0h6.5"/><rect x="9" y="5" width="6" height="6" rx="1.2"/><path d="M10.5 11l-3 9M13.5 11l3 9"/>',
+  reglages: '<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+
+  // Tatami et progression
+  kimono: '<path d="M8 3L4 5.5V21h16V5.5L16 3"/><path d="M8 3l7.5 10M16 3l-3.2 4.5"/><path d="M4 14h16"/>',
+  flamme: '<path d="M12 3c.8 3.6 5 5.2 5 10a5 5 0 0 1-10 0c0-2.6 1.4-3.6 2.4-5.2.5 1.5 1.4 2.2 2.6 2.4C11 7.6 11.6 5.2 12 3z"/>',
+  medaille: '<path d="M8 3l3 6.2M16 3l-3 6.2"/><circle cx="12" cy="15" r="5.5"/><path d="M12 12.8v4.4"/>',
+  cadenas: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  record: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5A2.5 2.5 0 0 0 7 9.5M17 6h2.5A2.5 2.5 0 0 1 17 9.5"/><path d="M12 14v4M8 20.5h8"/>',
+  force: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+  fete: '<path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="2.5"/>',
+
+  // Actions
+  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+  stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="1.5" fill="currentColor"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  retour: '<path d="M15 5l-7 7 7 7"/>',
+  pause: '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
+  passer: '<path d="M5.5 6l8 6-8 6z" fill="currentColor"/><path d="M18 6v12"/>',
+  suivant: '<path d="M5 12h13M13 6l6 6-6 6"/>',
+  melange: '<path d="M4 7h3l10 10h3M4 17h3l3-3M14 10l3-3h3"/><path d="M18 5l2 2-2 2M18 15l2 2-2 2"/>',
+  repeter: '<path d="M4.5 11A7.5 7.5 0 0 1 18 7M19.5 3.5V7.5h-4M19.5 13A7.5 7.5 0 0 1 6 17M4.5 20.5v-4h4"/>',
+  alterner: '<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>',
+  chrono: '<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V10M10 3h4M18 6.5l1.5-1.5"/>',
+  sauvegarde: '<rect x="3" y="4" width="18" height="5" rx="1.2"/><path d="M5 9v11h14V9M10 13h4"/>',
+  export: '<path d="M12 15V4M7 9l5-5 5 5M4 15v5h16v-5"/>',
+  import: '<path d="M12 4v11M7 10l5 5 5-5M4 15v5h16v-5"/>',
+  bibliotheque: '<path d="M5 4v15M9 4v15M13.5 5.5l4 13.5M3 20.5h18"/>',
+
+  // Messages
+  attention: '<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4.5M12 17.2v.1"/>',
+  blessure: '<rect x="2.5" y="8.5" width="19" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M10.6 10.6h.1M13.4 13.4h.1M13.4 10.6h.1M10.6 13.4h.1"/>',
+  interdit: '<circle cx="12" cy="12" r="8.5"/><path d="M6 18L18 6"/>',
+  stats: '<path d="M5 20v-6M12 20V9M19 20V4"/>',
+
+  // Catégories d'exercices
+  mobilite: '<circle cx="12" cy="12" r="2.5"/><path d="M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9"/><path d="M18.5 9.5L21 12l2-2.5M5.5 14.5L3 12l-2 2.5"/>',
+  jambes: '<path d="M9.5 3v8l-3 9.5h4M9.5 11l5 3.5V21h4"/>',
+  poussee: '<path d="M20 4v16M4 12h11M11 8l4 4-4 4"/>',
+  tirage: '<path d="M4 4v16M20 12H9M13 8l-4 4 4 4"/>',
+  gainage: '<rect x="6" y="3.5" width="12" height="17" rx="4"/><path d="M6 12h12M12 3.5v17"/>',
+  grip: '<path d="M3 6h18"/><path d="M7 6v5a5 5 0 0 0 10 0V6M10.3 6v5.5M13.7 6v5.5"/>',
+  puissance: '<path d="M13 2.5L5 13.5h6l-1 8 8-11h-6z"/>',
+  cardio: '<path d="M3 12h4l2-5 4 10 2-5h6"/>',
+};
+
+const ICON_SVG_NS = 'http://www.w3.org/2000/svg';
+
+// Icône sous forme d'élément <svg>. Un nom inconnu donne un <svg> vide, sans erreur.
+function icon(name, cls) {
+  const svg = document.createElementNS(ICON_SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  svg.setAttribute('class', 'icon' + (cls ? ' ' + cls : ''));
+  svg.innerHTML = ICONS[name] || '';
+  return svg;
+}
+
+// Remplit chaque élément [data-icon] encore vide.
+function hydrateIcons(root) {
+  for (const holder of root.querySelectorAll('[data-icon]')) {
+    if (!holder.querySelector('svg')) holder.prepend(icon(holder.dataset.icon));
+  }
+}
+
+// Remplace le contenu d'un élément par une icône suivie d'un texte.
+function setIconText(elm, name, text) {
+  const holder = document.createElement('span');
+  holder.className = 'ico';
+  holder.append(icon(name));
+  elm.replaceChildren(holder, document.createTextNode(text));
+  return elm;
+}
+
+// Nouvel'élément « icône + texte ».
+function iconEl(tag, cls, name, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  return setIconText(e, name, text);
+}

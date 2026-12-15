@@ -45,7 +45,7 @@ function renderProfile() {
   beltCard.append(bar);
   const next = b.stripes === 4 ? 'la prochaine ceinture' : 'la prochaine barrette';
   beltCard.append(el('p', 'muted small', b.xpToNext == null
-    ? `${state.xp} points · palier maximum atteint 🎉`
+    ? `${state.xp} points · palier maximum atteint`
     : `${state.xp} points · encore ${b.xpToNext} avant ${next}`));
   nodes.push(beltCard);
 
@@ -53,7 +53,7 @@ function renderProfile() {
   const s = state.streak;
   const goal = settings.weeklyGoal || 2;
   const streakCard = el('div', 'card');
-  streakCard.append(el('p', 'big', `🔥 ${s.current} semaine${s.current > 1 ? 's' : ''} d'affilée`));
+  streakCard.append(iconEl('p', 'big streak-line', 'flamme', `${s.current} semaine${s.current > 1 ? 's' : ''} d'affilée`));
   streakCard.append(el('p', 'muted small', `Record : ${s.best} · Cette semaine : ${Math.min(s.thisWeek, goal)} / ${goal} activité${goal > 1 ? 's' : ''}`));
   nodes.push(streakCard);
 
@@ -82,7 +82,9 @@ function renderProfile() {
   chCard.append(el('p', 'muted small', `+${CHALLENGE_XP} points par défi réussi. Nouveaux défis chaque lundi.`));
   for (const c of state.challenges) {
     const row = el('div', 'challenge' + (c.done ? ' done' : ''));
-    row.append(el('span', 'challenge-check', c.done ? '✓' : ''));
+    const chk = el('span', 'challenge-check');
+    if (c.done) chk.append(icon('check'));
+    row.append(chk);
     row.append(el('span', 'challenge-text', c.text));
     row.append(el('span', 'challenge-count', `${challengeAmount(c, c.count)} / ${challengeAmount(c, c.target)}`));
     chCard.append(row);
@@ -96,7 +98,7 @@ function renderProfile() {
   const grid = el('div', 'medals');
   for (const m of state.medals) {
     const md = el('div', 'medal' + (m.earned ? ' earned' : ''));
-    md.append(el('span', 'medal-ico', m.earned ? '🏅' : '🔒'), el('span', 'medal-name', m.name), el('span', 'medal-desc', m.desc));
+    md.append(iconEl('span', 'medal-ico', m.earned ? 'medaille' : 'cadenas', ''), el('span', 'medal-name', m.name), el('span', 'medal-desc', m.desc));
     grid.append(md);
   }
   medCard.append(grid);
@@ -108,7 +110,7 @@ function renderProfile() {
 /* ---------- Animations ---------- */
 
 let celebrateQueue = [];
-const CELEBRATE_ICONS = { belt: '🥋', level: '💪', medal: '🏅' };
+const CELEBRATE_ICONS = { belt: 'profil', level: 'force', medal: 'medaille' };
 
 function loadSeen() {
   try {
@@ -139,7 +141,7 @@ function showNextCelebration() {
     box.hidden = true;
     return;
   }
-  document.getElementById('celebrateIco').textContent = CELEBRATE_ICONS[item.kind] || '🎉';
+  setIconText(document.getElementById('celebrateIco'), CELEBRATE_ICONS[item.kind] || 'fete', '');
   document.getElementById('celebrateTitle').textContent = item.title;
   document.getElementById('celebrateText').textContent = item.text;
   box.hidden = false;
