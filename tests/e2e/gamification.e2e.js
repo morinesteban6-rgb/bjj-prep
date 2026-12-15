@@ -126,6 +126,10 @@ async function waitForServer(url) {
     await page.click('.navbtn[data-view=seance]');
     assert.ok(await page.isHidden('#compCard'), 'date effacée');
 
+    // Partager ma semaine : le bouton est dans Profil
+    await page.click('.navbtn[data-view=profil]');
+    assert.ok(await page.isVisible('#shareWeekBtn'));
+
     // Bilan du mois dans l'Historique
     await page.click('.navbtn[data-view=historique]');
     assert.strictEqual(await page.textContent('#monthTitle'), 'Décembre 2026');

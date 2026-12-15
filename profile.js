@@ -55,6 +55,10 @@ function renderProfile() {
   const streakCard = el('div', 'card');
   streakCard.append(iconEl('p', 'big streak-line', 'flamme', `${s.current} semaine${s.current > 1 ? 's' : ''} d'affilée`));
   streakCard.append(el('p', 'muted small', `Record : ${s.best} · Cette semaine : ${Math.min(s.thisWeek, goal)} / ${goal} activité${goal > 1 ? 's' : ''}`));
+  const share = iconEl('button', 'btn btn-small share-btn', 'export', 'Partager ma semaine');
+  share.id = 'shareWeekBtn';
+  share.type = 'button';
+  streakCard.append(share);
   nodes.push(streakCard);
 
   // Carnet de JJB
@@ -285,6 +289,9 @@ function toggleReview(key) {
 }
 
 function initProfileUI() {
+  document.getElementById('profile').addEventListener('click', (e) => {
+    if (e.target.closest('#shareWeekBtn')) shareWeek();
+  });
   document.getElementById('techList').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-review]');
     if (!btn) return;
