@@ -249,6 +249,9 @@ function fmt(sec) {
   return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : String(s);
 }
 
+// « 45 s » ou « 1:30 » (jamais « 1:30 s »).
+const fmtDuration = (sec) => (sec >= 60 ? fmt(sec) : `${Math.ceil(sec)} s`);
+
 function tick() {
   if (!wo || (wo.phase !== 'rest' && wo.phase !== 'timer')) return;
   const left = remainingMs();
@@ -455,7 +458,7 @@ function renderWorkout() {
     done.dataset.act = 'done';
     nodes.push(done);
   } else {
-    const go = iconEl('button', 'btn btn-primary btn-big', 'play', `Lancer ${fmt(it.seconds * (it.perSide ? 2 : 1))} s`);
+    const go = iconEl('button', 'btn btn-primary btn-big', 'play', `Lancer ${fmtDuration(it.seconds * (it.perSide ? 2 : 1))}`);
     go.dataset.act = 'starttimer';
     nodes.push(go);
     if (it.perSide) nodes.push(el('p', 'muted small center', 'Un bip à mi-temps pour changer de côté.'));

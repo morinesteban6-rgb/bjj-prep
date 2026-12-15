@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.16.0';
+const APP_VERSION = '0.17.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -328,8 +328,20 @@ function todayShuffle(dateStr) {
 
 let currentSession = null;
 
+// Échauffement avant le JJB (caché pendant une séance en cours).
+function renderWarmupBtn() {
+  const btn = document.getElementById('warmupBtn');
+  btn.hidden = !settings.configured || !!wo;
+  if (btn.hidden) return;
+  setIconText(btn, 'mobilite', `Échauffement avant le JJB (≈ ${generateWarmup(settings, new Date()).minutes} min)`);
+}
+document.getElementById('warmupBtn').addEventListener('click', () => {
+  if (!wo) startWorkout(generateWarmup(settings, new Date()));
+});
+
 function renderSession() {
   const box = document.getElementById('sessionBox');
+  renderWarmupBtn();
   if (!settings.configured) { box.hidden = true; return; }
   const now = new Date();
   const session = generateSession(settings, now, todayShuffle(dateKey(now)));

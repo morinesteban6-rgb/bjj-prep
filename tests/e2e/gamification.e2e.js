@@ -144,6 +144,9 @@ async function waitForServer(url) {
     assert.match(await page.textContent('#profile .weight-card'), /79,5 kg/);
     await page.click('.navbtn[data-view=seance]');
 
+    // Échauffement avant le JJB : séance guidée courte
+    assert.match(await page.textContent('#warmupBtn'), /Échauffement avant le JJB/);
+
     // Chrono de rounds : 1 round de 3 min, puis noter dans le carnet
     await page.click('#roundsBtn');
     await page.click('[data-rounds=roundSec] [data-value="180"]');

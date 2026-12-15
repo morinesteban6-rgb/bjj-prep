@@ -216,3 +216,32 @@ function weekPlan(settings, from) {
   }
   return days;
 }
+
+// Échauffement court avant le JJB : mobilité, puis les mouvements de base du tatami.
+const WARMUP_MOVES = ['shrimps', 'releve_technique', 'marche_ours', 'pont_rotation'];
+
+function generateWarmup(settings, date) {
+  const rand = seededRandom('echauffement#' + dateKey(date));
+  const pool = availableExercises(settings);
+  const mob = pool.filter((ex) => ex.cat === 'mobilite');
+  const first = mob.find((ex) => ex.id === 'rotations') || mob[0];
+  const others = mob.filter((ex) => ex !== first);
+  const mobility = [first, others.length ? others[Math.floor(rand() * others.length)] : null].filter(Boolean)
+    .map((ex) => ({ ex, ...dosageFor(ex, 'mobilite', 'legere', settings.level) }));
+  const moves = WARMUP_MOVES.map((id) => pool.find((ex) => ex.id === id)).filter(Boolean)
+    .map((ex) => (ex.mode === 'time'
+      ? { ex, sets: 1, seconds: 40, rest: 0, perSide: !!ex.perSide }
+      : { ex, sets: 1, reps: ex.reps || 8, rest: 0, perSide: !!ex.perSide }));
+  const blocks = [['Mobilité', mobility], ['Mouvements de JJB', moves]]
+    .filter(([, items]) => items.length)
+    .map(([title, items]) => ({ title, items }));
+  return {
+    date: dateKey(date),
+    dayName: DAY_NAMES[date.getDay()],
+    type: 'legere',
+    label: 'Échauffement JJB',
+    reason: 'Pour arriver chaud au cours : mobilité, puis les mouvements de base du tatami.',
+    blocks,
+    minutes: estimateMinutes(blocks),
+  };
+}

@@ -41,3 +41,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 14 : suivi du poids (pesées gardées, courbe, poids visé pour la catégorie, inclus dans la sauvegarde)
 - [x] Étape 15 : ma semaine (les 7 prochains jours sur l'écran Séance : JJB, prépa conseillée, compétition)
 - [x] Étape 16 : bilan du mois (prépa, JJB, rounds, soumissions, technique du mois, poids, comparaison au mois précédent)
+- [x] Étape 17 : échauffement avant le JJB (séance guidée de quelques minutes : mobilité et mouvements de base du tatami)

@@ -96,3 +96,27 @@ test('weekPlan : le jour de compétition est marqué, et la prépa s\'adapte', (
   const plan = weekPlan(base({ compDate: '2026-12-20' }), ven);
   assert.strictEqual(plan.map((d) => (d.comp ? 'C' : d.type[0])).join(''), 'llClmlc');
 });
+
+const WU = () => loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['generateWarmup']);
+
+test('échauffement JJB : mobilité puis mouvements de JJB, une série chacun', () => {
+  const { generateWarmup } = WU();
+  const s = generateWarmup(base(), ven);
+  assert.strictEqual(s.type, 'legere');
+  assert.strictEqual(s.label, 'Échauffement JJB');
+  assert.strictEqual(s.blocks.map((b) => b.title).join('|'), 'Mobilité|Mouvements de JJB');
+  assert.strictEqual(s.blocks[0].items[0].ex.id, 'rotations');
+  assert.strictEqual(s.blocks[0].items.length, 2);
+  assert.strictEqual(s.blocks[1].items.map((it) => it.ex.id).join(','), 'shrimps,releve_technique,marche_ours,pont_rotation');
+  assert.ok(s.blocks.every((b) => b.items.every((it) => it.sets === 1)));
+  assert.ok(s.minutes >= 5 && s.minutes <= 12, 'durée ' + s.minutes);
+  assert.strictEqual(generateWarmup(base(), ven).blocks[0].items[1].ex.id, s.blocks[0].items[1].ex.id, 'même tirage le même jour');
+});
+
+test('échauffement JJB : respecte les zones à ménager', () => {
+  const { generateWarmup } = WU();
+  const s = generateWarmup(base({ sensitiveZones: ['cou', 'poignets'] }), ven);
+  const ids = s.blocks.flatMap((b) => b.items.map((it) => it.ex.id));
+  assert.ok(!ids.includes('pont_rotation') && !ids.includes('releve_technique') && !ids.includes('marche_ours'), ids.join(','));
+  assert.ok(ids.includes('shrimps'));
+});
