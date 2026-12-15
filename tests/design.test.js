@@ -1,0 +1,51 @@
+const { test } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..');
+const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+
+function swFiles() {
+  const block = read('sw.js').match(/FILES\s*=\s*\[([\s\S]*?)\]/)[1];
+  return [...block.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+}
+
+function cssVars() {
+  const root = read('styles.css').match(/:root\s*\{([\s\S]*?)\}/)[1];
+  return Object.fromEntries([...root.matchAll(/--([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]));
+}
+
+function luminance(hex) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+const contrast = (a, b) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+
+test('chaque fichier de FILES existe', () => {
+  for (const f of swFiles()) {
+    if (f === './') continue;
+    assert.ok(fs.existsSync(path.join(ROOT, f)), f);
+  }
+});
+
+test('les polices sont en cache', () => {
+  const files = swFiles();
+  for (const f of ['fonts/barlow-latin-400.woff2', 'fonts/barlow-latin-600.woff2',
+    'fonts/barlow-condensed-latin-700.woff2', 'fonts/barlow-condensed-latin-800.woff2']) {
+    assert.ok(files.includes(f), f);
+  }
+});
+
+test('contrastes suffisants', () => {
+  const v = cssVars();
+  for (const [fg, bg] of [['text', 'bg'], ['text', 'surface'], ['muted', 'surface'], ['muted', 'bg'], ['accent-text', 'accent']]) {
+    assert.ok(v[fg] && v[bg], `--${fg} / --${bg} manquant`);
+    const r = contrast(v[fg], v[bg]);
+    assert.ok(r >= 4.5, `--${fg} sur --${bg} : ${r.toFixed(2)}`);
+  }
+});

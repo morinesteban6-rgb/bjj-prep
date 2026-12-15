@@ -1,14 +1,29 @@
+@font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("fonts/barlow-latin-400.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("fonts/barlow-latin-600.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("fonts/barlow-condensed-latin-700.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: swap; src: url("fonts/barlow-condensed-latin-800.woff2") format("woff2"); }
+
 :root {
-  --bg: #101418;
-  --surface: #1a2027;
-  --surface-2: #232b34;
-  --text: #eef2f5;
-  --muted: #9aa7b3;
-  --accent: #ffb020;      /* jaune « ceinture » : bien visible */
-  --accent-text: #1a1200;
-  --danger: #ff5a5a;
-  --ok: #3ddc84;
-  --radius: 16px;
+  /* Tatami : noir chaud, toile de kimono, rouge de la barrette de ceinture noire */
+  --bg: #0f0d0c;
+  --surface: #1a1715;
+  --surface-2: #24201d;
+  --line: #322c28;
+  --text: #f3ede6;
+  --muted: #a89f95;
+  --accent: #c8102e;      /* rouge de la barrette de ceinture noire */
+  --accent-press: #a50d26;
+  --accent-text: #ffffff;
+  --danger: #ff7a45;      /* orange-rouge : distinct du rouge principal */
+  --ok: #4cc38a;
+  --belt-blanche: #f1ece4;
+  --belt-bleue: #1f5fbf;
+  --belt-violette: #6b3fa0;
+  --belt-marron: #7a4a2a;
+  --belt-noire: #141110;
+  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-text: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --radius: 14px;
   --tap: 64px;            /* hauteur minimale des boutons : gros doigts, mains moites */
   --nav-h: 76px;
 }
@@ -19,7 +34,7 @@ html, body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-text);
   font-size: 18px;
   line-height: 1.45;
   -webkit-tap-highlight-color: transparent;
@@ -33,7 +48,7 @@ html, body {
   background: var(--bg);
   border-bottom: 1px solid var(--surface-2);
 }
-.topbar h1 { margin: 0; font-size: 1.6rem; flex: 1; }
+.topbar h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 2rem; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase; flex: 1; }
 .back {
   margin: 0 8px 0 -8px; min-width: 48px; min-height: 48px; align-self: center;
   border: 0; border-radius: 12px; background: var(--surface-2); color: var(--text);
