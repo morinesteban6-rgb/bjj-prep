@@ -39,3 +39,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 12 : mes techniques (écran par technique avec historique des notes, « À revoir » proposé en raccourci quand tu notes un entraînement)
 - [x] Étape 13 : chrono de rounds (rounds et repos réglables, bips, marche écran verrouillé, rounds faits reportés dans le carnet)
 - [x] Étape 14 : suivi du poids (pesées gardées, courbe, poids visé pour la catégorie, inclus dans la sauvegarde)
+- [x] Étape 15 : ma semaine (les 7 prochains jours sur l'écran Séance : JJB, prépa conseillée, compétition)

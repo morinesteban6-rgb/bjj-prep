@@ -204,3 +204,15 @@ function generateSession(settings, date, shuffle = 0) {
     minutes: estimateMinutes(blocks),
   };
 }
+
+// Les 7 jours à venir (aujourd'hui compris) : JJB prévu, type de prépa conseillé, compétition.
+function weekPlan(settings, from) {
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i, 12);
+    const day = DAY_KEYS[d.getDay()];
+    const { type } = withCompetition(sessionTypeFor(settings, d), competitionPhase(settings, d));
+    days.push({ date: dateKey(d), day, bjj: settings.bjjDays.includes(day), type, comp: settings.compDate === dateKey(d) });
+  }
+  return days;
+}

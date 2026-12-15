@@ -126,6 +126,10 @@ async function waitForServer(url) {
     await page.click('.navbtn[data-view=seance]');
     assert.ok(await page.isHidden('#compCard'), 'date effacée');
 
+    // Ma semaine : 7 jours sur l'écran Séance, aujourd'hui coché (séance et JJB faits)
+    assert.strictEqual(await page.locator('#weekList li').count(), 7);
+    assert.ok(await page.isVisible('#weekList li:first-child .week-done'), 'aujourd\'hui coché');
+
     // Suivi du poids : une pesée dans Réglages, la carte Poids apparaît dans Profil
     await page.click('.navbtn[data-view=reglages]');
     await page.fill('#bodyweight', '79.5');

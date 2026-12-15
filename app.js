@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.14.0';
+const APP_VERSION = '0.15.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -157,6 +157,29 @@ function renderCompCard(now) {
   card.hidden = days < 0 || days > 365;
   if (card.hidden) return;
   document.getElementById('compText').textContent = days === 0 ? 'Compétition aujourd\'hui. Bon courage !' : `Compétition ${countdownText(days)}`;
+}
+
+const WEEK_TEXT = { complete: 'Prépa complète', moderee: 'Prépa modérée', legere: 'Mobilité' };
+
+// Les 7 prochains jours, avec une coche sur aujourd'hui si quelque chose est déjà fait.
+function renderWeek(now) {
+  const today = dateKey(now);
+  const doneToday = loadHistory().some((h) => h.date === today) || loadMats().some((m) => m.date === today);
+  document.getElementById('weekList').replaceChildren(...weekPlan(settings, now).map((d) => {
+    const li = el('li', d.date === today ? 'week-today' : null);
+    const date = parseDay(d.date);
+    const name = d.date === today ? 'Auj.' : `${OPTIONS.bjjDays.find(([k]) => k === d.day)[1]} ${date.getDate()}`;
+    li.append(el('span', 'week-name', name));
+    let what;
+    if (d.comp) what = iconEl('span', 'week-what', 'medaille', 'Compétition');
+    else if (d.bjj) what = iconEl('span', 'week-what', 'kimono', d.type === 'legere' ? 'JJB · mobilité si tu veux' : 'JJB');
+    else what = iconEl('span', 'week-what', d.type === 'legere' ? 'mobilite' : 'force', WEEK_TEXT[d.type]);
+    li.append(what);
+    const done = iconEl('span', 'week-done', 'check', 'fait');
+    done.hidden = !(d.date === today && doneToday);
+    li.append(done);
+    return li;
+  }));
 }
 
 function labelsOf(key) {
@@ -317,6 +340,7 @@ function renderSession() {
   document.getElementById('sessionMinutes').textContent = '≈ ' + session.minutes + ' min';
   document.getElementById('sessionReason').textContent = session.reason;
   renderCompCard(now);
+  renderWeek(now);
 
   const blocks = session.blocks.map((b) => {
     const wrap = el('div', 'block');

@@ -511,3 +511,14 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .target-label { display: block; margin-top: 14px; }
 .weight-spark { display: block; width: 100%; height: 60px; margin: 10px 0 4px; }
 .weight-spark polyline { fill: none; stroke: var(--bone); stroke-width: 2.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+
+/* Ma semaine */
+.week { list-style: none; margin: 8px 0 0; padding: 0; }
+.week li { display: grid; grid-template-columns: 64px 1fr auto; align-items: center; gap: 8px; padding: 9px 0; border-top: 1px solid var(--surface-2); }
+.week li:first-child { border-top: 0; }
+.week-name { font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; color: var(--bone); }
+.week-today .week-name { color: var(--text); box-shadow: inset 4px 0 0 var(--accent); padding-left: 10px; }
+.week-what { display: flex; align-items: center; font-weight: 600; min-width: 0; }
+.week-what .ico { color: var(--muted); }
+.week-done { display: flex; align-items: center; color: var(--ok); font-weight: 600; font-size: .9rem; }
+.week-done[hidden] { display: none; }

@@ -78,3 +78,21 @@ test('prépa compét : bloc cardio en plus dans la séance complète', () => {
   assert.strictEqual(new Set(ids).size, ids.length, 'pas de doublon');
   assert.match(s.reason, /4 semaines/);
 });
+
+const P = () => loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['weekPlan']);
+
+test('weekPlan : 7 jours à partir d\'aujourd\'hui, JJB et prépa', () => {
+  const { weekPlan } = P();
+  const plan = weekPlan(base(), ven); // ven 18 déc. ; BJJ lun + mer
+  assert.strictEqual(plan.length, 7);
+  assert.strictEqual(plan.map((d) => `${d.day}:${d.bjj ? 'jjb' : ''}${d.type}`).join(' '),
+    'ven:complete sam:complete dim:moderee lun:jjblegere mar:moderee mer:jjblegere jeu:complete');
+  assert.strictEqual(plan[0].date, '2026-12-18');
+  assert.strictEqual(plan[6].date, '2026-12-24');
+});
+
+test('weekPlan : le jour de compétition est marqué, et la prépa s\'adapte', () => {
+  const { weekPlan } = P();
+  const plan = weekPlan(base({ compDate: '2026-12-20' }), ven);
+  assert.strictEqual(plan.map((d) => (d.comp ? 'C' : d.type[0])).join(''), 'llClmlc');
+});
