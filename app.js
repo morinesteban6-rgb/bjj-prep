@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.34.0';
+const APP_VERSION = '0.35.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -361,13 +361,14 @@ const TIME_CHOICES = [['0', 'Normal'], ['30', '30 min'], ['20', '20 min']];
 
 // Choix du jour : numéro de tirage (« Autre séance »), temps disponible, fatigue. Repart à zéro chaque jour.
 function todayState(dateStr) {
-  const out = { shuffle: 0, time: 0, tired: false, swaps: {} };
+  const out = { shuffle: 0, time: 0, tired: false, swaps: {}, added: [] };
   try {
     const t = JSON.parse(localStorage.getItem(TODAY_KEY));
     if (t && t.date === dateStr) {
       if (Number.isInteger(t.shuffle)) out.shuffle = t.shuffle;
       if (TIME_CHOICES.some(([v]) => Number(v) === t.time)) out.time = t.time;
       out.tired = t.tired === true;
+      if (Array.isArray(t.added)) out.added = t.added.filter((id) => typeof id === 'string').slice(0, 20);
       if (t.swaps && typeof t.swaps === 'object') {
         for (const [id, n] of Object.entries(t.swaps)) if (Number.isInteger(n) && n > 0) out.swaps[id] = n;
       }
@@ -422,6 +423,7 @@ function renderSession() {
     session = fitSession(session, choice.time);
     session.reason = `Version ${choice.time} min : l'essentiel de la force, sans le superflu. ${session.reason}`;
   }
+  session = addItems(session, settings, choice.added);
   for (const b of timeBox.children) b.setAttribute('aria-pressed', Number(b.dataset.value) === (session.type === 'legere' ? 0 : choice.time));
   currentSession = session;
 
@@ -439,6 +441,7 @@ function renderSession() {
     return wrap;
   });
   document.getElementById('sessionBlocks').replaceChildren(...blocks);
+  renderAddExercise(session);
   box.hidden = false;
 
   // Bouton principal : démarrer, ou reprendre une séance déjà commencée.
@@ -457,6 +460,30 @@ function renderSession() {
   const today = dateKey(now);
   renderBackupReminder();
   document.getElementById('doneToday').hidden = !loadHistory().some((h) => h.date === today);
+}
+
+// Liste « Ajouter un exercice » : ceux qui conviennent et ne sont pas déjà dans la séance, par famille.
+function renderAddExercise(session) {
+  const select = document.getElementById('addExSelect');
+  select.hidden = !!wo;
+  const inSession = new Set(session.blocks.flatMap((b) => b.items.map((it) => it.ex.id)));
+  const pool = availableExercises(settings).filter((ex) => !inSession.has(ex.id));
+  const first = el('option', null, '+ Ajouter un exercice…');
+  first.value = '';
+  const groups = CATEGORIES.map(([cat, label]) => {
+    const exs = pool.filter((ex) => ex.cat === cat);
+    if (!exs.length) return null;
+    const g = document.createElement('optgroup');
+    g.label = label;
+    for (const ex of exs) {
+      const o = el('option', null, ex.name);
+      o.value = ex.id;
+      g.append(o);
+    }
+    return g;
+  }).filter(Boolean);
+  select.replaceChildren(first, ...groups);
+  select.value = '';
 }
 
 function dosageText(it) {
@@ -481,7 +508,13 @@ function renderSessionItem(it) {
   if (!wo) {
     const swap = iconEl('button', 'btn btn-small', 'melange', 'Changer d\'exercice');
     swap.dataset.swap = it.orig || it.ex.id;
-    body.append(swap, excludeButton(it.ex.id));
+    if (it.added) {
+      const un = el('button', 'btn btn-ghost btn-small', 'Retirer de la séance');
+      un.dataset.unadd = it.ex.id;
+      body.append(un);
+    } else {
+      body.append(swap, excludeButton(it.ex.id));
+    }
   }
   d.append(body);
   return d;
@@ -489,6 +522,13 @@ function renderSessionItem(it) {
 
 // « Changer d'exercice » : un autre de la même famille, gardé pour la journée.
 document.getElementById('sessionBlocks').addEventListener('click', (e) => {
+  const u = e.target.closest('[data-unadd]');
+  if (u && !wo) {
+    const date = dateKey(new Date());
+    saveToday(date, { added: todayState(date).added.filter((id) => id !== u.dataset.unadd) });
+    renderSession();
+    return;
+  }
   const x = e.target.closest('[data-exclude]');
   if (x && !wo) {
     toggleExcluded(x.dataset.exclude);
@@ -528,6 +568,15 @@ document.getElementById('timeChips').addEventListener('click', (e) => {
   if (!b || wo) return;
   saveToday(dateKey(new Date()), { time: Number(b.dataset.value) });
   renderSession();
+});
+
+document.getElementById('addExSelect').addEventListener('change', (e) => {
+  const id = e.target.value;
+  if (!id || wo) return;
+  const date = dateKey(new Date());
+  saveToday(date, { added: [...todayState(date).added, id] });
+  renderSession();
+  toast('Exercice ajouté en fin de séance');
 });
 
 document.getElementById('tiredChip').addEventListener('click', () => {

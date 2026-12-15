@@ -241,6 +241,14 @@ async function waitForServer(url) {
       assert.strictEqual(await page.evaluate((id) => toggleExcluded(id), exclId), false);
     }
 
+    // Ajouter un exercice à la séance.
+    const addId = await page.evaluate(() => [...document.querySelectorAll('#addExSelect option')].map((o) => o.value).find(Boolean));
+    if (addId) {
+      await page.selectOption('#addExSelect', addId);
+      assert.match(await page.textContent('#sessionBlocks'), /Ajouts/);
+      await page.evaluate(() => saveToday(dateKey(new Date()), { added: [] }));
+    }
+
     // Changer d'exercice : un autre de la même famille.
     const swapId = await page.evaluate(() => {
       const btn = document.querySelector('#sessionBlocks [data-swap]');

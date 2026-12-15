@@ -591,3 +591,7 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .chips-kind { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
 .chips-kind .chip { padding-left: 4px; padding-right: 4px; text-align: center; }
 .chips-kind .chip[aria-pressed="true"]::before { content: none; }
+
+/* Ajouter un exercice à la séance */
+.add-ex { margin: 12px 0 0; }
+.add-ex[hidden] { display: none; }

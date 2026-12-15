@@ -278,6 +278,22 @@ function swapItem(session, settings, origId, step) {
   return { ...session, blocks, minutes: estimateMinutes(blocks) };
 }
 
+// Exercices ajoutés à la main : un bloc « Ajouts » à la fin (déjà présent ou non faisable : ignoré).
+function addItems(session, settings, ids) {
+  const inSession = new Set(session.blocks.flatMap((b) => b.items.map((it) => it.ex.id)));
+  const pool = availableExercises(settings);
+  const items = [];
+  for (const id of ids) {
+    const ex = pool.find((e) => e.id === id);
+    if (!ex || inSession.has(id)) continue;
+    inSession.add(id);
+    items.push({ ex, ...dosageFor(ex, ex.cat, session.type, settings.level), added: true });
+  }
+  if (!items.length) return session;
+  const blocks = [...session.blocks, { title: 'Ajouts', items }];
+  return { ...session, blocks, minutes: estimateMinutes(blocks) };
+}
+
 // Jour de fatigue : pas d'explosivité ni de cardio, une série de moins (la mobilité reste).
 const EASE_DROP = ['puissance', 'cardio'];
 

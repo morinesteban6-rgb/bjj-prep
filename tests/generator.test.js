@@ -219,3 +219,21 @@ test('jours de prépa choisis : les autres jours sans JJB sont des jours de repo
   const plan = weekPlan(st, ven);
   assert.strictEqual(plan.map((d) => (d.rest ? 'R' : '-')).join(''), '-RR---R', 'ven prépa, sam dim repos, lun JJB, mar prépa, mer JJB, jeu repos');
 });
+
+const AD = () => loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['generateSession', 'addItems', 'availableExercises']);
+
+test('addItems : exercices ajoutés à la main dans un bloc « Ajouts »', () => {
+  const { generateSession, addItems, availableExercises } = AD();
+  const st = base({ level: 'avance' });
+  const s0 = generateSession(st, ven, 0);
+  const inS = new Set(s0.blocks.flatMap((b) => b.items.map((it) => it.ex.id)));
+  const extra = availableExercises(st).filter((e) => !inS.has(e.id) && e.cat !== 'mobilite').slice(0, 2).map((e) => e.id);
+  const s = addItems(s0, st, [...extra, [...inS][0], 'inconnu']);
+  const last = s.blocks[s.blocks.length - 1];
+  assert.strictEqual(last.title, 'Ajouts');
+  assert.strictEqual(last.items.map((it) => it.ex.id).join(), extra.join(), 'déjà dans la séance ou inconnu : ignoré');
+  assert.ok(last.items.every((it) => it.added && it.sets >= 1));
+  assert.ok(s.minutes > s0.minutes);
+  assert.strictEqual(addItems(s0, st, []), s0);
+  assert.strictEqual(s0.blocks.length, generateSession(st, ven, 0).blocks.length, 'original intact');
+});
