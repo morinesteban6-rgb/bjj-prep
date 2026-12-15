@@ -471,6 +471,9 @@ function matCountsText(m) {
 }
 
 // Masque les séances dont le texte ne contient pas la recherche (sans accents ni majuscules).
+const HIST_KINDS = [['tout', 'Tout'], ['prep', 'Prépa'], ['mat', 'JJB'], ['compet', 'Compét']];
+let histKind = 'tout';
+
 function filterSessions(query) {
   const q = techniqueKey(query || '');
   let shown = 0;
@@ -478,14 +481,17 @@ function filterSessions(query) {
     // Le texte des boutons (« Modifier », « Supprimer… ») ne compte pas.
     let text = item.textContent;
     for (const btn of item.querySelectorAll('button')) text = text.replace(btn.textContent, ' ');
-    item.hidden = Boolean(q) && !techniqueKey(text).includes(q);
+    const kinds = item.dataset.kind.split(' ');
+    item.hidden = (Boolean(q) && !techniqueKey(text).includes(q)) || (histKind !== 'tout' && !kinds.includes(histKind));
     if (!item.hidden) shown++;
   }
-  document.getElementById('histSearchEmpty').hidden = !q || shown > 0;
+  for (const b of document.getElementById('histKinds').children) b.setAttribute('aria-pressed', b.dataset.kind === histKind);
+  document.getElementById('histSearchEmpty').hidden = (!q && histKind === 'tout') || shown > 0;
 }
 
 function renderMatItem(m) {
   const d = el('details', 'ex hist mat');
+  d.dataset.kind = m.type === 'compet' ? 'mat compet' : 'mat';
   const sum = el('summary');
   sum.append(el('span', 'ex-name', longDate(m.date)));
   sum.append(iconEl('span', 'ex-meta', 'kimono', matLabel(m)));
@@ -515,6 +521,7 @@ function renderSessionList(history, mats = []) {
   const items = all.map(({ h, m }) => {
     if (m) return renderMatItem(m);
     const d = el('details', 'ex hist');
+    d.dataset.kind = 'prep';
     const sum = el('summary');
     const sets = (h.exercises || []).reduce((n, e) => n + e.log.length, 0);
     const minutes = Math.max(1, Math.round((h.finishedAt - h.startedAt) / 60000));
@@ -544,6 +551,19 @@ function initHistoryUI() {
   document.getElementById('yearShare').addEventListener('click', shareYear);
   document.getElementById('monthNext').addEventListener('click', () => { if (monthOffset < 0) monthOffset++; renderHistory(); });
   document.getElementById('histSearch').addEventListener('input', (e) => filterSessions(e.target.value));
+  const kinds = document.getElementById('histKinds');
+  for (const [kind, label] of HIST_KINDS) {
+    const b = el('button', 'chip', label);
+    b.type = 'button';
+    b.dataset.kind = kind;
+    kinds.append(b);
+  }
+  kinds.addEventListener('click', (e) => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    histKind = b.dataset.kind;
+    filterSessions(document.getElementById('histSearch').value);
+  });
   document.getElementById('progressSelect').addEventListener('change', (e) => {
     progressExId = e.target.value;
     renderProgress(loadHistory().sort((a, b) => a.startedAt - b.startedAt));

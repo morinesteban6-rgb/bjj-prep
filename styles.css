@@ -586,3 +586,8 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .chips-belts [data-belt="violette"]::after { background: var(--belt-violette); }
 .chips-belts [data-belt="marron"]::after { background: var(--belt-marron); }
 .chips-belts [data-belt="noire"]::after { background: var(--belt-noire); box-shadow: inset 0 0 0 1px var(--muted); }
+
+/* Historique : filtre par type */
+.chips-kind { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+.chips-kind .chip { padding-left: 4px; padding-right: 4px; text-align: center; }
+.chips-kind .chip[aria-pressed="true"]::before { content: none; }

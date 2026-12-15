@@ -215,6 +215,12 @@ async function waitForServer(url) {
     await page.click('.navbtn[data-view=reglages]');
     assert.strictEqual(await page.locator('[data-setting=prepDays] .chip').count(), 7);
 
+    // Filtre par type dans l'Historique.
+    await page.click('.navbtn[data-view=historique]');
+    await page.click('#histKinds [data-kind=mat]');
+    assert.strictEqual(await page.locator('#histList > details[data-kind=prep]:not([hidden])').count(), 0);
+    await page.click('#histKinds [data-kind=tout]');
+
     // Bilan de l'année dans l'Historique.
     await page.click('.navbtn[data-view=historique]');
     assert.ok(await page.isVisible('#yearCard'));
