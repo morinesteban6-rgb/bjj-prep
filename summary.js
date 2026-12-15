@@ -38,3 +38,11 @@ function monthSummary({ history, mats, weights }, year, month) {
     previousActivities: count(prev),
   };
 }
+
+// Conseil d'après le ressenti : 2 dernières séances « dur » → 'dur', 3 « facile » → 'facile', sinon null.
+function feelAdvice(history) {
+  const last = [...history].sort((a, b) => a.startedAt - b.startedAt).slice(-3).map((h) => h.feel);
+  if (last.length >= 2 && last.slice(-2).every((f) => f === 'dur')) return 'dur';
+  if (last.length === 3 && last.every((f) => f === 'facile')) return 'facile';
+  return null;
+}

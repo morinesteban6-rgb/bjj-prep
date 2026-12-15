@@ -40,3 +40,10 @@ test('les pesées suivent la sauvegarde', () => {
   const old = parseBackup(JSON.stringify({ app: 'bjj-prep', format: 1, history: [] }));
   assert.strictEqual(old.weights.length, 0);
 });
+
+test('import : le ressenti d\'une séance est gardé s\'il est valide', () => {
+  const { parseBackup } = B();
+  const s = (id, feel) => ({ id, date: '2026-12-10', startedAt: 1, finishedAt: 2, exercises: [], feel });
+  const p = parseBackup(JSON.stringify({ app: 'bjj-prep', settings: {}, history: [s('a', 'dur'), s('b', 'n\'importe'), s('c')] }));
+  assert.strictEqual(p.history.map((h) => String(h.feel)).join(), 'dur,undefined,undefined');
+});

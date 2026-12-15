@@ -68,6 +68,7 @@ function cleanSession(h) {
     label: str(h.label, 60) || 'Séance',
     unit: h.unit === 'lb' ? 'lb' : 'kg',
     exercises: h.exercises.map(cleanExercise).filter(Boolean),
+    ...(isFeel(h.feel) ? { feel: h.feel } : {}),
   };
 }
 

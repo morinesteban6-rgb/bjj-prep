@@ -73,7 +73,9 @@ async function waitForServer(url) {
         if (await btn.isVisible()) { await btn.click(); break; }
       }
     }
+    await page.click('[data-feel=correct]');
     await page.click('[data-act=save]');
+    assert.strictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('bjjprep.history')).at(-1).feel), 'correct');
     assert.ok(await page.isVisible('#celebrate'), 'la première séance est fêtée');
     await dismiss();
     const afterSession = await points();

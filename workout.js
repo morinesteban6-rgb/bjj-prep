@@ -171,6 +171,7 @@ function saveToHistory() {
       id: it.id, name: it.name, cat: it.cat, mode: it.mode, loaded: it.loaded, log: it.log,
       sets: it.sets, target: it.reps || it.seconds || null,
     })),
+    ...(isFeel(wo.feel) ? { feel: wo.feel } : {}),
   };
   const h = loadHistory();
   h.push(entry);
@@ -385,6 +386,17 @@ function renderWorkout() {
       list.append(el('li', null, `${x.name} : ${sets}`));
     }
     card.append(list);
+    card.append(el('p', 'stepper-label wo-feel-title', 'Ressenti ?'));
+    const feels = el('div', 'chips chips-time wo-feel');
+    for (const [key, label] of FEELS) {
+      const b = el('button', 'chip', label);
+      b.type = 'button';
+      b.dataset.act = 'feel';
+      b.dataset.feel = key;
+      b.setAttribute('aria-pressed', wo.feel === key);
+      feels.append(b);
+    }
+    card.append(feels);
     const save = iconEl('button', 'btn btn-primary', 'check', 'Enregistrer la séance');
     save.dataset.act = 'save';
     const drop = el('button', 'btn btn-ghost', 'Supprimer sans enregistrer');
@@ -503,6 +515,11 @@ function initWorkoutUI() {
     unlockSound();
     const it = wo.items[wo.pos.i];
     switch (btn.dataset.act) {
+      case 'feel':
+        wo.feel = wo.feel === btn.dataset.feel ? undefined : btn.dataset.feel;
+        saveCurrent();
+        renderWorkout();
+        break;
       case 'done': {
         readDraftInputs();
         const entry = { reps: wo.draft.reps };

@@ -37,3 +37,19 @@ test('poids du mois : sans pesée avant le mois, comparaison à la première du 
   const one = monthSummary({ history: [], mats: [], weights: [{ date: '2026-12-01', kg: 80 }] }, 2026, 11);
   assert.strictEqual(one.weightDelta, null);
 });
+
+const FA = () => loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'summary.js'], ['feelAdvice']);
+
+test('feelAdvice : conseil selon le ressenti des dernières séances de prépa', () => {
+  const { feelAdvice } = FA();
+  const h = (...feels) => feels.map((feel, i) => ({ id: 's' + i, date: '2026-12-0' + (i + 1), startedAt: i, feel }));
+  assert.strictEqual(feelAdvice([]), null);
+  assert.strictEqual(feelAdvice(h('facile', 'dur', 'dur')), 'dur');
+  assert.strictEqual(feelAdvice(h('dur', 'correct', 'dur')), null);
+  assert.strictEqual(feelAdvice(h('facile', 'facile', 'facile')), 'facile');
+  assert.strictEqual(feelAdvice(h('facile', 'facile')), null, 'il faut 3 séances faciles');
+  assert.strictEqual(feelAdvice(h('dur', 'dur', undefined)), null, 'la dernière sans ressenti : pas de conseil');
+  // ordre : par startedAt, pas par position
+  const list = h('dur', 'dur', 'correct');
+  assert.strictEqual(feelAdvice([list[2], list[0], list[1]]), null);
+});

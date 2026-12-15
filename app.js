@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.22.0';
+const APP_VERSION = '0.23.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -317,6 +317,11 @@ function renderExercise(ex, issues) {
 
 const TODAY_KEY = 'bjjprep.today';
 
+const FEEL_TEXT = {
+  dur: 'Tes 2 dernières séances étaient dures : si tu es cuit, touche « Fatigué aujourd\'hui ». ',
+  facile: 'Tes 3 dernières séances étaient faciles : monte un peu la charge. ',
+};
+
 const TIME_CHOICES = [['0', 'Normal'], ['30', '30 min'], ['20', '20 min']];
 
 // Choix du jour : numéro de tirage (« Autre séance »), temps disponible, fatigue. Repart à zéro chaque jour.
@@ -369,6 +374,8 @@ function renderSession() {
     session = easeSession(session);
     session.reason = `Jour de fatigue : une série de moins, pas d'explosivité. ${session.reason}`;
   }
+  const advice = session.type === 'legere' || choice.tired ? null : feelAdvice(loadHistory());
+  if (advice) session.reason = FEEL_TEXT[advice] + session.reason;
   if (choice.time && session.type !== 'legere') {
     session = fitSession(session, choice.time);
     session.reason = `Version ${choice.time} min : l'essentiel de la force, sans le superflu. ${session.reason}`;

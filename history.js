@@ -431,7 +431,8 @@ function renderSessionList(history, mats = []) {
     const sets = (h.exercises || []).reduce((n, e) => n + e.log.length, 0);
     const minutes = Math.max(1, Math.round((h.finishedAt - h.startedAt) / 60000));
     sum.append(el('span', 'ex-name', longDate(h.date)));
-    sum.append(el('span', 'ex-meta', `${h.label} · ${minutes} min · ${sets} série${sets > 1 ? 's' : ''}`));
+    const feel = FEELS.find(([k]) => k === h.feel);
+    sum.append(el('span', 'ex-meta', `${h.label} · ${minutes} min · ${sets} série${sets > 1 ? 's' : ''}${feel ? ' · ressenti ' + feel[1].toLowerCase() : ''}`));
     d.append(sum);
     const body = el('div', 'ex-body');
     const ul = el('ul');

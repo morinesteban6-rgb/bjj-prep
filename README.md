@@ -47,3 +47,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 20 : temps disponible (séance du jour raccourcie à 30 ou 20 min, la force reste)
 - [x] Étape 21 : modifier un entraînement de JJB depuis l'Historique (durée, type, compteurs, notes ; la date reste)
 - [x] Étape 22 : jour de fatigue (une série de moins, pas d'explosivité ni de cardio)
+- [x] Étape 23 : ressenti après la séance (facile, correct, dur) et conseil pour la suivante
