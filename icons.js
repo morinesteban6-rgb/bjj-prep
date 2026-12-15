@@ -11,13 +11,13 @@ const ICONS = {
   // Onglets
   seance: '<path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9"/><circle cx="12" cy="15" r="6"/>',
   historique: '<path d="M4 4v16h16"/><path d="M7.5 15l3.5-4 3 2.5 5-6"/>',
-  profil: '<path d="M2.5 8h6.5m6 0h6.5"/><rect x="9" y="5" width="6" height="6" rx="1.2"/><path d="M10.5 11l-3 9M13.5 11l3 9"/>',
+  profil: '<path d="M2 6.5h7.5M14.5 6.5H22M2 10.5h7.5M14.5 10.5H22"/><rect x="9.5" y="4.5" width="5" height="8" rx="1"/><path d="M10.5 12.5L7.5 20.5l3 .5 1.5-5.5M13.5 12.5l3 8-3 .5-1.5-5.5"/>',
   reglages: '<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
 
   // Tatami et progression
-  kimono: '<path d="M8 3L4 5.5V21h16V5.5L16 3"/><path d="M8 3l7.5 10M16 3l-3.2 4.5"/><path d="M4 14h16"/>',
+  kimono: '<path d="M8 3.5L3 8l2.5 3L8 9v11.5h8V9l2.5 2 2.5-3-5-4.5"/><path d="M8 3.5l4 6.5 4-6.5M12 10l-2.5 3"/><path d="M8 15h8"/>',
   flamme: '<path d="M12 3c.8 3.6 5 5.2 5 10a5 5 0 0 1-10 0c0-2.6 1.4-3.6 2.4-5.2.5 1.5 1.4 2.2 2.6 2.4C11 7.6 11.6 5.2 12 3z"/>',
-  medaille: '<path d="M8 3l3 6.2M16 3l-3 6.2"/><circle cx="12" cy="15" r="5.5"/><path d="M12 12.8v4.4"/>',
+  medaille: '<path d="M7 3l3.5 7M17 3l-3.5 7"/><circle cx="12" cy="15" r="5.5"/><circle cx="12" cy="15" r="1.6" fill="currentColor"/>',
   cadenas: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
   record: '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5A2.5 2.5 0 0 0 7 9.5M17 6h2.5A2.5 2.5 0 0 1 17 9.5"/><path d="M12 14v4M8 20.5h8"/>',
   force: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
@@ -47,8 +47,8 @@ const ICONS = {
   stats: '<path d="M5 20v-6M12 20V9M19 20V4"/>',
 
   // Catégories d'exercices
-  mobilite: '<circle cx="12" cy="12" r="2.5"/><path d="M12 3a9 9 0 0 1 9 9M12 21a9 9 0 0 1-9-9"/><path d="M18.5 9.5L21 12l2-2.5M5.5 14.5L3 12l-2 2.5"/>',
-  jambes: '<path d="M9.5 3v8l-3 9.5h4M9.5 11l5 3.5V21h4"/>',
+  mobilite: '<path d="M4 20V5M4 20l14-8"/><path d="M4 10.5a9.5 9.5 0 0 1 8.3 5.2"/>',
+  jambes: '<path d="M8 3.5l7 7.5-4 8.5h6"/>',
   poussee: '<path d="M20 4v16M4 12h11M11 8l4 4-4 4"/>',
   tirage: '<path d="M4 4v16M20 12H9M13 8l-4 4 4 4"/>',
   gainage: '<rect x="6" y="3.5" width="12" height="17" rx="4"/><path d="M6 12h12M12 3.5v17"/>',
