@@ -86,9 +86,16 @@ async function waitForServer(url) {
     await page.click('#matBtn');
     assert.ok(await page.isHidden('#matOtherRow'), 'le champ « autre durée » est caché tant que « Autre » n\'est pas choisi');
     await page.click('[data-mat=minutes] [data-value="90"]');
+    assert.strictEqual(await page.getAttribute('#matDetails', 'open'), null, 'détails repliés par défaut');
+    await page.click('#matDetails summary');
+    for (let i = 0; i < 5; i++) await page.click('#matCounters [data-counter=rounds] [data-step="1"]');
+    await page.fill('#matNotes', 'Kimura, garde araignée');
     await page.click('#matSave');
     await dismiss();
-    assert.strictEqual(await points(), afterSession + 90);
+    assert.strictEqual(await points(), afterSession + 90, 'les détails ne donnent pas de points');
+    const tatami = await page.$$eval('#profile .tatami-figure', (els) => els.map((e) => e.textContent));
+    assert.ok(tatami.some((t) => /^5\s*rounds$/.test(t.trim())), 'carte Tatami : ' + tatami);
+    assert.ok((await page.textContent('#profile .tatami-tech')).includes('Kimura'), 'technique dans la carte Tatami');
 
     assert.deepStrictEqual(errors, []);
     console.log('OK');
