@@ -35,6 +35,7 @@
       </div>
 
       <button class="btn" id="matBtn" data-goto="jjb"><span class="ico" data-icon="kimono"></span>J'ai fait du JJB</button>
+      <button class="btn" id="roundsBtn" data-goto="rounds"><span class="ico" data-icon="chrono"></span>Chrono de rounds</button>
 
       <div class="card" id="welcomeCard">
         <p class="big">Bienvenue dans <strong>BJJ Prep</strong>.</p>
@@ -114,6 +115,48 @@
         <div class="chips chips-stack" data-mat="type"></div>
       </div>
       <button class="btn btn-primary btn-big" id="matSave"><span class="ico" data-icon="check"></span>Enregistrer</button>
+    </section>
+
+    <section class="view" id="view-rounds" data-title="Chrono de rounds" data-parent="seance" hidden>
+      <div id="roundsSetup">
+        <div class="card">
+          <h2>Durée d'un round</h2>
+          <div class="chips" data-rounds="roundSec"></div>
+        </div>
+        <div class="card">
+          <h2>Repos entre les rounds</h2>
+          <div class="chips" data-rounds="restSec"></div>
+        </div>
+        <div class="card">
+          <h2>Nombre de rounds</h2>
+          <div class="stepper-row rounds-count">
+            <button class="stepbtn" id="roundsMinus" type="button" aria-label="Un round de moins">−</button>
+            <input class="stepval" id="roundsCount" type="number" inputmode="numeric" min="1" max="20" aria-label="Nombre de rounds">
+            <button class="stepbtn" id="roundsPlus" type="button" aria-label="Un round de plus">+</button>
+          </div>
+          <p class="muted small" id="roundsTotal"></p>
+        </div>
+        <button class="btn btn-primary btn-big" id="roundsStart"><span class="ico" data-icon="play"></span>Lancer</button>
+        <p class="muted small">Bips au début de chaque round, 10 secondes avant la fin, et à la fin. L'écran reste allumé.</p>
+      </div>
+      <div id="roundsRun" hidden>
+        <div class="card wo-timer rounds-timer">
+          <p class="wo-phase" id="roundsPhase"></p>
+          <p class="wo-clock" id="roundsClock"></p>
+          <p class="muted" id="roundsNext"></p>
+        </div>
+        <div class="btn-row">
+          <button class="btn" id="roundsPause"></button>
+          <button class="btn btn-ghost" id="roundsStop"><span class="ico" data-icon="stop"></span>Arrêter</button>
+        </div>
+      </div>
+      <div id="roundsDone" hidden>
+        <div class="card wo-timer">
+          <p class="wo-big" id="roundsDoneText"></p>
+        </div>
+        <button class="btn btn-primary btn-big" id="roundsLog"><span class="ico" data-icon="kimono"></span>Noter dans mon carnet</button>
+        <button class="btn" id="roundsAgain"><span class="ico" data-icon="repeter"></span>Recommencer</button>
+      </div>
     </section>
 
     <section class="view" id="view-profil" data-title="Profil" hidden>
@@ -235,6 +278,7 @@
   <script src="rewards.js"></script>
   <script src="profile.js"></script>
   <script src="workout.js"></script>
+  <script src="rounds.js"></script>
   <script src="history.js"></script>
   <script src="backup.js"></script>
   <script src="app.js"></script>

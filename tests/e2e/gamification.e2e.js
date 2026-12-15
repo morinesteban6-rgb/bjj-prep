@@ -126,6 +126,23 @@ async function waitForServer(url) {
     await page.click('.navbtn[data-view=seance]');
     assert.ok(await page.isHidden('#compCard'), 'date effacée');
 
+    // Chrono de rounds : 1 round de 3 min, puis noter dans le carnet
+    await page.click('#roundsBtn');
+    await page.click('[data-rounds=roundSec] [data-value="180"]');
+    await page.click('[data-rounds=restSec] [data-value="0"]');
+    await page.fill('#roundsCount', '1');
+    await page.evaluate(() => { window.__beeps = []; window.beep = (n) => window.__beeps.push(n); });
+    await page.click('#roundsStart');
+    await page.click('.navbtn[data-view=profil]'); // le chrono continue ailleurs
+    await page.clock.runFor(10000 + 180000 + 500);
+    assert.strictEqual((await page.evaluate(() => window.__beeps)).join(','), '2,1,3', 'bips du chrono');
+    await page.click('.navbtn[data-view=seance]');
+    await page.click('#roundsBtn');
+    assert.match(await page.textContent('#roundsDoneText'), /^1 round terminé/);
+    await page.click('#roundsLog');
+    assert.strictEqual(await page.inputValue('#matCounters [data-counter=rounds] input'), '1');
+    await page.click('#backBtn');
+
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

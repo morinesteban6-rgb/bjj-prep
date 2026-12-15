@@ -1,10 +1,10 @@
 'use strict';
 
-const APP_VERSION = '0.12.0';
+const APP_VERSION = '0.13.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
-const VIEWS = ['seance', 'historique', 'profil', 'techniques', 'jjb', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
+const VIEWS = ['seance', 'historique', 'profil', 'techniques', 'jjb', 'rounds', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
 
 function showView(name) {
   if (!VIEWS.includes(name)) name = 'seance';
@@ -24,6 +24,7 @@ function showView(name) {
   if (name === 'jjb') renderMatReview();
   if (name === 'sauvegarde') renderBackup();
   onWorkoutView(name === 'workout');
+  onRoundsView(name === 'rounds');
   document.body.classList.toggle('in-workout', name === 'workout');
   for (const b of document.querySelectorAll('.navbtn')) {
     if (b.dataset.view === (parent || name)) b.setAttribute('aria-current', 'page');
@@ -386,6 +387,7 @@ initWorkoutUI();
 initHistoryUI();
 initBackupUI();
 initMatUI();
+initRoundsUI();
 hydrateIcons(document);
 initProfileUI();
 renderSettings();

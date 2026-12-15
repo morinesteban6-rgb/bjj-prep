@@ -498,3 +498,11 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .tech-log li { display: flex; flex-direction: column; gap: 2px; padding-top: 10px; border-top: 1px solid var(--surface-2); }
 .tech-log-date { color: var(--muted); font-size: .9rem; font-weight: 600; }
 .mat-review { margin-top: 12px; }
+
+/* Chrono de rounds */
+.rounds-count { margin-top: 10px; }
+.rounds-timer { box-shadow: inset 0 6px 0 var(--accent); }
+#roundsRun[data-phase="rest"] .rounds-timer, #roundsRun[data-phase="prep"] .rounds-timer { box-shadow: inset 0 6px 0 var(--bone); }
+#roundsSetup, #roundsRun, #roundsDone { display: flex; flex-direction: column; gap: 14px; }
+#roundsSetup > p.small { margin: 0; }
+.rounds-count .stepbtn { background: var(--line); }

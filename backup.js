@@ -207,7 +207,7 @@ async function importFile(file) {
 function wipeAll() {
   if (!confirm('Effacer TOUTES tes données (réglages, historique, entraînements de JJB, séance en cours) de ce téléphone ?')) return;
   if (!confirm('Vraiment ? C\'est définitif. Pense à exporter une sauvegarde avant.')) return;
-  for (const k of [SETTINGS_KEY, HISTORY_KEY, CURRENT_KEY, TODAY_KEY, LAST_EXPORT_KEY, MAT_KEY, SEEN_KEY]) {
+  for (const k of [SETTINGS_KEY, HISTORY_KEY, CURRENT_KEY, TODAY_KEY, LAST_EXPORT_KEY, MAT_KEY, SEEN_KEY, ROUNDS_KEY, ROUNDS_RUN_KEY]) {
     try { localStorage.removeItem(k); } catch { /* rien */ }
   }
   settings = loadSettings();

@@ -190,6 +190,23 @@ function renderMatReview() {
   }));
 }
 
+function resetMatForm() {
+  matDraft = { ...MAT_DEFAULTS };
+  matCounts = { rounds: 0, subsFor: 0, subsAgainst: 0 };
+  document.getElementById('matOther').value = '';
+  document.getElementById('matNotes').value = '';
+  document.getElementById('matDetails').open = false;
+  renderMatForm();
+  renderMatCounters();
+}
+
+// Depuis le chrono de rounds : formulaire prêt, rounds déjà notés.
+function openMatWithRounds(n) {
+  matCounts.rounds = clampCount(n);
+  document.getElementById('matDetails').open = true;
+  renderMatCounters();
+}
+
 function renderMatForm() {
   for (const box of document.querySelectorAll('[data-mat]')) {
     for (const b of box.children) b.setAttribute('aria-pressed', matDraft[box.dataset.mat] === b.dataset.value);
@@ -237,15 +254,7 @@ function initMatUI() {
     const base = notes.value.replace(/[\s,;]+$/, '');
     notes.value = (base ? base + ', ' : '') + name;
   });
-  document.getElementById('matBtn').addEventListener('click', () => {
-    matDraft = { ...MAT_DEFAULTS };
-    matCounts = { rounds: 0, subsFor: 0, subsAgainst: 0 };
-    document.getElementById('matOther').value = '';
-    document.getElementById('matNotes').value = '';
-    document.getElementById('matDetails').open = false;
-    renderMatForm();
-    renderMatCounters();
-  });
+  document.getElementById('matBtn').addEventListener('click', resetMatForm);
   document.getElementById('matSave').addEventListener('click', () => {
     let minutes = Number(matDraft.minutes);
     if (matDraft.minutes === 'autre') minutes = Math.round(parseFloat(document.getElementById('matOther').value));
