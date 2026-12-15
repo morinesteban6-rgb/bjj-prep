@@ -54,3 +54,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 27 : mes records (meilleure performance de chaque exercice, depuis le Profil)
 - [x] Étape 28 : ne plus proposer un exercice (depuis la séance ou la bibliothèque, réversible)
 - [x] Étape 29 : palmarès de compétition (combats gagnés / perdus, médaille, résumé dans le Profil)
+- [x] Étape 30 : mes jours de prépa (facultatif : les autres jours sans JJB deviennent des jours de repos dans « Ma semaine »)

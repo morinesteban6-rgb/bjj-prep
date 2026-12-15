@@ -209,6 +209,10 @@ async function waitForServer(url) {
     while (await page.isVisible('#celebrate')) await page.click('#celebrateNext');
     assert.match(await page.textContent('#palmares'), /2 victoires, 1 défaite · 1 bronze/);
 
+    // Jours de prépa : réglage présent dans les Réglages.
+    await page.click('.navbtn[data-view=reglages]');
+    assert.strictEqual(await page.locator('[data-setting=prepDays] .chip').count(), 7);
+
     // Calendrier du mois dans l'Historique.
     await page.click('.navbtn[data-view=historique]');
     assert.ok(await page.locator('#monthCard .cal-day.prep').count() >= 1, 'jour de prépa marqué');

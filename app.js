@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.29.1';
+const APP_VERSION = '0.30.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -174,6 +174,7 @@ function renderWeek(now) {
     let what;
     if (d.comp) what = iconEl('span', 'week-what', 'medaille', 'Compétition');
     else if (d.bjj) what = iconEl('span', 'week-what', 'kimono', d.type === 'legere' ? 'JJB · mobilité si tu veux' : 'JJB');
+    else if (d.rest) what = iconEl('span', 'week-what week-rest', 'pause', 'Repos');
     else what = iconEl('span', 'week-what', d.type === 'legere' ? 'mobilite' : 'force', WEEK_TEXT[d.type]);
     li.append(what);
     const done = iconEl('span', 'week-done', 'check', 'fait');
@@ -205,6 +206,7 @@ function renderSummary() {
   const zones = labelsOf('sensitiveZones');
   const rows = [
     ['kimono', 'BJJ', days.length ? days.join(', ') : 'aucun jour choisi'],
+    ...(settings.prepDays.length ? [['force', 'Prépa', labelsOf('prepDays').join(', ')]] : []),
     ['seance', 'Matériel', equip.length ? equip.join(', ') : 'poids du corps'],
     ['stats', 'Niveau', labelsOf('level')[0].split(' — ')[0]],
     ['blessure', 'À ménager', zones.length ? zones.join(', ') : 'rien'],
@@ -410,6 +412,9 @@ function renderSession() {
   if (choice.tired && session.type !== 'legere') {
     session = easeSession(session);
     session.reason = `Jour de fatigue : une série de moins, pas d'explosivité. ${session.reason}`;
+  }
+  if (isRestDay(settings, now) && session.type !== 'legere') {
+    session.reason = `Jour de repos prévu : récupère, ou fais la séance si tu en as envie. ${session.reason}`;
   }
   const advice = session.type === 'legere' || choice.tired ? null : feelAdvice(loadHistory());
   if (advice) session.reason = FEEL_TEXT[advice] + session.reason;

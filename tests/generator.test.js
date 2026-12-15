@@ -204,3 +204,18 @@ test('exercices exclus : jamais proposés, signalés dans la bibliothèque', () 
   assert.ok(exerciseIssues(ex, s2).some((i) => i.type === 'excluded'));
   assert.strictEqual(JSON.stringify(sanitizeSettings({}).excluded), '[]');
 });
+
+const R = () => loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['weekPlan', 'isRestDay', 'sanitizeSettings']);
+
+test('jours de prépa choisis : les autres jours sans JJB sont des jours de repos', () => {
+  const { weekPlan, isRestDay, sanitizeSettings } = R();
+  const st = sanitizeSettings({ ...base(), prepDays: ['mar', 'ven', 'xxx'] });
+  assert.strictEqual(st.prepDays.join(), 'mar,ven');
+  // vendredi 18 déc. : prépa ; samedi 19 : repos ; lundi 21 : JJB (pas repos)
+  assert.strictEqual(isRestDay(st, ven), false);
+  assert.strictEqual(isRestDay(st, new Date(2026, 11, 19, 10)), true);
+  assert.strictEqual(isRestDay(st, new Date(2026, 11, 21, 10)), false);
+  assert.strictEqual(isRestDay(base(), new Date(2026, 11, 19, 10)), false, 'sans choix : jamais repos');
+  const plan = weekPlan(st, ven);
+  assert.strictEqual(plan.map((d) => (d.rest ? 'R' : '-')).join(''), '-RR---R', 'ven prépa, sam dim repos, lun JJB, mar prépa, mer JJB, jeu repos');
+});

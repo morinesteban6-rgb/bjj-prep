@@ -522,6 +522,7 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .week-today .week-name { color: var(--text); box-shadow: inset 4px 0 0 var(--accent); padding-left: 10px; }
 .week-what { display: flex; align-items: center; font-weight: 600; min-width: 0; }
 .week-what .ico { color: var(--muted); }
+.week-rest { color: var(--muted); font-weight: 400; }
 .week-done { display: flex; align-items: center; color: var(--ok); font-weight: 600; font-size: .9rem; }
 .week-done[hidden] { display: none; }
 

@@ -9,6 +9,10 @@ const OPTIONS = {
     ['lun', 'Lun'], ['mar', 'Mar'], ['mer', 'Mer'], ['jeu', 'Jeu'],
     ['ven', 'Ven'], ['sam', 'Sam'], ['dim', 'Dim'],
   ],
+  prepDays: [
+    ['lun', 'Lun'], ['mar', 'Mar'], ['mer', 'Mer'], ['jeu', 'Jeu'],
+    ['ven', 'Ven'], ['sam', 'Sam'], ['dim', 'Dim'],
+  ],
   equipment: [
     ['halteres', 'Haltères'],
     ['kettlebell', 'Kettlebell'],
@@ -39,12 +43,13 @@ const OPTIONS = {
   weeklyGoal: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7']],
 };
 
-const MULTI = ['bjjDays', 'equipment', 'sensitiveZones'];
+const MULTI = ['bjjDays', 'prepDays', 'equipment', 'sensitiveZones'];
 // Choix uniques enregistrés comme nombres (les boutons, eux, portent du texte).
 const NUMERIC = ['weeklyGoal'];
 
 const DEFAULT_SETTINGS = {
   bjjDays: [],
+  prepDays: [],        // jours de prépa choisis (vide : tous les jours sans JJB)
   equipment: [],
   level: 'debutant',
   sensitiveZones: [],

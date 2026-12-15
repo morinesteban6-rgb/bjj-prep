@@ -205,6 +205,13 @@ function generateSession(settings, date, shuffle = 0) {
   };
 }
 
+// Jour de repos prévu : des jours de prépa sont choisis, et ce n'est ni l'un d'eux ni un jour de JJB.
+function isRestDay(settings, date) {
+  const day = DAY_KEYS[date.getDay()];
+  const prep = settings.prepDays || [];
+  return prep.length > 0 && !prep.includes(day) && !settings.bjjDays.includes(day);
+}
+
 // Les 7 jours à venir (aujourd'hui compris) : JJB prévu, type de prépa conseillé, compétition.
 function weekPlan(settings, from) {
   const days = [];
@@ -212,7 +219,7 @@ function weekPlan(settings, from) {
     const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i, 12);
     const day = DAY_KEYS[d.getDay()];
     const { type } = withCompetition(sessionTypeFor(settings, d), competitionPhase(settings, d));
-    days.push({ date: dateKey(d), day, bjj: settings.bjjDays.includes(day), type, comp: settings.compDate === dateKey(d) });
+    days.push({ date: dateKey(d), day, bjj: settings.bjjDays.includes(day), type, comp: settings.compDate === dateKey(d), rest: isRestDay(settings, d) });
   }
   return days;
 }
