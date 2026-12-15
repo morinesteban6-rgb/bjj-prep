@@ -20,7 +20,7 @@ function beltVisual(belt) {
 function meter(level) {
   const m = el('div', 'meter');
   m.setAttribute('aria-hidden', 'true');
-  for (let i = 1; i <= 10; i++) m.append(el('span', i <= level ? 'on' : ''));
+  for (let i = 1; i <= 10; i++) m.append(el('span', i === level ? 'on tip' : i < level ? 'on' : ''));
   return m;
 }
 

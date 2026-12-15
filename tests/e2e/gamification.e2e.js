@@ -89,6 +89,8 @@ async function waitForServer(url) {
     assert.strictEqual(await page.getAttribute('#matDetails', 'open'), null, 'détails repliés par défaut');
     await page.click('#matDetails summary');
     for (let i = 0; i < 5; i++) await page.click('#matCounters [data-counter=rounds] [data-step="1"]');
+    // chiffre tapé sans événement « change » (clic direct sur Enregistrer) : il doit compter
+    await page.evaluate(() => { document.querySelector('#matCounters [data-counter=subsAgainst] input').value = '2'; });
     await page.fill('#matNotes', 'Kimura, garde araignée');
     await page.click('#matSave');
     await dismiss();
@@ -96,6 +98,7 @@ async function waitForServer(url) {
     const tatami = await page.$$eval('#profile .tatami-figure', (els) => els.map((e) => e.textContent));
     assert.ok(tatami.some((t) => /^5\s*rounds$/.test(t.trim())), 'carte Tatami : ' + tatami);
     assert.ok((await page.textContent('#profile .tatami-tech')).includes('Kimura'), 'technique dans la carte Tatami');
+    assert.ok(tatami.some((t) => /^0 \/ 2/.test(t.trim())), 'soumissions subies tapées : ' + tatami);
 
     assert.deepStrictEqual(errors, []);
     console.log('OK');

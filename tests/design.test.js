@@ -98,3 +98,7 @@ test('le rouge ne sert pas pour du texte (contraste trop faible), seulement pour
   }
   assert.deepStrictEqual(bad, []);
 });
+
+test('pas de :has() dans la feuille de style (ignoré par iOS avant 15.4)', () => {
+  assert.ok(!read('styles.css').includes(':has('));
+});

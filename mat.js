@@ -151,6 +151,14 @@ function matCounter(key, label) {
 
 const clampCount = (v) => Math.min(99, Math.max(0, Math.round(Number(v) || 0)));
 
+// Relit les champs au moment d'enregistrer : un chiffre tapé compte même sans « change ».
+function readMatCounters() {
+  for (const box of document.querySelectorAll('[data-counter]')) {
+    matCounts[box.dataset.counter] = clampCount(box.querySelector('input').value);
+  }
+  return { ...matCounts };
+}
+
 function renderMatCounters() {
   for (const box of document.querySelectorAll('[data-counter]')) {
     box.querySelector('input').value = String(matCounts[box.dataset.counter]);
@@ -217,7 +225,7 @@ function initMatUI() {
     try {
       addMat({
         minutes, type: matDraft.type, date: dateKey(day),
-        ...matCounts, notes: document.getElementById('matNotes').value,
+        ...readMatCounters(), notes: document.getElementById('matNotes').value,
       });
     } catch {
       toast('Impossible d\'enregistrer');

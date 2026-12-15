@@ -424,7 +424,7 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .meter { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-bottom: 4px; }
 .meter span { height: 8px; background: var(--surface-2); }
 .meter span.on { background: var(--bone); }
-.meter span.on:last-of-type, .meter span.on:has(+ span:not(.on)) { background: var(--accent); }
+.meter span.tip { background: var(--accent); }
 .hint { font-weight: 600; margin-top: 10px !important; padding-left: 12px; box-shadow: inset 4px 0 0 var(--accent); }
 
 .challenge { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--surface-2); }
