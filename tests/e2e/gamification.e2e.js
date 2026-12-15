@@ -195,6 +195,13 @@ async function waitForServer(url) {
 
     // Jour de fatigue : la séance du jour perd la puissance et le cardio.
     await page.click('.navbtn[data-view=seance]');
+    // Mes records depuis le Profil.
+    await page.click('.navbtn[data-view=profil]');
+    if (await page.isVisible('#gotoRecords')) {
+      await page.click('#gotoRecords');
+      assert.ok(await page.locator('.record-item').count() >= 1);
+    }
+
     // Calendrier du mois dans l'Historique.
     await page.click('.navbtn[data-view=historique]');
     assert.ok(await page.locator('#monthCard .cal-day.prep').count() >= 1, 'jour de prépa marqué');

@@ -558,3 +558,11 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 /* Notes personnelles par exercice */
 .ex-note { color: var(--bone); font-style: italic; overflow-wrap: anywhere; margin: 10px 0 0; }
 .ex-note-row .btn-small { width: auto; padding: 0 14px; }
+
+/* Mes records */
+.records-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.record-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-s); }
+.record-item > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.record-name { font-weight: 600; font-size: 1.1rem; overflow-wrap: anywhere; }
+.record-value { font-family: var(--font-display); font-weight: 800; font-size: 1.3rem; color: var(--bone); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#gotoRecords { margin-top: 12px; }

@@ -117,6 +117,13 @@ function renderProfile() {
     forceCard.append(el('p', 'hint', 'Ajoute ton poids de corps dans Réglages pour compter les exercices avec charge.'));
   }
   forceCard.append(el('p', 'muted small', 'Barèmes approximatifs, faits maison : un repère pour progresser, pas une mesure officielle.'));
+  const nRecords = personalRecords(loadHistory()).length;
+  if (nRecords) {
+    const rec = iconEl('button', 'btn btn-small', 'record', `Mes records (${nRecords})`);
+    rec.id = 'gotoRecords';
+    rec.dataset.goto = 'records';
+    forceCard.append(rec);
+  }
   nodes.push(forceCard);
 
   // Défis
@@ -279,6 +286,18 @@ function renderTechniques() {
     body.append(toggle, ul);
     d.append(body);
     return d;
+  }));
+}
+
+function renderRecords() {
+  const recs = personalRecords(loadHistory());
+  document.getElementById('recordsEmpty').hidden = recs.length > 0;
+  document.getElementById('recordsList').replaceChildren(...recs.map((r) => {
+    const li = el('li', 'record-item');
+    const left = el('div');
+    left.append(el('span', 'record-name', r.name), el('span', 'muted small', `le ${shortDate(r.date)} · ${r.sessions} séance${r.sessions > 1 ? 's' : ''}`));
+    li.append(left, el('span', 'record-value', r.text));
+    return li;
   }));
 }
 

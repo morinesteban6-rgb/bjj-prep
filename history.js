@@ -95,6 +95,22 @@ function newRecords(items, unit) {
   return recs;
 }
 
+// Mes records : meilleure performance de chaque exercice (même unité que la dernière fois), triés par nom.
+function personalRecords(list) {
+  const history = [...list].sort((a, b) => a.startedAt - b.startedAt);
+  const names = new Map();
+  for (const h of history) for (const ex of h.exercises || []) if (ex.log && ex.log.length) names.set(ex.id, ex.name);
+  const out = [];
+  for (const [id, name] of names) {
+    const pts = seriesFor(id, history);
+    if (!pts.length) continue;
+    let best = pts[0];
+    for (const p of pts) if (p.best.value > best.best.value) best = p;
+    out.push({ id, name, text: bestText(best.best, best.unit), date: best.date, sessions: pts.length });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+}
+
 /* ---------- Graphiques ---------- */
 
 function chartWidth(box) {

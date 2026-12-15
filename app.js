@@ -1,10 +1,10 @@
 'use strict';
 
-const APP_VERSION = '0.26.0';
+const APP_VERSION = '0.27.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
-const VIEWS = ['seance', 'historique', 'profil', 'techniques', 'jjb', 'rounds', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
+const VIEWS = ['seance', 'historique', 'profil', 'techniques', 'records', 'jjb', 'rounds', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
 
 function showView(name) {
   if (!VIEWS.includes(name)) name = 'seance';
@@ -21,6 +21,7 @@ function showView(name) {
   if (name === 'historique') renderHistory();
   if (name === 'profil') renderProfile();
   if (name === 'techniques') renderTechniques();
+  if (name === 'records') renderRecords();
   if (name === 'jjb') renderMatReview();
   if (name === 'sauvegarde') renderBackup();
   onWorkoutView(name === 'workout');
