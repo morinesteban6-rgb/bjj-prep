@@ -372,6 +372,8 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .hist-search { margin: 0; }
 .mat-counts { color: var(--bone); font-weight: 600; }
 .mat-notes-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 10px !important; }
+.mat-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mat-edit-date { margin: 0 4px; font-weight: 600; }
 
 /* Carte Tatami du Profil */
 .tatami-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }

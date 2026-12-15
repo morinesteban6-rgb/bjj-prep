@@ -173,6 +173,21 @@ async function waitForServer(url) {
     assert.strictEqual(await page.inputValue('#matCounters [data-counter=rounds] input'), '1');
     await page.click('#backBtn');
 
+    // Modifier un entraînement de JJB depuis l'Historique : même id, nouvelles notes.
+    await page.click('.navbtn[data-view=historique]');
+    const editId = await page.evaluate(() => {
+      const d = document.querySelector('#histList details.mat');
+      d.open = true;
+      return d.querySelector('[data-edit-mat]').dataset.editMat;
+    });
+    await page.click(`[data-edit-mat="${editId}"]`);
+    assert.strictEqual(await page.textContent('#matSaveText'), 'Mettre à jour');
+    await page.fill('#matNotes', 'Berimbolo');
+    await page.click('#matSave');
+    while (await page.isVisible('#celebrate')) await page.click('#celebrateNext');
+    const edited = await page.evaluate((id) => JSON.parse(localStorage.getItem('bjjprep.mat')).find((m) => m.id === id), editId);
+    assert.strictEqual(edited.notes, 'Berimbolo');
+
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

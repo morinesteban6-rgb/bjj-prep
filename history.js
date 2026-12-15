@@ -406,9 +406,15 @@ function renderMatItem(m) {
   d.append(sum);
   const body = el('div', 'ex-body');
   if (m.notes) body.append(el('p', 'mat-notes-text', m.notes));
-  const del = el('button', 'btn btn-ghost btn-small', 'Supprimer cet entraînement');
+  const actions = el('div', 'mat-actions');
+  const edit = el('button', 'btn btn-small', 'Modifier');
+  edit.dataset.editMat = m.id;
+  edit.setAttribute('aria-label', 'Modifier cet entraînement');
+  const del = el('button', 'btn btn-ghost btn-small', 'Supprimer');
   del.dataset.deleteMat = m.id;
-  body.append(del);
+  del.setAttribute('aria-label', 'Supprimer cet entraînement');
+  actions.append(edit, del);
+  body.append(actions);
   d.append(body);
   return d;
 }
@@ -453,6 +459,11 @@ function initHistoryUI() {
     renderProgress(loadHistory().sort((a, b) => a.startedAt - b.startedAt));
   });
   document.getElementById('histList').addEventListener('click', (e) => {
+    const be = e.target.closest('[data-edit-mat]');
+    if (be) {
+      openMatForEdit(be.dataset.editMat);
+      return;
+    }
     const bm = e.target.closest('[data-delete-mat]');
     if (bm) {
       if (!confirm('Supprimer définitivement cet entraînement de JJB ?')) return;

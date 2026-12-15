@@ -106,6 +106,19 @@ function addMat({ minutes, type, date, rounds, subsFor, subsAgainst, notes }, no
   return mat;
 }
 
+// Remplace les champs modifiables (durée, type, détails) ; l'id, la date et l'heure restent.
+function updateMat(id, { minutes, type, rounds, subsFor, subsAgainst, notes }) {
+  const all = loadMats();
+  const i = all.findIndex((m) => m.id === id);
+  if (i < 0) throw new Error('Entraînement introuvable');
+  const { id: keepId, date, startedAt } = all[i];
+  const mat = cleanMat({ id: keepId, date, startedAt, minutes, type, rounds, subsFor, subsAgainst, notes });
+  if (!mat) throw new Error('Entraînement invalide');
+  all[i] = mat;
+  saveMats(all);
+  return mat;
+}
+
 function deleteMat(id) {
   saveMats(loadMats().filter((m) => m.id !== id));
 }
@@ -175,6 +188,7 @@ function renderMatCounters() {
   }
 }
 let matDraft = { ...MAT_DEFAULTS };
+let matEditId = null; // id de l'entraînement en cours de modification, sinon null
 
 // Techniques marquées « À revoir », proposées en raccourcis dans les détails.
 function renderMatReview() {
@@ -190,7 +204,17 @@ function renderMatReview() {
   }));
 }
 
+function setMatEditMode(mat) {
+  matEditId = mat ? mat.id : null;
+  document.getElementById('matWhenCard').hidden = !!mat;
+  const date = document.getElementById('matEditDate');
+  date.hidden = !mat;
+  date.textContent = mat ? `Entraînement du ${longDate(mat.date).toLowerCase()}` : '';
+  document.getElementById('matSaveText').textContent = mat ? 'Mettre à jour' : 'Enregistrer';
+}
+
 function resetMatForm() {
+  setMatEditMode(null);
   matDraft = { ...MAT_DEFAULTS };
   matCounts = { rounds: 0, subsFor: 0, subsAgainst: 0 };
   document.getElementById('matOther').value = '';
@@ -205,6 +229,26 @@ function openMatWithRounds(n) {
   matCounts.rounds = clampCount(n);
   document.getElementById('matDetails').open = true;
   renderMatCounters();
+}
+
+// Depuis l'Historique : formulaire prérempli, la date d'origine est gardée.
+function openMatForEdit(id) {
+  const mat = loadMats().find((m) => m.id === id);
+  if (!mat) return;
+  resetMatForm();
+  const preset = MAT_CHOICES.minutes.some(([v]) => v === String(mat.minutes));
+  matDraft = { ...MAT_DEFAULTS, minutes: preset ? String(mat.minutes) : 'autre', type: mat.type };
+  document.getElementById('matOther').value = preset ? '' : String(mat.minutes);
+  matCounts = { rounds: mat.rounds || 0, subsFor: mat.subsFor || 0, subsAgainst: mat.subsAgainst || 0 };
+  document.getElementById('matNotes').value = mat.notes || '';
+  document.getElementById('matDetails').open = !!(mat.rounds || mat.subsFor || mat.subsAgainst || mat.notes);
+  renderMatForm();
+  renderMatCounters();
+  showView('jjb');
+  setMatEditMode(mat);
+  document.getElementById('viewTitle').textContent = 'Modifier l\'entraînement';
+  const back = document.getElementById('backBtn');
+  back.dataset.goto = 'historique';
 }
 
 function renderMatForm() {
@@ -260,6 +304,19 @@ function initMatUI() {
     if (matDraft.minutes === 'autre') minutes = Math.round(parseFloat(document.getElementById('matOther').value));
     if (!(minutes >= 1 && minutes <= 600)) {
       toast('Durée entre 1 et 600 minutes');
+      return;
+    }
+    if (matEditId) {
+      try {
+        updateMat(matEditId, { minutes, type: matDraft.type, ...readMatCounters(), notes: document.getElementById('matNotes').value });
+      } catch {
+        toast('Impossible d\'enregistrer');
+        return;
+      }
+      setMatEditMode(null);
+      toast('Entraînement modifié');
+      showView('historique');
+      if (typeof checkAchievements === 'function') checkAchievements();
       return;
     }
     const day = new Date();

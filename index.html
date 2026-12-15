@@ -102,7 +102,8 @@
     </section>
 
     <section class="view" id="view-jjb" data-title="Entraînement JJB" data-parent="seance" hidden>
-      <div class="card">
+      <p class="muted mat-edit-date" id="matEditDate" hidden></p>
+      <div class="card" id="matWhenCard">
         <h2>Quand ?</h2>
         <div class="chips chips-2" data-mat="day"></div>
       </div>
@@ -129,7 +130,7 @@
         <h2>Quel type ?</h2>
         <div class="chips chips-stack" data-mat="type"></div>
       </div>
-      <button class="btn btn-primary btn-big" id="matSave"><span class="ico" data-icon="check"></span>Enregistrer</button>
+      <button class="btn btn-primary btn-big" id="matSave"><span class="ico" data-icon="check"></span><span id="matSaveText">Enregistrer</span></button>
     </section>
 
     <section class="view" id="view-rounds" data-title="Chrono de rounds" data-parent="seance" hidden>

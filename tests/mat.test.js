@@ -119,3 +119,22 @@ test('techniqueLog : entraînements d\'une technique, du plus récent au plus an
   assert.strictEqual(techniqueLog(two, 'kimura').map((m) => m.date).join(','), '2026-12-05,2026-12-01');
   assert.strictEqual(techniqueLog(mats, 'rien').length, 0);
 });
+
+const MU = () => loadScripts(['generator.js', 'mat.js'], ['addMat', 'updateMat', 'loadMats']);
+
+test('updateMat : modifie un entraînement en gardant son id et sa date', () => {
+  const { addMat, updateMat, loadMats } = MU();
+  const m = addMat({ minutes: 60, type: 'cours', date: '2026-12-10' }, new Date(2026, 11, 10, 20));
+  addMat({ minutes: 90, type: 'openmat', date: '2026-12-11' }, new Date(2026, 11, 11, 20));
+  const u = updateMat(m.id, { minutes: 75, type: 'openmat', rounds: 5, subsFor: 0, notes: '  Kimura ' });
+  assert.strictEqual([u.id, u.date, u.minutes, u.type, u.rounds, u.subsFor, u.notes].join('|'), `${m.id}|2026-12-10|75|openmat|5||Kimura`);
+  const all = loadMats();
+  assert.strictEqual(all.length, 2);
+  assert.strictEqual(all.find((x) => x.id === m.id).minutes, 75);
+  // effacer un détail
+  const v = updateMat(m.id, { minutes: 75, type: 'openmat', rounds: 0, notes: '' });
+  assert.strictEqual([v.rounds, v.notes].join('|'), '|');
+  assert.throws(() => updateMat('inconnu', { minutes: 60, type: 'cours' }));
+  assert.throws(() => updateMat(m.id, { minutes: 0, type: 'cours' }));
+  assert.strictEqual(loadMats().find((x) => x.id === m.id).minutes, 75, 'rien d\'abîmé après un refus');
+});
