@@ -66,3 +66,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 39 : disques à mettre de chaque côté de la barre pendant la séance
 - [x] Relecture (v0.39.1) : une séance vide ne s'enregistre plus, « Passer » sur une ligne, charge par 5 lb
 - [x] Étape 40 : mes séances perso (créer, modifier, relancer ses propres séances)
+- [x] Étape 41 : garder une séance (du jour ou de l'historique) comme séance perso

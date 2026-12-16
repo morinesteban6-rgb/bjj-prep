@@ -375,6 +375,10 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .mat-counts { color: var(--bone); font-weight: 600; }
 .mat-notes-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 10px !important; }
 .mat-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mat-actions.actions-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.actions-3 .btn { min-width: 0; padding-left: 4px; padding-right: 4px; }
+.keep-today { width: 100%; margin-top: 8px; }
+.keep-today[hidden] { display: none; }
 .mat-edit-date { margin: 0 4px; font-weight: 600; }
 
 /* Carte Tatami du Profil */

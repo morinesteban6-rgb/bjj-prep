@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.40.0';
+const APP_VERSION = '0.41.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -472,6 +472,7 @@ function renderSession() {
 function renderAddExercise(session) {
   const select = document.getElementById('addExSelect');
   select.hidden = !!wo;
+  document.getElementById('keepTodayBtn').hidden = !!wo;
   const inSession = new Set(session.blocks.flatMap((b) => b.items.map((it) => it.ex.id)));
   const pool = availableExercises(settings).filter((ex) => !inSession.has(ex.id));
   const first = el('option', null, '+ Ajouter un exercice…');
@@ -583,6 +584,11 @@ document.getElementById('addExSelect').addEventListener('change', (e) => {
   saveToday(date, { added: [...todayState(date).added, id] });
   renderSession();
   toast('Exercice ajouté en fin de séance');
+});
+
+document.getElementById('keepTodayBtn').addEventListener('click', () => {
+  if (!currentSession || wo) return;
+  keepAsTemplate(`${currentSession.label} du ${shortDate(currentSession.date)}`, (name) => templateFromSession(currentSession, name));
 });
 
 document.getElementById('tiredChip').addEventListener('click', () => {

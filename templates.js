@@ -75,6 +75,22 @@ function newTemplateItem(id, settings) {
   return { id, sets: d.sets, amount: d.seconds || d.reps };
 }
 
+// Garder une séance de l'historique comme séance perso (séries prévues, sinon faites).
+function templateFromEntry(entry, name, now = Date.now()) {
+  const items = (entry.exercises || []).map((e) => ({
+    id: e.id,
+    sets: Number.isInteger(e.sets) && e.sets > 0 ? e.sets : Math.max(1, (e.log || []).length),
+    amount: e.target || (((e.log || [])[0]) || {}).seconds || (((e.log || [])[0]) || {}).reps,
+  }));
+  return saveTemplate({ name, items }, now);
+}
+
+// Garder la séance du jour (telle qu'affichée) comme séance perso.
+function templateFromSession(session, name, now = Date.now()) {
+  const items = session.blocks.flatMap((b) => b.items).map((it) => ({ id: it.ex.id, sets: it.sets, amount: it.seconds || it.reps }));
+  return saveTemplate({ name, items }, now);
+}
+
 function templateSession(t, settings, date) {
   return customSession({
     type: 'complete',
@@ -286,4 +302,17 @@ function initTemplatesUI() {
     toast('Séance enregistrée');
     showView('seances');
   });
+}
+
+// Demande un nom puis enregistre ; make(name) crée la séance perso. Annuler : rien.
+function keepAsTemplate(defaultName, make) {
+  const name = prompt('Nom de ta séance perso', defaultName.slice(0, TEMPLATE_NAME_MAX));
+  if (name === null) return;
+  try {
+    make(name);
+  } catch (err) {
+    toast(err.message);
+    return;
+  }
+  toast('Ajoutée à tes séances perso');
 }

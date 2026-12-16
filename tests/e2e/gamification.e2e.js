@@ -242,6 +242,8 @@ async function waitForServer(url) {
     await page.click('.navbtn[data-view=historique]');
     // Calcul des disques pour la barre.
     assert.strictEqual(await page.evaluate(() => platesText(100, 'kg')), 'Par côté : 25 + 15 (barre de 20 kg)');
+    // Garder comme séance perso : un bouton par séance de prépa.
+    assert.strictEqual(await page.locator('#histList [data-keep-session]').count(), await page.locator('#histList > details[data-kind=prep]').count());
     // Refaire une séance : un bouton par séance de prépa.
     const preps = await page.locator('#histList > details[data-kind=prep]').count();
     assert.ok(preps > 0);

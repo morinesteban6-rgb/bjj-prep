@@ -536,14 +536,17 @@ function renderSessionList(history, mats = []) {
       ul.append(el('li', null, `${ex.name} : ${txt}${ex.log.some((l) => l.weight) ? ' ' + h.unit : ''}`));
     }
     body.append(ul);
-    const actions = el('div', 'mat-actions');
+    const actions = el('div', 'mat-actions actions-3');
     const again = el('button', 'btn btn-small', 'Refaire');
     again.dataset.repeatSession = h.id;
     again.setAttribute('aria-label', 'Refaire cette séance');
     const del = el('button', 'btn btn-ghost btn-small', 'Supprimer');
     del.dataset.deleteSession = h.id;
     del.setAttribute('aria-label', 'Supprimer cette séance');
-    actions.append(again, del);
+    const keep = el('button', 'btn btn-small', 'Garder');
+    keep.dataset.keepSession = h.id;
+    keep.setAttribute('aria-label', 'Garder comme séance perso');
+    actions.append(again, keep, del);
     body.append(actions);
     d.append(body);
     return d;
@@ -587,6 +590,12 @@ function initHistoryUI() {
       const session = h && repeatSession(h, settings, new Date());
       if (!session) { toast('Exercices introuvables'); return; }
       startWorkout(session);
+      return;
+    }
+    const bk = e.target.closest('[data-keep-session]');
+    if (bk) {
+      const h = loadHistory().find((x) => x.id === bk.dataset.keepSession);
+      if (h) keepAsTemplate(`${h.label} du ${shortDate(h.date)}`, (name) => templateFromEntry(h, name));
       return;
     }
     const bm = e.target.closest('[data-delete-mat]');
