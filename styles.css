@@ -597,3 +597,20 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 /* Ajouter un exercice à la séance */
 .add-ex { margin: 12px 0 0; }
 .add-ex[hidden] { display: none; }
+
+/* ---------- Mes séances perso ---------- */
+.tpl-card h2 { margin-bottom: 2px; }
+.tpl-exlist { color: var(--bone); margin: 8px 0 12px; }
+.tpl-card .btn-primary { margin-bottom: 8px; }
+.tpl-name {
+  width: 100%; min-height: 52px; background: var(--surface-2); color: var(--text);
+  border: 0; border-radius: var(--radius-s); padding: 0 14px; font: inherit; font-weight: 600;
+}
+.tpl-item-name { font-weight: 700; margin: 0 0 8px; }
+.tpl-dose { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tpl-mini-row { display: grid; grid-template-columns: 36px 1fr 36px; gap: 4px; align-items: center; }
+.tpl-mini .stepbtn { height: 44px; min-width: 0; width: 100%; padding: 0; font-size: 1.3rem; }
+.tpl-mini .stepval { height: 44px; font-size: 1.3rem; min-width: 0; width: 100%; padding: 0; }
+.tpl-mini .stepper-label { font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tpl-item-actions { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; margin-top: 10px; }
+.tpl-item-actions .btn { margin: 0; }

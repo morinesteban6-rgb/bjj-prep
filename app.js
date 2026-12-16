@@ -1,10 +1,10 @@
 'use strict';
 
-const APP_VERSION = '0.39.1';
+const APP_VERSION = '0.40.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
-const VIEWS = ['seance', 'historique', 'profil', 'techniques', 'records', 'jjb', 'rounds', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
+const VIEWS = ['seance', 'historique', 'profil', 'techniques', 'records', 'seances', 'seanceEdit', 'jjb', 'rounds', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
 
 function showView(name) {
   if (!VIEWS.includes(name)) name = 'seance';
@@ -23,6 +23,7 @@ function showView(name) {
   if (name === 'techniques') renderTechniques();
   if (name === 'records') renderRecords();
   if (name === 'jjb') renderMatReview();
+  if (name === 'seances') renderTemplates();
   if (name === 'sauvegarde') renderBackup();
   onWorkoutView(name === 'workout');
   onRoundsView(name === 'rounds');
@@ -404,6 +405,7 @@ for (const [id, gen] of QUICK_SESSIONS) {
 function renderSession() {
   const box = document.getElementById('sessionBox');
   renderQuickButtons();
+  document.getElementById('templatesBtn').hidden = !settings.configured;
   if (!settings.configured) { box.hidden = true; return; }
   const now = new Date();
   const choice = todayState(dateKey(now));
@@ -622,6 +624,7 @@ initWorkoutUI();
 initHistoryUI();
 initBackupUI();
 initMatUI();
+initTemplatesUI();
 initRoundsUI();
 hydrateIcons(document);
 initProfileUI();

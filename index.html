@@ -41,6 +41,7 @@
         </div>
       </div>
 
+      <button class="btn" id="templatesBtn" data-goto="seances" hidden><span class="ico" data-icon="seance"></span>Mes séances perso</button>
       <button class="btn" id="matBtn" data-goto="jjb"><span class="ico" data-icon="kimono"></span>J'ai fait du JJB</button>
       <button class="btn" id="roundsBtn" data-goto="rounds"><span class="ico" data-icon="chrono"></span>Chrono de rounds</button>
       <button class="btn" id="warmupBtn" hidden></button>
@@ -109,6 +110,25 @@
         <p class="muted" id="histSearchEmpty" hidden>Aucune séance ne correspond.</p>
         <div class="exlist" id="histList"></div>
       </div>
+    </section>
+
+    <section class="view" id="view-seances" data-title="Mes séances" data-parent="seance" hidden>
+      <p class="muted small">Tes séances à toi : choisis les exercices, les séries et les répétitions, et relance-les quand tu veux.</p>
+      <p class="muted" id="tplEmpty" hidden>Pas encore de séance perso.</p>
+      <div id="tplList"></div>
+      <button class="btn" id="tplNew"><span class="ico" data-icon="seance"></span>Créer une séance</button>
+    </section>
+
+    <section class="view" id="view-seanceEdit" data-title="Ma séance" data-parent="seance" hidden>
+      <div class="card">
+        <label class="stepper-label" for="tplName">Nom de la séance</label>
+        <input class="tpl-name" id="tplName" type="text" maxlength="40" placeholder="Haut du corps, Jambes…" autocomplete="off">
+      </div>
+      <div id="tplItems"></div>
+      <p class="muted center" id="tplItemsEmpty">Ajoute des exercices avec la liste ci-dessous.</p>
+      <select class="select add-ex" id="tplAdd" aria-label="Ajouter un exercice"></select>
+      <p class="muted small center" id="tplMinutes"></p>
+      <button class="btn btn-primary btn-big" id="tplSave"><span class="ico" data-icon="check"></span>Enregistrer</button>
     </section>
 
     <section class="view" id="view-jjb" data-title="Entraînement JJB" data-parent="seance" hidden>
@@ -335,6 +355,7 @@
   <script src="summary.js"></script>
   <script src="exnotes.js"></script>
   <script src="mat.js"></script>
+  <script src="templates.js"></script>
   <script src="ranks.js"></script>
   <script src="strength.js"></script>
   <script src="plates.js"></script>

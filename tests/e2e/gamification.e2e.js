@@ -229,6 +229,17 @@ async function waitForServer(url) {
     await page.click('#histKinds [data-kind=mat]');
     assert.strictEqual(await page.locator('#histList > details[data-kind=prep]:not([hidden])').count(), 0);
     await page.click('#histKinds [data-kind=tout]');
+    // Mes séances perso : créer, voir dans la liste, supprimer.
+    await page.click('.navbtn[data-view=seance]');
+    await page.click('#templatesBtn');
+    await page.click('#tplNew');
+    await page.fill('#tplName', 'Grip');
+    await page.selectOption('#tplAdd', 'planche');
+    await page.click('#tplSave');
+    assert.match(await page.textContent('#tplList'), /Grip.*1 exercice/);
+    await page.click('[data-tpl-delete]');
+    assert.strictEqual(await page.locator('.tpl-card').count(), 0);
+    await page.click('.navbtn[data-view=historique]');
     // Calcul des disques pour la barre.
     assert.strictEqual(await page.evaluate(() => platesText(100, 'kg')), 'Par côté : 25 + 15 (barre de 20 kg)');
     // Refaire une séance : un bouton par séance de prépa.

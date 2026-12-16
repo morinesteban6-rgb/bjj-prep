@@ -102,6 +102,7 @@ function parseBackup(text) {
     weights,
     droppedWeights: rawWeights.length - weights.length,
     exNotes: cleanExNotes(data.exNotes),
+    templates: cleanTemplates(data.templates),
     exportedAt: num(data.exportedAt),
   };
 }
@@ -164,6 +165,7 @@ async function exportData() {
     mats: loadMats(),
     weights: loadWeights(),
     exNotes: loadExNotes(),
+    templates: loadTemplates(),
   };
   const name = `bjj-prep-sauvegarde-${dateKey(now)}.json`;
   const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
@@ -238,6 +240,9 @@ async function importFile(file) {
   }
   const nNotes = Object.keys(parsed.exNotes).length;
   if (nNotes) lines.push(`• ${nNotes} note${nNotes > 1 ? 's' : ''} d'exercice`);
+  const tplIds = new Set(loadTemplates().map((t) => t.id));
+  const freshTpls = parsed.templates.filter((t) => !tplIds.has(t.id));
+  if (parsed.templates.length) lines.push(`• ${parsed.templates.length} séance${parsed.templates.length > 1 ? 's' : ''} perso, dont ${freshTpls.length} nouvelle${freshTpls.length > 1 ? 's' : ''}`);
   if (parsed.settings) lines.push('• tes réglages actuels seront remplacés par ceux de la sauvegarde');
   if (parsed.dropped) lines.push(`• ${parsed.dropped} séance${parsed.dropped > 1 ? 's' : ''} abîmée${parsed.dropped > 1 ? 's' : ''}, ignorée${parsed.dropped > 1 ? 's' : ''}`);
   if (parsed.droppedMats) lines.push(`• ${parsed.droppedMats} entraînement${parsed.droppedMats > 1 ? 's' : ''} de JJB abîmé${parsed.droppedMats > 1 ? 's' : ''}, ignoré${parsed.droppedMats > 1 ? 's' : ''}`);
@@ -250,6 +255,8 @@ async function importFile(file) {
     if (freshMats.length) saveMats([...currentMats, ...freshMats]);
     // Notes d'exercice : celles du téléphone gagnent en cas de doublon.
     if (Object.keys(parsed.exNotes).length) saveExNotes({ ...parsed.exNotes, ...loadExNotes() });
+    // Séances perso : celles du téléphone gagnent en cas de doublon.
+    if (freshTpls.length) saveTemplates([...loadTemplates(), ...freshTpls]);
     if (freshWeights.length) saveWeights([...currentWeights, ...freshWeights].sort((a, b) => (a.date < b.date ? -1 : 1)));
     if (parsed.settings) {
       settings = parsed.settings;
@@ -270,7 +277,7 @@ async function importFile(file) {
 function wipeAll() {
   if (!confirm('Effacer TOUTES tes données (réglages, historique, entraînements de JJB, séance en cours) de ce téléphone ?')) return;
   if (!confirm('Vraiment ? C\'est définitif. Pense à exporter une sauvegarde avant.')) return;
-  for (const k of [SETTINGS_KEY, HISTORY_KEY, CURRENT_KEY, TODAY_KEY, LAST_EXPORT_KEY, MAT_KEY, SEEN_KEY, ROUNDS_KEY, ROUNDS_RUN_KEY, WEIGHTS_KEY, EXNOTES_KEY]) {
+  for (const k of [SETTINGS_KEY, HISTORY_KEY, CURRENT_KEY, TODAY_KEY, LAST_EXPORT_KEY, MAT_KEY, SEEN_KEY, ROUNDS_KEY, ROUNDS_RUN_KEY, WEIGHTS_KEY, EXNOTES_KEY, TEMPLATES_KEY]) {
     try { localStorage.removeItem(k); } catch { /* rien */ }
   }
   settings = loadSettings();

@@ -1,0 +1,289 @@
+'use strict';
+
+/*
+  Mes séances : séances perso enregistrées comme modèles, à relancer en un clic.
+  Un modèle : { id, name, items: [{ id (exercice), sets, amount (répétitions ou secondes) }] }.
+*/
+
+const TEMPLATES_KEY = 'bjjprep.templates';
+const TEMPLATE_MAX = 30;
+const TEMPLATE_ITEMS_MAX = 20;
+const TEMPLATE_NAME_MAX = 40;
+
+const clampInt = (v, min, max) => Math.min(max, Math.max(min, Math.round(Number(v) || 0)));
+
+function cleanTemplateItem(it) {
+  if (!it || typeof it !== 'object') return null;
+  const ex = EXERCISES.find((x) => x.id === it.id);
+  if (!ex) return null;
+  const time = ex.mode === 'time';
+  return { id: ex.id, sets: clampInt(it.sets, 1, 10), amount: clampInt(it.amount, time ? 5 : 1, time ? 600 : 100) };
+}
+
+function cleanTemplate(t) {
+  if (!t || typeof t !== 'object') return null;
+  const name = typeof t.name === 'string' ? t.name.trim().slice(0, TEMPLATE_NAME_MAX) : '';
+  if (!name || typeof t.id !== 'string' || !t.id || t.id.length > 40) return null;
+  const items = (Array.isArray(t.items) ? t.items : []).map(cleanTemplateItem).filter(Boolean).slice(0, TEMPLATE_ITEMS_MAX);
+  if (!items.length) return null;
+  return { id: t.id, name, items };
+}
+
+function cleanTemplates(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const t of raw.map(cleanTemplate).filter(Boolean)) {
+    if (seen.has(t.id)) continue;
+    seen.add(t.id);
+    out.push(t);
+  }
+  return out.slice(0, TEMPLATE_MAX);
+}
+
+function loadTemplates() {
+  try { return cleanTemplates(JSON.parse(localStorage.getItem(TEMPLATES_KEY))); } catch { return []; }
+}
+
+function saveTemplates(list) {
+  localStorage.setItem(TEMPLATES_KEY, JSON.stringify(cleanTemplates(list)));
+}
+
+// Crée (sans id) ou remplace (avec id) un modèle. Lève une erreur lisible si invalide.
+function saveTemplate(fields, now = Date.now()) {
+  const name = String(fields.name || '').trim();
+  if (!name) throw new Error('Donne un nom à ta séance');
+  const t = cleanTemplate({ ...fields, name, id: fields.id || 'tpl-' + now });
+  if (!t) throw new Error('Ajoute au moins un exercice');
+  const all = loadTemplates();
+  const i = all.findIndex((x) => x.id === t.id);
+  if (i >= 0) all[i] = t;
+  else if (all.length >= TEMPLATE_MAX) throw new Error(`${TEMPLATE_MAX} séances au maximum`);
+  else all.push(t);
+  saveTemplates(all);
+  return t;
+}
+
+function deleteTemplate(id) {
+  saveTemplates(loadTemplates().filter((t) => t.id !== id));
+}
+
+// Dosage proposé quand on ajoute un exercice : celui d'une séance complète à ton niveau.
+function newTemplateItem(id, settings) {
+  const ex = EXERCISES.find((x) => x.id === id);
+  const d = dosageFor(ex, ex.cat, 'complete', settings.level, settings.restPace);
+  return { id, sets: d.sets, amount: d.seconds || d.reps };
+}
+
+function templateSession(t, settings, date) {
+  return customSession({
+    type: 'complete',
+    label: t.name,
+    reason: 'Ta séance perso. Les charges sont reprises de la dernière fois.',
+    title: t.name,
+    exercises: t.items.map((it) => ({ id: it.id, sets: it.sets, target: it.amount })),
+  }, settings, date);
+}
+
+/* ---------- Écrans ---------- */
+
+let tplDraft = { id: null, name: '', items: [] };
+
+function templateMeta(t) {
+  const s = templateSession(t, settings, new Date());
+  const n = t.items.length;
+  return `${n} exercice${n > 1 ? 's' : ''}${s ? ` · ≈ ${s.minutes} min` : ''}`;
+}
+
+function renderTemplates() {
+  const list = loadTemplates();
+  document.getElementById('tplEmpty').hidden = list.length > 0;
+  document.getElementById('tplNew').hidden = list.length >= TEMPLATE_MAX;
+  document.getElementById('tplList').replaceChildren(...list.map((t) => {
+    const card = el('div', 'card tpl-card');
+    card.append(el('h2', null, t.name), el('p', 'muted small', templateMeta(t)));
+    card.append(el('p', 'small tpl-exlist', t.items.map((it) => EXERCISES.find((x) => x.id === it.id).name).join(' · ')));
+    const go = iconEl('button', 'btn btn-primary', 'play', 'Lancer');
+    go.dataset.tplStart = t.id;
+    go.setAttribute('aria-label', `Lancer ${t.name}`);
+    const actions = el('div', 'mat-actions');
+    const edit = el('button', 'btn btn-small', 'Modifier');
+    edit.dataset.tplEdit = t.id;
+    edit.setAttribute('aria-label', `Modifier ${t.name}`);
+    const del = el('button', 'btn btn-ghost btn-small', 'Supprimer');
+    del.dataset.tplDelete = t.id;
+    del.setAttribute('aria-label', `Supprimer ${t.name}`);
+    actions.append(edit, del);
+    card.append(go, actions);
+    return card;
+  }));
+}
+
+function tplMini(label, field, i, value, step) {
+  const box = el('div', 'tpl-mini');
+  box.append(el('span', 'stepper-label', label));
+  const row = el('div', 'tpl-mini-row');
+  const minus = el('button', 'stepbtn', '−');
+  minus.type = 'button';
+  Object.assign(minus.dataset, { tplField: field, tplI: i, tplDelta: -step });
+  minus.setAttribute('aria-label', `${label} moins ${step}`);
+  const input = el('input', 'stepval');
+  input.type = 'number';
+  input.inputMode = 'numeric';
+  input.value = value;
+  Object.assign(input.dataset, { tplField: field, tplI: i });
+  input.setAttribute('aria-label', label);
+  const plus = el('button', 'stepbtn', '+');
+  plus.type = 'button';
+  Object.assign(plus.dataset, { tplField: field, tplI: i, tplDelta: step });
+  plus.setAttribute('aria-label', `${label} plus ${step}`);
+  row.append(minus, input, plus);
+  box.append(row);
+  return box;
+}
+
+function renderTplEditor() {
+  const items = tplDraft.items.map((it, i) => {
+    const ex = EXERCISES.find((x) => x.id === it.id);
+    const time = ex.mode === 'time';
+    const card = el('div', 'card tpl-item');
+    card.append(el('p', 'tpl-item-name', `${i + 1}. ${ex.name}`));
+    const dose = el('div', 'tpl-dose');
+    dose.append(tplMini('Séries', 'sets', i, it.sets, 1),
+      tplMini(time ? (ex.perSide ? 'Secondes / côté' : 'Secondes') : (ex.perSide ? 'Répét. / côté' : 'Répétitions'), 'amount', i, it.amount, time ? 5 : 1));
+    const actions = el('div', 'tpl-item-actions');
+    const up = el('button', 'btn btn-ghost btn-small', '↑');
+    Object.assign(up.dataset, { tplMove: -1, tplI: i });
+    up.setAttribute('aria-label', `Monter ${ex.name}`);
+    up.disabled = i === 0;
+    const down = el('button', 'btn btn-ghost btn-small', '↓');
+    Object.assign(down.dataset, { tplMove: 1, tplI: i });
+    down.setAttribute('aria-label', `Descendre ${ex.name}`);
+    down.disabled = i === tplDraft.items.length - 1;
+    const rm = el('button', 'btn btn-ghost btn-small', 'Retirer');
+    rm.dataset.tplRemove = i;
+    rm.setAttribute('aria-label', `Retirer ${ex.name}`);
+    actions.append(up, down, rm);
+    card.append(dose, actions);
+    return card;
+  });
+  document.getElementById('tplItems').replaceChildren(...items);
+  document.getElementById('tplItemsEmpty').hidden = items.length > 0;
+
+  // Liste d'ajout : les exercices faisables avec ton matériel, pas déjà dans la séance.
+  const select = document.getElementById('tplAdd');
+  const inTpl = new Set(tplDraft.items.map((it) => it.id));
+  const pool = availableExercises(settings).filter((ex) => !inTpl.has(ex.id));
+  const first = el('option', null, '+ Ajouter un exercice…');
+  first.value = '';
+  const groups = CATEGORIES.map(([cat, label]) => {
+    const exs = pool.filter((ex) => ex.cat === cat);
+    if (!exs.length) return null;
+    const g = document.createElement('optgroup');
+    g.label = label;
+    for (const ex of exs) {
+      const o = el('option', null, ex.name);
+      o.value = ex.id;
+      g.append(o);
+    }
+    return g;
+  }).filter(Boolean);
+  select.replaceChildren(first, ...groups);
+  select.value = '';
+  select.hidden = tplDraft.items.length >= TEMPLATE_ITEMS_MAX;
+  renderTplMinutes();
+}
+
+function renderTplMinutes() {
+  const s = tplDraft.items.length ? templateSession({ name: 'x', items: tplDraft.items }, settings, new Date()) : null;
+  document.getElementById('tplMinutes').textContent = s ? `≈ ${s.minutes} min` : '';
+}
+
+function openTplEditor(t) {
+  tplDraft = t ? structuredClone(t) : { id: null, name: '', items: [] };
+  document.getElementById('tplName').value = tplDraft.name;
+  renderTplEditor();
+  showView('seanceEdit');
+  document.getElementById('backBtn').dataset.goto = 'seances';
+}
+
+// Relit les chiffres tapés (même sans « change ») avant d'enregistrer ou de redessiner.
+function readTplInputs() {
+  for (const input of document.querySelectorAll('#tplItems .stepval')) {
+    const it = tplDraft.items[Number(input.dataset.tplI)];
+    if (it) it[input.dataset.tplField] = Number(input.value);
+  }
+  tplDraft.items = tplDraft.items.map(cleanTemplateItem).filter(Boolean);
+}
+
+function initTemplatesUI() {
+  document.getElementById('tplNew').addEventListener('click', () => openTplEditor(null));
+  document.getElementById('tplList').addEventListener('click', (e) => {
+    const go = e.target.closest('[data-tpl-start]');
+    if (go) {
+      if (wo) { toast('Termine d\'abord ta séance en cours'); return; }
+      const t = loadTemplates().find((x) => x.id === go.dataset.tplStart);
+      const session = t && templateSession(t, settings, new Date());
+      if (session) startWorkout(session);
+      return;
+    }
+    const ed = e.target.closest('[data-tpl-edit]');
+    if (ed) {
+      openTplEditor(loadTemplates().find((x) => x.id === ed.dataset.tplEdit));
+      return;
+    }
+    const del = e.target.closest('[data-tpl-delete]');
+    if (del) {
+      if (!confirm('Supprimer cette séance perso ? Ton historique est gardé.')) return;
+      deleteTemplate(del.dataset.tplDelete);
+      toast('Séance supprimée');
+      renderTemplates();
+    }
+  });
+  const items = document.getElementById('tplItems');
+  items.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    readTplInputs();
+    const i = Number(b.dataset.tplI ?? b.dataset.tplRemove);
+    if (b.dataset.tplDelta) {
+      const it = tplDraft.items[i];
+      it[b.dataset.tplField] += Number(b.dataset.tplDelta);
+      tplDraft.items[i] = cleanTemplateItem(it);
+    } else if (b.dataset.tplMove) {
+      const j = i + Number(b.dataset.tplMove);
+      if (j < 0 || j >= tplDraft.items.length) return;
+      [tplDraft.items[i], tplDraft.items[j]] = [tplDraft.items[j], tplDraft.items[i]];
+    } else if (b.dataset.tplRemove !== undefined) {
+      tplDraft.items.splice(i, 1);
+    }
+    renderTplEditor();
+  });
+  // Chiffre tapé : on corrige la valeur sur place, sans tout redessiner (le toucher suivant n'est pas perdu).
+  items.addEventListener('change', () => {
+    readTplInputs();
+    for (const input of document.querySelectorAll('#tplItems .stepval')) {
+      const it = tplDraft.items[Number(input.dataset.tplI)];
+      if (it) input.value = it[input.dataset.tplField];
+    }
+    renderTplMinutes();
+  });
+  document.getElementById('tplAdd').addEventListener('change', (e) => {
+    if (!e.target.value) return;
+    readTplInputs();
+    tplDraft.items.push(newTemplateItem(e.target.value, settings));
+    renderTplEditor();
+  });
+  document.getElementById('tplSave').addEventListener('click', () => {
+    readTplInputs();
+    tplDraft.name = document.getElementById('tplName').value;
+    try {
+      saveTemplate(tplDraft);
+    } catch (err) {
+      toast(err.message);
+      return;
+    }
+    toast('Séance enregistrée');
+    showView('seances');
+  });
+}
