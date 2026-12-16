@@ -101,3 +101,27 @@ function yearText(y, year) {
   if (y.bestMonth != null) lines.push(`Mois le plus actif : ${MONTH_NAMES[y.bestMonth]}`);
   return lines.join('\n');
 }
+
+// Équilibre des 4 dernières semaines (aujourd'hui compris) : séries faites par famille d'exercices.
+// lagging : la famille de force (jambes, poussée, tirage) qui a moins de la moitié des séries de la plus travaillée.
+const BALANCE_DAYS = 28;
+const BALANCE_STRENGTH = ['jambes', 'poussee', 'tirage'];
+
+function categoryBalance(history, today) {
+  const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (BALANCE_DAYS - 1));
+  const since = dateKey(from);
+  const end = dateKey(today);
+  const counts = Object.fromEntries(CATEGORIES.map(([cat]) => [cat, 0]));
+  for (const h of history) {
+    if (!h.date || h.date < since || h.date > end) continue;
+    for (const ex of h.exercises || []) {
+      if (ex.cat in counts) counts[ex.cat] += (ex.log || []).length;
+    }
+  }
+  const rows = CATEGORIES.map(([cat, label]) => ({ cat, label, sets: counts[cat] }));
+  const strength = BALANCE_STRENGTH.map((cat) => counts[cat]);
+  const max = Math.max(...strength);
+  const min = Math.min(...strength);
+  const lagging = strength.reduce((a, b) => a + b, 0) >= 12 && min < max / 2 ? BALANCE_STRENGTH[strength.indexOf(min)] : null;
+  return { rows, total: rows.reduce((n, r) => n + r.sets, 0), lagging };
+}

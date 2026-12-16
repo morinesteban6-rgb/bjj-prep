@@ -95,3 +95,23 @@ test('yearSummary : totaux de l\'année et mois le plus actif', () => {
   assert.match(t, /Mois le plus actif : mars/);
   assert.strictEqual(yearSummary({ history: [], mats: [] }, 2026).activities, 0);
 });
+
+test('équilibre des 4 dernières semaines : séries par famille et famille en retard', () => {
+  const { categoryBalance } = loadScripts(['settings.js', 'exercises.js', 'generator.js', 'summary.js'], ['categoryBalance']);
+  const ex = (cat, n) => ({ id: cat, cat, log: Array.from({ length: n }, () => ({ reps: 5 })) });
+  const s = (date, exercises) => ({ date, exercises });
+  const today = new Date(2026, 11, 18, 10);
+  const history = [
+    s('2026-11-20', [ex('tirage', 50)]),            // 28 jours avant : hors période
+    s('2026-11-21', [ex('jambes', 8), ex('poussee', 8), ex('tirage', 2)]),
+    s('2026-12-18', [ex('jambes', 4), ex('poussee', 4), ex('mobilite', 2), ex('inconnue', 3)]),
+  ];
+  const b = categoryBalance(history, today);
+  assert.strictEqual(b.rows.map((r) => `${r.cat}:${r.sets}`).join(), 'mobilite:2,jambes:12,poussee:12,tirage:2,gainage:0,grip:0,puissance:0,cardio:0');
+  assert.strictEqual(b.rows[1].label, 'Jambes');
+  assert.strictEqual(b.total, 28);
+  assert.strictEqual(b.lagging, 'tirage');
+  assert.strictEqual(categoryBalance([s('2026-12-18', [ex('jambes', 4), ex('poussee', 4), ex('tirage', 4)])], today).lagging, null, 'équilibré');
+  assert.strictEqual(categoryBalance([s('2026-12-18', [ex('jambes', 4)])], today).lagging, null, 'trop peu de séries pour juger');
+  assert.strictEqual(categoryBalance([], today).total, 0);
+});

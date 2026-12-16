@@ -618,3 +618,13 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .tpl-mini .stepper-label { font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tpl-item-actions { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; margin-top: 10px; }
 .tpl-item-actions .btn { margin: 0; }
+
+/* ---------- Équilibre des familles ---------- */
+.balance { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.balance-row { display: grid; grid-template-columns: 96px 1fr 32px; gap: 8px; align-items: center; }
+.balance-label { color: var(--muted); font-weight: 600; font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.balance-track { height: 10px; display: block; }
+.balance-bar { display: block; height: 100%; background: var(--bone); border-radius: 0 4px 4px 0; }
+.balance-value { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text); }
+.balance-row.lagging .balance-label { color: var(--text); }
+.balance-hint { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; color: var(--text); }

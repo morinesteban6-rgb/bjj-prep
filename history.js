@@ -379,6 +379,28 @@ async function shareYear() {
   }
 }
 
+// Équilibre des familles : une barre par famille, le nombre de séries écrit à côté.
+const LAG_TEXT = { jambes: 'Les jambes sont', poussee: 'La poussée est', tirage: 'Le tirage est' };
+function renderBalance(history, now) {
+  const b = categoryBalance(history, now);
+  document.getElementById('balanceCard').hidden = b.total === 0;
+  if (!b.total) return;
+  const max = Math.max(...b.rows.map((r) => r.sets));
+  document.getElementById('balanceList').replaceChildren(...b.rows.map((r) => {
+    const li = el('li', 'balance-row' + (r.cat === b.lagging ? ' lagging' : ''));
+    li.setAttribute('aria-label', `${r.label} : ${r.sets} série${r.sets > 1 ? 's' : ''}`);
+    const track = el('span', 'balance-track');
+    const bar = el('span', 'balance-bar');
+    bar.style.width = r.sets ? `${Math.max(2, (r.sets / max) * 100)}%` : '0';
+    track.append(bar);
+    li.append(el('span', 'balance-label', r.label), track, el('span', 'balance-value', String(r.sets)));
+    return li;
+  }));
+  const hint = document.getElementById('balanceHint');
+  hint.hidden = !b.lagging;
+  if (b.lagging) setIconText(hint, 'attention', `${LAG_TEXT[b.lagging]} en retard : ajoute-en à tes prochaines séances.`);
+}
+
 function renderHistory() {
   const history = loadHistory().sort((a, b) => a.startedAt - b.startedAt);
   const mats = loadMats();
@@ -410,6 +432,7 @@ function renderHistory() {
   }));
 
   renderWeeksChart(document.getElementById('weeksChart'), document.getElementById('weeksReadout'), history);
+  renderBalance(history, now);
 
   // Choix de l'exercice à suivre : ceux déjà faits, le plus récent d'abord.
   const seen = new Map();
