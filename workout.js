@@ -159,6 +159,7 @@ function finishWorkout() {
 }
 
 function saveToHistory() {
+  if (!wo || !wo.items.some((it) => it.log.length)) return;
   const entry = {
     id: String(wo.startedAt),
     date: wo.date,
@@ -189,7 +190,8 @@ function saveToHistory() {
 }
 
 function abandonWorkout() {
-  if (!confirm('Supprimer cette séance sans l\'enregistrer ?')) return;
+  const empty = !wo.items.some((it) => it.log.length);
+  if (!empty && !confirm('Supprimer cette séance sans l\'enregistrer ?')) return;
   wo = null;
   saveCurrent();
   showView('seance');
@@ -379,6 +381,17 @@ function renderWorkout() {
     const minutes = Math.max(1, Math.round(((wo.finishedAt || Date.now()) - wo.startedAt) / 60000));
     let volume = 0;
     for (const x of wo.items) for (const l of x.log) if (l.weight && l.reps) volume += l.weight * l.reps;
+    // Tout passé : rien à enregistrer (une séance vide ne compte pas pour la série).
+    if (!sets) {
+      const card = el('div', 'card wo-done');
+      card.append(el('p', 'wo-big', 'Aucune série faite'));
+      card.append(el('p', 'muted', 'Tu as passé tous les exercices : il n\'y a rien à enregistrer.'));
+      const close = el('button', 'btn btn-primary', 'Fermer la séance');
+      close.dataset.act = 'abandon';
+      root.replaceChildren(card, close);
+      keepScreenOn(false);
+      return;
+    }
     const card = el('div', 'card wo-done');
     card.append(el('p', 'wo-big', 'Bravo !'));
     card.append(el('p', null, `${sets} série${sets > 1 ? 's' : ''} en ${minutes} min`));
@@ -475,7 +488,7 @@ function renderWorkout() {
   if (it.mode === 'reps') {
     const inputs = el('div', 'steppers');
     inputs.append(stepper('Répétitions faites', 'reps', wo.draft.reps, 1));
-    if (it.loaded) inputs.append(stepper('Charge', 'weight', wo.draft.weight, wo.unit === 'kg' ? 1 : 2.5, wo.unit));
+    if (it.loaded) inputs.append(stepper('Charge', 'weight', wo.draft.weight, wo.unit === 'kg' ? 1 : 5, wo.unit));
     nodes.push(inputs);
     if (isBarbell(it.id)) {
       const plates = el('p', 'muted small center', platesText(wo.draft.weight, wo.unit));
@@ -493,8 +506,9 @@ function renderWorkout() {
   }
 
   const row = el('div', 'btn-row');
-  const skip = iconEl('button', 'btn btn-ghost', 'passer', 'Passer l\'exercice');
+  const skip = iconEl('button', 'btn btn-ghost', 'passer', 'Passer');
   skip.dataset.act = 'skipex';
+  skip.setAttribute('aria-label', 'Passer l\'exercice');
   const pause = iconEl('button', 'btn btn-ghost', 'pause', 'Pause');
   pause.dataset.act = 'pause';
   row.append(skip, pause);

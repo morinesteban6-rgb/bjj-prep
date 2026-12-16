@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.39.0';
+const APP_VERSION = '0.39.1';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -386,32 +386,24 @@ function saveToday(dateStr, patch) {
 
 let currentSession = null;
 
-// Échauffement avant le JJB (caché pendant une séance en cours).
-function renderWarmupBtn() {
-  const btn = document.getElementById('warmupBtn');
-  btn.hidden = !settings.configured || !!wo;
-  if (btn.hidden) return;
-  setIconText(btn, 'mobilite', `Échauffement avant le JJB (≈ ${generateWarmup(settings, new Date()).minutes} min)`);
+// Échauffement avant le JJB et récup après : séances guidées courtes (cachées pendant une séance en cours).
+const QUICK_SESSIONS = [['warmupBtn', generateWarmup, 'Échauffement avant le JJB'], ['cooldownBtn', generateCooldown, 'Récup après le JJB']];
+function renderQuickButtons() {
+  for (const [id, gen, text] of QUICK_SESSIONS) {
+    const btn = document.getElementById(id);
+    btn.hidden = !settings.configured || !!wo;
+    if (!btn.hidden) setIconText(btn, 'mobilite', `${text} (≈ ${gen(settings, new Date()).minutes} min)`);
+  }
 }
-document.getElementById('warmupBtn').addEventListener('click', () => {
-  if (!wo) startWorkout(generateWarmup(settings, new Date()));
-});
-
-// Récup après le JJB : étirements guidés (caché pendant une séance en cours).
-function renderCooldownBtn() {
-  const btn = document.getElementById('cooldownBtn');
-  btn.hidden = !settings.configured || !!wo;
-  if (btn.hidden) return;
-  setIconText(btn, 'mobilite', `Récup après le JJB (≈ ${generateCooldown(settings, new Date()).minutes} min)`);
+for (const [id, gen] of QUICK_SESSIONS) {
+  document.getElementById(id).addEventListener('click', () => {
+    if (!wo) startWorkout(gen(settings, new Date()));
+  });
 }
-document.getElementById('cooldownBtn').addEventListener('click', () => {
-  if (!wo) startWorkout(generateCooldown(settings, new Date()));
-});
 
 function renderSession() {
   const box = document.getElementById('sessionBox');
-  renderWarmupBtn();
-  renderCooldownBtn();
+  renderQuickButtons();
   if (!settings.configured) { box.hidden = true; return; }
   const now = new Date();
   const choice = todayState(dateKey(now));

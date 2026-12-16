@@ -64,3 +64,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 37 : temps de repos réglable (court, normal ou long)
 - [x] Étape 38 : refaire une séance de l'historique (mêmes exercices, mêmes objectifs)
 - [x] Étape 39 : disques à mettre de chaque côté de la barre pendant la séance
+- [x] Relecture (v0.39.1) : une séance vide ne s'enregistre plus, « Passer » sur une ligne, charge par 5 lb
