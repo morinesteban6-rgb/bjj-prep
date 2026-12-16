@@ -242,6 +242,8 @@ async function waitForServer(url) {
     await page.click('.navbtn[data-view=historique]');
     // Calcul des disques pour la barre.
     assert.strictEqual(await page.evaluate(() => platesText(100, 'kg')), 'Par côté : 25 + 15 (barre de 20 kg)');
+    // Note de séance : champ présent sur l'écran de fin (vérifié par le test navigateur), gardée à l'import.
+    assert.strictEqual(await page.evaluate(() => parseBackup(JSON.stringify({ app: 'bjj-prep', history: [{ id: 'n', date: '2026-12-01', startedAt: 1, exercises: [], note: 'ok' }] })).history[0].note), 'ok');
     // Équilibre des familles sur 4 semaines.
     assert.ok(await page.isVisible('#balanceCard'));
     assert.strictEqual(await page.locator('.balance-row').count(), 8);

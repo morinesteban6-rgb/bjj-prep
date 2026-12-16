@@ -173,6 +173,7 @@ function saveToHistory() {
       sets: it.sets, target: it.reps || it.seconds || null,
     })),
     ...(isFeel(wo.feel) ? { feel: wo.feel } : {}),
+    ...(wo.note && wo.note.trim() ? { note: wo.note.trim().slice(0, SESSION_NOTE_MAX) } : {}),
   };
   const h = loadHistory();
   h.push(entry);
@@ -421,6 +422,14 @@ function renderWorkout() {
       feels.append(b);
     }
     card.append(feels);
+    const note = el('textarea', 'mat-notes wo-note');
+    note.id = 'woNote';
+    note.maxLength = SESSION_NOTE_MAX;
+    note.rows = 2;
+    note.placeholder = 'Une note sur la séance ? (facultatif)';
+    note.setAttribute('aria-label', 'Note sur la séance');
+    note.value = wo.note || '';
+    card.append(note);
     const save = iconEl('button', 'btn btn-primary', 'check', 'Enregistrer la séance');
     save.dataset.act = 'save';
     const drop = el('button', 'btn btn-ghost', 'Supprimer sans enregistrer');
@@ -620,6 +629,11 @@ function initWorkoutUI() {
     }
   });
   root.addEventListener('input', (e) => {
+    if (e.target.id === 'woNote' && wo) {
+      wo.note = e.target.value;
+      saveCurrent();
+      return;
+    }
     if (e.target.classList.contains('stepval') && wo) {
       readDraftInputs();
       updatePlates();

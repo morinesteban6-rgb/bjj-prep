@@ -69,6 +69,7 @@ function cleanSession(h) {
     unit: h.unit === 'lb' ? 'lb' : 'kg',
     exercises: h.exercises.map(cleanExercise).filter(Boolean),
     ...(isFeel(h.feel) ? { feel: h.feel } : {}),
+    ...(str(h.note, SESSION_NOTE_MAX) && h.note.trim() ? { note: h.note.trim() } : {}),
   };
 }
 
@@ -125,9 +126,11 @@ function toCsv(history, mats) {
     rows.push({ at: m.date + ' 0', cells: [m.date, 'JJB', type ? type[1] : m.type, null, null, null, null, null, m.minutes, m.rounds, m.subsFor, m.subsAgainst, m.wins, m.losses, m.medal, m.notes] });
   }
   for (const h of history) {
+    let note = h.note; // la note de séance va sur la 1re ligne de la séance
     for (const ex of h.exercises || []) {
       (ex.log || []).forEach((l, i) => {
-        rows.push({ at: h.date + ' 1', cells: [h.date, 'Prépa', ex.name, i + 1, l.reps, l.weight, l.weight ? h.unit : null, l.seconds, null, null, null, null, null, null, null, null] });
+        rows.push({ at: h.date + ' 1', cells: [h.date, 'Prépa', ex.name, i + 1, l.reps, l.weight, l.weight ? h.unit : null, l.seconds, null, null, null, null, null, null, null, note] });
+        note = null;
       });
     }
   }

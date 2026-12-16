@@ -70,6 +70,8 @@ const SETTINGS_KEY = 'bjjprep.settings';
 // Ressenti après une séance de prépa.
 const FEELS = [['facile', 'Facile'], ['correct', 'Correct'], ['dur', 'Dur']];
 const isFeel = (v) => FEELS.some(([k]) => k === v);
+// Note libre sur une séance de prépa (écrite à la fin de la séance).
+const SESSION_NOTE_MAX = 200;
 const TO_REVIEW_MAX = 30;
 
 // Lit les réglages enregistrés en ignorant tout ce qui serait abîmé ou inconnu.

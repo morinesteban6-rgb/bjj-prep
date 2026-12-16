@@ -559,6 +559,7 @@ function renderSessionList(history, mats = []) {
       ul.append(el('li', null, `${ex.name} : ${txt}${ex.log.some((l) => l.weight) ? ' ' + h.unit : ''}`));
     }
     body.append(ul);
+    if (h.note) body.append(el('p', 'mat-notes-text', h.note));
     const actions = el('div', 'mat-actions actions-3');
     const again = el('button', 'btn btn-small', 'Refaire');
     again.dataset.repeatSession = h.id;

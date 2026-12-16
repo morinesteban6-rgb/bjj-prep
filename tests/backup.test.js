@@ -77,3 +77,14 @@ test('parseBackup garde les séances perso valides', () => {
   assert.strictEqual(p.templates.map((t) => t.id).join(), 'tpl-1');
   assert.strictEqual(parseBackup(JSON.stringify({ app: 'bjj-prep', history: [] })).templates.length, 0);
 });
+
+test('note de séance : gardée à l\'import et dans le tableur (1re ligne de la séance)', () => {
+  const { parseBackup, toCsv } = loadScripts(['settings.js', 'exercises.js', 'generator.js', 'mat.js', 'templates.js', 'weight.js', 'exnotes.js', 'backup.js'], ['parseBackup', 'toCsv']);
+  const h = { id: '1', date: '2026-12-10', startedAt: 1, finishedAt: 2, type: 'complete', label: 'Prépa', unit: 'kg', note: 'Genou sensible',
+    exercises: [{ id: 'tractions', name: 'Tractions', cat: 'tirage', mode: 'reps', log: [{ reps: 6 }, { reps: 5 }] }] };
+  const p = parseBackup(JSON.stringify({ app: 'bjj-prep', history: [h, { ...h, id: '2', note: 'x'.repeat(201) }, { ...h, id: '3', note: 4 }] }));
+  assert.strictEqual(p.history.map((x) => String(x.note)).join('|'), 'Genou sensible|undefined|undefined');
+  const lines = toCsv([h], []).trim().split('\r\n');
+  assert.ok(lines[1].endsWith(';Genou sensible'), lines[1]);
+  assert.ok(lines[2].endsWith(';'), 'pas répétée sur la 2e série');
+});
