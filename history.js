@@ -103,7 +103,31 @@ function setsText(log, unit) {
   return txt + (log.some((l) => l.weight) ? ' ' + unit : '');
 }
 
-// Fiche de chaque exercice déjà fait : record (et sa date), dernière fois, nombre de séances.
+// Max estimé (1RM, Epley) d'un exercice chargé, dans l'unité de la dernière séance, et les charges
+// à 90, 80 et 70 % arrondies au palier de disques (2,5 kg ou 5 lb). Séries de 10 reps max seulement.
+const MAX_REPS_FOR_ESTIMATE = 10;
+const MAX_PERCENTS = [90, 80, 70];
+function maxEstimate(exId, history) {
+  const pts = seriesFor(exId, history);
+  if (!pts.length || pts[0].best.metric.key !== 'weight') return null;
+  const unit = pts[pts.length - 1].unit;
+  let best = 0;
+  for (const h of history) {
+    if (h.unit !== unit) continue;
+    for (const ex of h.exercises || []) {
+      if (ex.id !== exId || !ex.log) continue;
+      for (const l of ex.log) {
+        if (l.weight > 0 && l.reps >= 1 && l.reps <= MAX_REPS_FOR_ESTIMATE) best = Math.max(best, e1rm(l.weight, l.reps));
+      }
+    }
+  }
+  if (!best) return null;
+  const step = unit === 'lb' ? 5 : 2.5;
+  const value = unit === 'lb' ? Math.round(best) : Math.round(best * 2) / 2;
+  return { value, unit, loads: MAX_PERCENTS.map((p) => [p, Math.round((best * p) / 100 / step) * step]) };
+}
+
+// Fiche de chaque exercice déjà fait : record (et sa date), dernière fois, nombre de séances, max estimé.
 function exerciseFacts(list) {
   const history = [...list].sort((a, b) => a.startedAt - b.startedAt);
   const out = new Map();
@@ -114,6 +138,7 @@ function exerciseFacts(list) {
       if (f && ex.log && ex.log.length) { f.last = setsText(ex.log, h.unit); f.lastDate = h.date; }
     }
   }
+  for (const [id, f] of out) f.max = maxEstimate(id, history);
   return out;
 }
 

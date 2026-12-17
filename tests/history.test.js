@@ -30,7 +30,7 @@ test('personalRecords : meilleure performance par exercice, avec sa date', () =>
 });
 
 test('fiche exercice : record, dernière fois et nombre de séances', () => {
-  const { exerciseFacts } = loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'summary.js', 'history.js'], ['exerciseFacts']);
+  const { exerciseFacts } = loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'summary.js', 'strength.js', 'history.js'], ['exerciseFacts']);
   const h = [
     sess('2026-12-01', 'kg', [{ id: 'squat', name: 'Squat', mode: 'reps', loaded: true, log: [{ reps: 5, weight: 80 }, { reps: 5, weight: 85 }] }]),
     sess('2026-12-08', 'kg', [{ id: 'squat', name: 'Squat', mode: 'reps', loaded: true, log: [{ reps: 5, weight: 82.5 }, { reps: 4, weight: 82.5 }] },
@@ -45,4 +45,24 @@ test('fiche exercice : record, dernière fois et nombre de séances', () => {
   assert.strictEqual(sq.sessions, 2);
   assert.strictEqual(f.get('planche').last, '45 s');
   assert.strictEqual(f.get('inconnu'), undefined);
+});
+
+test('fiche exercice : max estimé et charges en % pour les exercices chargés', () => {
+  const { exerciseFacts } = loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'summary.js', 'strength.js', 'history.js'], ['exerciseFacts']);
+  const h = [
+    sess('2026-12-01', 'kg', [{ id: 'squat', name: 'Squat', mode: 'reps', loaded: true, log: [{ reps: 5, weight: 85 }, { reps: 15, weight: 70 }] }]),
+    sess('2026-12-08', 'kg', [{ id: 'squat', name: 'Squat', mode: 'reps', loaded: true, log: [{ reps: 5, weight: 82.5 }] },
+      { id: 'tractions', name: 'Tractions', mode: 'reps', log: [{ reps: 8 }] }]),
+  ];
+  const f = exerciseFacts(h);
+  const m = f.get('squat').max;
+  // 85 × 5 (Epley) ≈ 99,2 ; la série de 15 n'est pas comptée (trop longue pour estimer).
+  assert.strictEqual(m.value, 99);
+  assert.strictEqual(m.unit, 'kg');
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(m.loads)), [[90, 90], [80, 80], [70, 70]]);
+  assert.strictEqual(f.get('tractions').max, null);
+  // en livres : max à la livre près, charges à 5 lb près
+  const lb = exerciseFacts([sess('2026-12-01', 'lb', [{ id: 'squat', name: 'Squat', mode: 'reps', loaded: true, log: [{ reps: 3, weight: 200 }] }])]).get('squat').max;
+  assert.strictEqual(lb.value, 220);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(lb.loads)), [[90, 200], [80, 175], [70, 155]]);
 });

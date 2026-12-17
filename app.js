@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.49.0';
+const APP_VERSION = '0.50.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -349,6 +349,11 @@ function renderExercise(ex, issues, fact, note) {
     const mine = el('div', 'ex-mine');
     mine.append(iconEl('p', 'ex-mine-line', 'record', `Record : ${fact.record} (${shortDate(fact.recordDate)})`));
     mine.append(el('p', 'ex-mine-line', `Dernière fois (${shortDate(fact.lastDate)}) : ${fact.last}`));
+    if (fact.max) {
+      const n = (v) => String(v).replace('.', ',');
+      mine.append(iconEl('p', 'ex-mine-line', 'force', `Max estimé : ≈ ${n(fact.max.value)} ${fact.max.unit}`));
+      mine.append(el('p', 'ex-max-loads', fact.max.loads.map(([p, v]) => `${p} % : ${n(v)}`).join(' · ') + ' ' + fact.max.unit));
+    }
     mine.append(el('p', 'muted small', `Fait sur ${fact.sessions} séance${fact.sessions > 1 ? 's' : ''}`));
     body.append(mine);
   }

@@ -313,6 +313,10 @@ async function waitForServer(url) {
     assert.strictEqual(await page.evaluate(() => reviewForDay({ bjjDays: ['jeu'], toReview: ['kimura'] },
       [{ id: 'x', date: '2026-12-15', startedAt: 1, minutes: 60, type: 'cours', notes: 'Kimura' }], new Date(2026, 11, 17)).join()), 'Kimura');
 
+    // Max estimé (1RM) dans la fiche d'un exercice chargé.
+    assert.strictEqual(await page.evaluate(() => exerciseFacts([{ id: 'm', date: '2026-12-01', startedAt: 1, unit: 'kg',
+      exercises: [{ id: 'squat', name: 'Squat', mode: 'reps', loaded: true, log: [{ reps: 5, weight: 120 }] }] }]).get('squat').max.value), 140);
+
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
