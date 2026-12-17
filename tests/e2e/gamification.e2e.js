@@ -323,6 +323,9 @@ async function waitForServer(url) {
     // Personnage animé : chaque exercice a ses poses, dessin à la couleur de ceinture.
     assert.ok(await page.evaluate(() => EXERCISES.every((e) => FIGURE_POSES[e.id]) && figureMarkup(FIGURE_POSES.pompes[0], 'bleue').includes('#1d3bff')));
 
+    // Flamme du jour : visible en haut de l'écran Séance.
+    assert.match(await page.textContent('#flameDays'), /^\d+$/);
+
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

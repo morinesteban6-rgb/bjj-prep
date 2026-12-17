@@ -79,3 +79,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 51 : corriger la dernière série validée par erreur (pendant le repos ou à la fin)
 - [x] Étape 52 : nouveau design manga / BD (cases à l'encre, bulles, traits de vitesse, police Bangers, nouveau logo)
 - [x] Étape 53 : personnage en kimono animé pour chaque exercice (séance, repos, bibliothèque)
+- [x] Étape 54 : flamme du jour (série de jours, repos prévus protégés, gels de série)

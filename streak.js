@@ -1,0 +1,53 @@
+/* Flamme : jours d'affilée sans décrocher. Un jour compte s'il y a une activité (prépa ou JJB)
+   ou si c'est un jour de repos prévu. Un jour raté prend un gel s'il en reste ; 3 jours actifs
+   rapportent un gel (2 en réserve au plus, 1 au départ). Aujourd'hui ne casse jamais la flamme :
+   la journée n'est pas finie. */
+
+const STREAK_FREEZE_START = 1;
+const STREAK_FREEZE_MAX = 2;
+const STREAK_FREEZE_EVERY = 3;
+
+function dayStreak(history, mats, settings, today = new Date()) {
+  const active = new Set([...history, ...mats].map((a) => a.date));
+  const todayKey = dateKey(toLocalDate(today));
+  const empty = { current: 0, best: 0, freezes: STREAK_FREEZE_START, frozen: [], todayDone: active.has(todayKey) };
+  const past = [...active].filter((d) => d <= todayKey).sort();
+  if (!past.length) return empty;
+  let run = 0;
+  let best = 0;
+  let freezes = STREAK_FREEZE_START;
+  let earned = 0;
+  let frozen = [];
+  const d = toLocalDate(past[0]);
+  for (let n = 0; n < 20000; n++, d.setDate(d.getDate() + 1)) {
+    const key = dateKey(d);
+    if (key > todayKey) break;
+    if (active.has(key)) {
+      run++;
+      earned++;
+      if (earned % STREAK_FREEZE_EVERY === 0) freezes = Math.min(STREAK_FREEZE_MAX, freezes + 1);
+    } else if (key === todayKey) {
+      // la journée n'est pas finie
+    } else if (run > 0 && isRestDay(settings, d)) {
+      run++;
+    } else if (run > 0 && freezes > 0) {
+      freezes--;
+      run++;
+      frozen.push(key);
+    } else {
+      run = 0;
+      earned = 0;
+      frozen = [];
+    }
+    best = Math.max(best, run);
+  }
+  return { current: run, best, freezes, frozen, todayDone: active.has(todayKey) };
+}
+
+// Taille de la flamme : 0 éteinte, 1 étincelle, 2 (3 j), 3 (7 j), 4 (30 j).
+function flameTier(n) {
+  if (n >= 30) return 4;
+  if (n >= 7) return 3;
+  if (n >= 3) return 2;
+  return n > 0 ? 1 : 0;
+}

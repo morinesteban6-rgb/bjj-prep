@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.53.0';
+const APP_VERSION = '0.54.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -411,6 +411,35 @@ function saveToday(dateStr, patch) {
 
 let currentSession = null;
 
+// Flamme du jour : dessin BD (encre, rouge, cœur jaune ; cœur bleu après 30 jours).
+const FLAME_TEXT = {
+  off: 'Allume ta flamme : une séance de prépa ou un entraînement de JJB aujourd\'hui.',
+  todo: 'Fais ta séance ou note ton JJB aujourd\'hui pour la garder.',
+  rest: 'Jour de repos prévu : ta flamme est à l\'abri.',
+  done: 'Flamme gardée aujourd\'hui. À demain !',
+};
+function flameSvg(tier) {
+  const core = tier >= 4 ? '#1d3bff' : '#ffe14d';
+  return `<svg viewBox="0 0 64 80" class="flame-svg"><path d="M32 4 C40 18 56 26 56 48 C56 66 45 76 32 76 C19 76 8 66 8 50 C8 38 14 30 20 24 C20 34 24 38 28 40 C26 26 28 14 32 4 Z" fill="${tier ? '#e4002b' : '#d6d6d6'}" stroke="#000000" stroke-width="4" stroke-linejoin="round"/>`
+    + (tier ? `<path d="M32 36 C38 44 44 50 44 58 C44 66 38 70 32 70 C26 70 20 66 20 58 C20 52 24 48 27 44 C28 50 30 52 32 52 C31 46 31 41 32 36 Z" fill="${core}" stroke="#000000" stroke-width="3" stroke-linejoin="round"/>` : '')
+    + '</svg>';
+}
+function renderFlame(now) {
+  const s = dayStreak(loadHistory(), loadMats(), settings, now);
+  const tier = flameTier(s.current);
+  const flame = document.getElementById('flame');
+  flame.innerHTML = flameSvg(tier);
+  flame.dataset.tier = tier;
+  flame.classList.toggle('lit', s.todayDone);
+  document.getElementById('flameDays').textContent = s.current;
+  document.getElementById('flameUnit').textContent = s.current > 1 ? 'jours d\'affilée' : 'jour';
+  const key = !s.current && !s.todayDone ? 'off' : s.todayDone ? 'done' : isRestDay(settings, now) ? 'rest' : 'todo';
+  document.getElementById('flameText').textContent = FLAME_TEXT[key];
+  document.getElementById('flameFreeze').textContent = s.freezes
+    ? `${s.freezes} gel${s.freezes > 1 ? 's' : ''} en réserve : un jour raté ne l'éteindra pas.`
+    : 'Plus de gel : 3 jours actifs en redonnent un.';
+}
+
 // Semaine légère (décharge) : lundi de la semaine choisie, ou null.
 const DELOAD_KEY = 'bjjprep.deload';
 function deloadWeek() {
@@ -482,6 +511,7 @@ function renderSession() {
     session.reason = `Semaine légère : une série de moins pour récupérer. ${session.reason}`;
   }
   renderDeloadCard(now, deload);
+  renderFlame(now);
   renderReviewCard(now);
   if (isRestDay(settings, now) && session.type !== 'legere') {
     session.reason = `Jour de repos prévu : récupère, ou fais la séance si tu en as envie. ${session.reason}`;

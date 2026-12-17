@@ -21,6 +21,14 @@
   <main id="app">
     <section class="view" id="view-seance" data-title="Séance">
       <div id="sessionBox" hidden>
+        <div class="card flame-card" id="flameCard">
+          <div class="flame" id="flame" aria-hidden="true"></div>
+          <div class="flame-body">
+            <p class="flame-count"><span id="flameDays">0</span> <span id="flameUnit">jour</span></p>
+            <p class="flame-text" id="flameText"></p>
+            <p class="flame-freeze" id="flameFreeze"></p>
+          </div>
+        </div>
         <div class="card comp-card" id="compCard" hidden><span class="ico" data-icon="medaille"></span><span id="compText"></span></div>
         <div class="card session-head">
           <p class="muted small" id="sessionDay"></p>
@@ -379,6 +387,7 @@
   <script src="strength.js"></script>
   <script src="plates.js"></script>
   <script src="rewards.js"></script>
+  <script src="streak.js"></script>
   <script src="profile.js"></script>
   <script src="figure.js"></script>
   <script src="workout.js"></script>

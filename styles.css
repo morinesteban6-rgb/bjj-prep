@@ -842,3 +842,22 @@ h2 { font-size: 1.75rem; line-height: 1.05; }
 .wo-timer .wo-figure { margin: 8px 0 0; }
 .ex-figure { margin: 0 0 12px; }
 .ex-figure .figure { height: 180px; }
+
+/* Flamme du jour */
+.flame-card { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
+.flame { display: grid; place-items: end center; width: 64px; height: 80px; }
+.flame-svg { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; }
+.flame[data-tier="0"] .flame-svg, .flame[data-tier="1"] .flame-svg { width: 62%; height: 62%; }
+.flame[data-tier="2"] .flame-svg { width: 78%; height: 78%; }
+.flame.lit .flame-svg { animation: flicker 1.6s ease-in-out infinite; }
+@keyframes flicker {
+  0%, 100% { transform: scale(1, 1) skewX(0deg); }
+  30% { transform: scale(1.04, .96) skewX(-3deg); }
+  60% { transform: scale(.97, 1.05) skewX(2deg); }
+}
+.flame-body p { margin: 0; }
+.flame-count { font-family: var(--font-display); font-size: 1.6rem; line-height: 1; letter-spacing: .03em; }
+#flameDays { font-family: var(--font-num); font-weight: 800; font-size: 3rem; }
+.flame-text { margin-top: 4px !important; font-weight: 600; }
+.flame-freeze { margin-top: 4px !important; color: var(--muted); font-size: .9rem; }
+@media (prefers-reduced-motion: reduce) { .flame.lit .flame-svg { animation: none; } }
