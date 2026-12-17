@@ -158,3 +158,17 @@ test('palmares : totaux des compétitions', () => {
   assert.strictEqual(JSON.stringify(p), JSON.stringify({ comps: 3, wins: 5, losses: 3, or: 1, argent: 0, bronze: 1 }));
   assert.strictEqual(palmares([]).comps, 0);
 });
+
+test('reviewForDay : techniques à revoir, seulement un jour de BJJ', () => {
+  const { reviewForDay } = loadScripts(['generator.js', 'mat.js'], ['reviewForDay']);
+  const mats = [
+    { id: 'a', date: '2026-12-10', startedAt: 1, minutes: 60, type: 'cours', notes: 'Kimura, Garde araignée' },
+    { id: 'b', date: '2026-12-12', startedAt: 2, minutes: 60, type: 'cours', notes: 'triangle' },
+  ];
+  const s = { bjjDays: ['jeu'], toReview: ['garde araignee', 'kimura', 'inconnue'] };
+  const thu = new Date(2026, 11, 17); // jeudi
+  const fri = new Date(2026, 11, 18);
+  assert.deepStrictEqual([...reviewForDay(s, mats, thu)], ['Garde araignée', 'Kimura']);
+  assert.deepStrictEqual([...reviewForDay(s, mats, fri)], []);
+  assert.deepStrictEqual([...reviewForDay({ ...s, toReview: [] }, mats, thu)], []);
+});

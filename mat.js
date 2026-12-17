@@ -90,6 +90,13 @@ function matStats(mats) {
   return s;
 }
 
+// Les jours de BJJ : les techniques marquées « À revoir » (noms tels que notés), sinon rien.
+function reviewForDay(settings, mats, date) {
+  if (!settings.bjjDays.includes(DAY_KEYS[date.getDay()])) return [];
+  const names = new Map(matStats(mats).techniques.map((t) => [t.key, t.name]));
+  return settings.toReview.filter((k) => names.has(k)).map((k) => names.get(k));
+}
+
 // Entraînements où une technique (par sa clé) a été notée, du plus récent au plus ancien.
 function techniqueLog(mats, key) {
   return mats

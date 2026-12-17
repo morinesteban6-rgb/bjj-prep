@@ -309,6 +309,10 @@ async function waitForServer(url) {
     assert.strictEqual(await page.evaluate(() => installMode({ ua: 'iPhone', standalone: false, prompt: false, touch: 5 })), 'ios');
     assert.ok(await page.evaluate(() => document.getElementById('installText').textContent.length > 20));
 
+    // Jour de BJJ : les techniques « À revoir » sur l'écran Séance.
+    assert.strictEqual(await page.evaluate(() => reviewForDay({ bjjDays: ['jeu'], toReview: ['kimura'] },
+      [{ id: 'x', date: '2026-12-15', startedAt: 1, minutes: 60, type: 'cours', notes: 'Kimura' }], new Date(2026, 11, 17)).join()), 'Kimura');
+
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

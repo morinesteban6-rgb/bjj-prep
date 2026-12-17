@@ -653,3 +653,13 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 /* Installer l'appli */
 .install-card p { margin: 0 0 10px; }
 .install-card .btn { width: 100%; margin: 0; }
+
+/* Jour de BJJ : techniques à revoir */
+.review-card {
+  display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left;
+  border: 0; color: var(--text); font: inherit; cursor: pointer; touch-action: manipulation;
+  box-shadow: inset 6px 0 0 var(--accent); padding-left: 24px;
+}
+.review-card[hidden] { display: none; }
+.review-card .ico { color: var(--accent); flex: none; }
+.review-list { display: block; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }

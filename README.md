@@ -74,3 +74,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 46 : fiche perso dans la bibliothèque (record, dernière fois, note)
 - [x] Étape 47 : semaine légère proposée après 5 semaines bien remplies
 - [x] Étape 48 : installer l'appli sur l'écran d'accueil (aide iPhone, bouton Android)
+- [x] Étape 49 : les jours de JJB, les techniques « à revoir » s'affichent sur l'écran Séance

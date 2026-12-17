@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.48.0';
+const APP_VERSION = '0.49.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -423,6 +423,13 @@ document.getElementById('deloadBtn').addEventListener('click', () => {
   renderSession();
 });
 
+// Jour de BJJ : rappel des techniques marquées « À revoir » (touche pour noter l'entraînement).
+function renderReviewCard(now) {
+  const names = wo ? [] : reviewForDay(settings, loadMats(), now);
+  document.getElementById('reviewCard').hidden = !names.length;
+  document.getElementById('reviewList').textContent = names.join(' · ');
+}
+
 // Échauffement avant le JJB et récup après : séances guidées courtes (cachées pendant une séance en cours).
 const QUICK_SESSIONS = [['warmupBtn', generateWarmup, 'Échauffement avant le JJB'], ['cooldownBtn', generateCooldown, 'Récup après le JJB']];
 function renderQuickButtons() {
@@ -462,6 +469,7 @@ function renderSession() {
     session.reason = `Semaine légère : une série de moins pour récupérer. ${session.reason}`;
   }
   renderDeloadCard(now, deload);
+  renderReviewCard(now);
   if (isRestDay(settings, now) && session.type !== 'legere') {
     session.reason = `Jour de repos prévu : récupère, ou fais la séance si tu en as envie. ${session.reason}`;
   }
