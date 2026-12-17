@@ -178,3 +178,19 @@ function diffAchievements(seen, state) {
   }
   return { items, seen: seenFrom(state, seen) };
 }
+
+/* ---------- Récompense de fin de séance ---------- */
+
+// XP gagnés et position de la barre de ceinture avant / après (1 si une barrette est passée).
+function xpReward(before, after) {
+  const from = beltFromXP(before);
+  const to = beltFromXP(after);
+  const levelUp = to.step > from.step;
+  return { gained: Math.max(0, after - before), from, to, levelUp, barFrom: from.progress, barTo: levelUp ? 1 : to.progress };
+}
+
+// Onomatopée lancée à chaque série validée.
+const ONOMATOPOEIAS = ['OSS !', 'BAM !', 'POW !', 'YOSH !', 'BOUM !', 'TCHAK !', 'WHAM !'];
+function onomatopoeia(n) {
+  return ONOMATOPOEIAS[((n % ONOMATOPOEIAS.length) + ONOMATOPOEIAS.length) % ONOMATOPOEIAS.length];
+}

@@ -201,6 +201,7 @@ function saveToHistory() {
     ...(wo.note && wo.note.trim() ? { note: wo.note.trim().slice(0, SESSION_NOTE_MAX) } : {}),
   };
   const h = loadHistory();
+  const xpBefore = gameState(settings, h, loadMats(), new Date(), loadWeights()).xp;
   h.push(entry);
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
@@ -212,7 +213,35 @@ function saveToHistory() {
   saveCurrent();
   toast('Séance enregistrée');
   showView('seance');
+  // D'abord la récompense de la séance, puis ce qu'elle a débloqué.
+  const xpAfter = gameState(settings, h, loadMats(), new Date(), loadWeights()).xp;
+  const days = dayStreak(h, loadMats(), settings, new Date()).current;
+  celebrateQueue.push({ kind: 'xp', title: 'Séance validée !', text: `Flamme : ${days} jour${days > 1 ? 's' : ''} d'affilée.`, reward: xpReward(xpBefore, xpAfter) });
   checkAchievements();
+  if (document.getElementById('celebrate').hidden) showNextCelebration();
+}
+
+// Série validée : petite vibration, un « pop », et une onomatopée de BD.
+let onoCount = 0;
+function setFeedback() {
+  if (navigator.vibrate) navigator.vibrate(25);
+  if (audioCtx) {
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.setValueAtTime(520, t);
+    osc.frequency.exponentialRampToValueAtTime(1040, t + 0.08);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 0.13);
+  }
+  const ono = el('div', 'onomatopee', onomatopoeia(onoCount++));
+  ono.setAttribute('aria-hidden', 'true');
+  document.body.append(ono);
+  setTimeout(() => ono.remove(), 700);
 }
 
 function abandonWorkout() {
@@ -664,6 +693,7 @@ function initWorkoutUI() {
         readDraftInputs();
         const entry = { reps: wo.draft.reps };
         if (it.loaded) entry.weight = wo.draft.weight;
+        setFeedback();
         logSet(entry);
         break;
       }
@@ -680,6 +710,7 @@ function initWorkoutUI() {
       }
       case 'stoptimer': {
         const done = Math.round((Date.now() - wo.timerStart) / 1000 / (it.perSide ? 2 : 1));
+        setFeedback();
         logSet({ seconds: Math.max(1, Math.min(it.seconds, done)) });
         break;
       }

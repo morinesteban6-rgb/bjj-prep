@@ -326,6 +326,11 @@ async function waitForServer(url) {
     // Flamme du jour : visible en haut de l'écran Séance.
     assert.match(await page.textContent('#flameDays'), /^\d+$/);
 
+    // Étape 55 : XP animée
+    const xr = await page.evaluate(() => { const r = xpReward(0, 120); return { g: r.gained, ono: onomatopoeia(0), has: !!document.getElementById('celebrateXp') }; });
+    assert.strictEqual(xr.g, 120);
+    assert.strictEqual(xr.ono, 'OSS !');
+    assert.ok(xr.has);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

@@ -204,12 +204,71 @@ function showNextCelebration() {
   setIconText(document.getElementById('celebrateIco'), CELEBRATE_ICONS[item.kind] || 'fete', '');
   document.getElementById('celebrateTitle').textContent = item.title;
   document.getElementById('celebrateText').textContent = item.text;
+  const xpBox = document.getElementById('celebrateXp');
+  xpBox.hidden = item.kind !== 'xp';
+  if (item.kind === 'xp') animateXp(item.reward);
   box.hidden = false;
   box.classList.remove('pop');
   void box.offsetWidth; // relance l'animation
   box.classList.add('pop');
   if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
   document.getElementById('celebrateNext').focus();
+}
+
+const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+// Compteur d'XP qui monte, barre de ceinture qui se remplit, confettis.
+function animateXp(r) {
+  const gain = document.getElementById('xpGain');
+  const bar = document.getElementById('xpBar');
+  const belt = r.to.beltLabel + (r.to.stripes ? ` · ${r.to.stripes} barrette${r.to.stripes > 1 ? 's' : ''}` : '');
+  document.getElementById('xpBelt').textContent = r.levelUp ? `Nouvelle barrette ! ${belt}` : `${belt} · encore ${r.to.xpToNext} points`;
+  if (reducedMotion()) {
+    gain.textContent = '+' + r.gained;
+    bar.style.width = (r.barTo * 100).toFixed(1) + '%';
+    return;
+  }
+  const start = performance.now();
+  const dur = 900;
+  const step = (now) => {
+    const e = Math.min(1, (now - start) / dur);
+    const k = 1 - (1 - e) ** 3;
+    gain.textContent = '+' + Math.round(r.gained * k);
+    bar.style.width = ((r.barFrom + (r.barTo - r.barFrom) * k) * 100).toFixed(1) + '%';
+    if (e < 1) requestAnimationFrame(step);
+  };
+  bar.style.width = (r.barFrom * 100).toFixed(1) + '%';
+  requestAnimationFrame(step);
+  confetti();
+}
+
+// Confettis aux couleurs de la BD (rouge, jaune, bleu, encre), 1,4 s.
+function confetti() {
+  if (reducedMotion()) return;
+  const cv = document.getElementById('confetti');
+  const ctx = cv.getContext && cv.getContext('2d');
+  if (!ctx) return;
+  const W = (cv.width = innerWidth);
+  const H = (cv.height = innerHeight);
+  const colors = ['#e4002b', '#ffe14d', '#1d3bff', '#000000'];
+  const bits = Array.from({ length: 90 }, (_, i) => ({
+    x: W / 2, y: H * 0.35, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4,
+    s: 6 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: colors[i % colors.length],
+  }));
+  cv.hidden = false;
+  const start = performance.now();
+  const frame = (now) => {
+    ctx.clearRect(0, 0, W, H);
+    for (const b of bits) {
+      b.vy += 0.45; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r);
+      ctx.fillStyle = b.c; ctx.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2);
+      ctx.restore();
+    }
+    if (now - start < 1400) requestAnimationFrame(frame);
+    else { ctx.clearRect(0, 0, W, H); cv.hidden = true; }
+  };
+  requestAnimationFrame(frame);
 }
 
 /* ---------- Poids ---------- */

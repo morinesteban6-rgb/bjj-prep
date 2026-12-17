@@ -861,3 +861,29 @@ h2 { font-size: 1.75rem; line-height: 1.05; }
 .flame-text { margin-top: 4px !important; font-weight: 600; }
 .flame-freeze { margin-top: 4px !important; color: var(--muted); font-size: .9rem; }
 @media (prefers-reduced-motion: reduce) { .flame.lit .flame-svg { animation: none; } }
+
+/* Récompense de séance : XP qui montent, barre de ceinture */
+.celebrate-xp { margin: 0 0 20px; }
+.xp-gain { margin: 0 0 10px !important; font-family: var(--font-display); font-size: 2.6rem; letter-spacing: .03em; color: var(--ink); }
+#xpGain { font-family: var(--font-num); font-weight: 800; font-size: 3.6rem; color: var(--blue); text-shadow: 3px 3px 0 var(--ink); }
+.xp-bar { height: 22px; border: 3px solid var(--ink); background: #ffffff; box-shadow: var(--pop-s); overflow: hidden; }
+.xp-bar span { display: block; height: 100%; width: 0; background: repeating-linear-gradient(-45deg, var(--blue) 0 10px, #4a63ff 10px 20px); border-right: 3px solid var(--ink); }
+.xp-belt { margin: 10px 0 0 !important; font-weight: 700; }
+.confetti { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.confetti[hidden] { display: none; }
+
+/* Onomatopée de série validée */
+.onomatopee {
+  position: fixed; left: 50%; top: 32%; z-index: 40; pointer-events: none;
+  padding: 6px 18px 2px; background: var(--yellow); border: 4px solid var(--ink); box-shadow: var(--pop);
+  font-family: var(--font-display); font-size: 3rem; letter-spacing: .04em; color: var(--ink);
+  transform: translate(-50%, -50%) rotate(-6deg);
+  animation: ono .7s cubic-bezier(.2, 1.6, .4, 1) forwards;
+}
+@keyframes ono {
+  0% { transform: translate(-50%, -50%) rotate(-6deg) scale(.3); opacity: 0; }
+  25% { transform: translate(-50%, -50%) rotate(-6deg) scale(1.1); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(-50%, -70%) rotate(-6deg) scale(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .onomatopee { display: none; } }

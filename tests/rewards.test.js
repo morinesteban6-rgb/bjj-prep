@@ -180,3 +180,23 @@ test('médailles des nouvelles fonctions : techniques, pesées, échauffements, 
   const sameWeek = ['2026-11-02', '2026-11-03', '2026-11-04', '2026-11-05'].map((date) => ({ date, kg: 80 }));
   assert.ok(!earned(gameState({ weeklyGoal: 2 }, [], [], today, sameWeek)).includes('pesee_reguliere'));
 });
+
+test('récompense de fin de séance : XP gagnés et progression de ceinture', () => {
+  const { xpReward } = loadScripts(FILES, ['xpReward']);
+  const r = xpReward(100, 220);
+  assert.strictEqual(r.gained, 120);
+  assert.ok(r.from.progress < r.to.progress || r.to.step > r.from.step);
+  assert.strictEqual(r.levelUp, r.to.step > r.from.step);
+  // barre : de la position d'avant à celle d'après (pleine si on passe une barrette)
+  const up = xpReward(90, 100); // 95 XP = première barrette
+  assert.strictEqual(up.levelUp, true);
+  assert.strictEqual(up.barTo, 1);
+  assert.strictEqual(xpReward(0, 0).gained, 0);
+});
+
+test('onomatopée de série : tourne dans une liste, sans emoji', () => {
+  const { onomatopoeia, ONOMATOPOEIAS } = loadScripts(FILES, ['onomatopoeia', 'ONOMATOPOEIAS']);
+  assert.ok(ONOMATOPOEIAS.includes('OSS !'));
+  assert.strictEqual(onomatopoeia(0), ONOMATOPOEIAS[0]);
+  assert.strictEqual(onomatopoeia(ONOMATOPOEIAS.length + 1), ONOMATOPOEIAS[1]);
+});
