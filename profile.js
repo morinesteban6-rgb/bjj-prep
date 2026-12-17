@@ -217,6 +217,7 @@ function outfitCard() {
   card.append(el('h2', null, 'Ma tenue'));
   const fig = el('div', 'outfit-figure');
   fig.innerHTML = outfitSvg(chestOutfit(s));
+  setFigureBg(fig, chestOutfit(s));
   card.append(fig);
   const owned = UNLOCKS.slice(0, s.opened);
   const row = (label, kind, none) => {
@@ -239,7 +240,8 @@ function outfitCard() {
   };
   row('Kimono', 'gi', 'Blanc');
   row('Bandeau', 'band', 'Aucun');
-  if (!owned.length) card.append(el('p', 'muted small', 'Ouvre des coffres pour débloquer des kimonos et des bandeaux.'));
+  if (owned.some((u) => u.kind === 'bg')) row('Fond', 'bg', 'Classique');
+  if (!owned.length) card.append(el('p', 'muted small', 'Ouvre des coffres pour débloquer des kimonos, des bandeaux et des fonds.'));
   return card;
 }
 
@@ -297,7 +299,9 @@ function showNextCelebration() {
   const withFigure = item.kind === 'chest' || item.kind === 'belt';
   figBox.hidden = !withFigure;
   if (withFigure) {
-    figBox.innerHTML = outfitSvg(item.outfit || figureOutfit());
+    const outfit = item.outfit || figureOutfit();
+    figBox.innerHTML = outfitSvg(outfit);
+    setFigureBg(figBox, outfit);
     if (!reducedMotion()) confetti();
   }
   box.hidden = false;

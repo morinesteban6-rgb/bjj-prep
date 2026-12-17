@@ -85,3 +85,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 57 : le personnage devient le coach de l'écran Séance (en garde, bras levés une fois la journée validée)
 - [x] Étape 58 : jingles d'arcade pour chaque célébration (séance validée, coffre, barrette, médaille, niveau)
 - [x] Étape 59 : nouvelle barrette ou ceinture fêtée avec le personnage bras levés ; célébrations compactes sur petits écrans
+- [x] Étape 60 : 4 fonds de case manga à débloquer dans les coffres (soleil levant, éclairs, tatami, trame bleue)

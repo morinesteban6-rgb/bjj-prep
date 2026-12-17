@@ -74,15 +74,20 @@ const UNLOCKS = [
   { id: 'gi_rouge', kind: 'gi', name: 'Kimono rouge', front: '#e4002b', back: '#a3001f' },
   { id: 'bandeau_noir', kind: 'band', name: 'Bandeau noir', color: '#000000' },
   { id: 'gi_jaune', kind: 'gi', name: 'Kimono jaune', front: '#ffe14d', back: '#d9b500' },
+  // Fonds de case derrière le personnage (dessinés en CSS : [data-bg=…])
+  { id: 'fond_soleil', kind: 'bg', name: 'Fond soleil levant' },
+  { id: 'fond_eclairs', kind: 'bg', name: 'Fond éclairs' },
+  { id: 'fond_tatami', kind: 'bg', name: 'Fond tatami' },
+  { id: 'fond_trame', kind: 'bg', name: 'Fond trame bleue' },
 ];
+const OUTFIT_KINDS = ['gi', 'band', 'bg'];
 
 function sanitizeChests(v) {
-  const s = { opened: 0, gi: null, band: null };
+  const s = { opened: 0, gi: null, band: null, bg: null };
   if (!v || typeof v !== 'object') return s;
   if (Number.isInteger(v.opened) && v.opened > 0) s.opened = Math.min(v.opened, UNLOCKS.length);
   const owned = UNLOCKS.slice(0, s.opened);
-  if (owned.some((u) => u.kind === 'gi' && u.id === v.gi)) s.gi = v.gi;
-  if (owned.some((u) => u.kind === 'band' && u.id === v.band)) s.band = v.band;
+  for (const k of OUTFIT_KINDS) if (owned.some((u) => u.kind === k && u.id === v[k])) s[k] = v[k];
   return s;
 }
 
@@ -97,7 +102,7 @@ function saveChests(s) {
 function chestOutfit(s) {
   const gi = UNLOCKS.find((u) => u.id === s.gi);
   const band = UNLOCKS.find((u) => u.id === s.band);
-  return { gi: gi ? { front: gi.front, back: gi.back } : GI_WHITE, band: band ? band.color : null };
+  return { gi: gi ? { front: gi.front, back: gi.back } : GI_WHITE, band: band ? band.color : null, bg: s.bg || null };
 }
 
 // Coffres gagnés pas encore ouverts (0 quand tout est débloqué).

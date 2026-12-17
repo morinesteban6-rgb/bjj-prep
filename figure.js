@@ -356,6 +356,12 @@ function figurePoseAt(poses, t, stepMs = 1100) {
 }
 
 // Anime un personnage dans `box` ; renvoie une fonction pour l'arrêter.
+// Fond de case débloqué (dessiné en CSS selon data-bg).
+function setFigureBg(box, outfit) {
+  if (outfit && outfit.bg) box.dataset.bg = outfit.bg;
+  else delete box.dataset.bg;
+}
+
 // src : id d'exercice ou liste de poses. opts : stepMs (durée d'une pose), viewBox.
 function animateFigure(box, src, belt, outfit = null, opts = {}) {
   const poses = Array.isArray(src) ? src : figurePoses(src);
@@ -366,6 +372,7 @@ function animateFigure(box, src, belt, outfit = null, opts = {}) {
   svgEl.setAttribute('role', 'img');
   svgEl.setAttribute('aria-label', 'Animation du mouvement');
   box.replaceChildren(svgEl);
+  setFigureBg(box, outfit);
   const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   svgEl.innerHTML = figureMarkup(poses[0], belt, outfit);
   if (still || typeof requestAnimationFrame !== 'function') return () => {};

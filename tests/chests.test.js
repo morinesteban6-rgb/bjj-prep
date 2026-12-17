@@ -46,8 +46,8 @@ test('objets à débloquer dans un ordre fixe, tenue sûre même abîmée', () =
   const { UNLOCKS, sanitizeChests, chestOutfit } = C();
   assert.ok(UNLOCKS.length >= 6);
   assert.strictEqual(new Set(UNLOCKS.map((u) => u.id)).size, UNLOCKS.length);
-  assert.deepStrictEqual({ ...sanitizeChests(null) }, { opened: 0, gi: null, band: null });
-  assert.deepStrictEqual({ ...sanitizeChests({ opened: -3, gi: 'nimporte', band: 5 }) }, { opened: 0, gi: null, band: null });
+  assert.deepStrictEqual({ ...sanitizeChests(null) }, { opened: 0, gi: null, band: null, bg: null });
+  assert.deepStrictEqual({ ...sanitizeChests({ opened: -3, gi: 'nimporte', band: 5 }) }, { opened: 0, gi: null, band: null, bg: null });
   const gi = UNLOCKS.find((u) => u.kind === 'gi');
   const idx = UNLOCKS.indexOf(gi);
   // pas encore débloqué : refusé
@@ -68,4 +68,19 @@ test('le personnage porte la tenue choisie', () => {
   assert.ok(svg.includes('#1229b8'));
   assert.ok(svg.includes('class="band"'));
   assert.ok(!svg.includes('#d6d6d6'));
+});
+
+test('fonds de case à débloquer après les tenues, sans changer l\'ordre existant', () => {
+  const { UNLOCKS, sanitizeChests, chestOutfit } = C();
+  assert.strictEqual(UNLOCKS.slice(0, 8).map((u) => u.id).join(), ['bandeau_rouge', 'gi_bleu', 'bandeau_jaune', 'gi_noir',
+    'bandeau_bleu', 'gi_rouge', 'bandeau_noir', 'gi_jaune'].join());
+  const bgs = UNLOCKS.filter((u) => u.kind === 'bg');
+  assert.ok(bgs.length >= 4);
+  const bg = bgs[0];
+  const idx = UNLOCKS.indexOf(bg);
+  assert.strictEqual(sanitizeChests({ opened: idx, bg: bg.id }).bg, null);
+  const s = sanitizeChests({ opened: idx + 1, bg: bg.id });
+  assert.strictEqual(s.bg, bg.id);
+  assert.strictEqual(chestOutfit(s).bg, bg.id);
+  assert.strictEqual(chestOutfit(sanitizeChests(null)).bg, null);
 });

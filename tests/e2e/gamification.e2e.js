@@ -342,6 +342,8 @@ async function waitForServer(url) {
     assert.strictEqual(await page.evaluate(() => jingleNotes('chest').length), 5);
     // Étape 59 : une nouvelle barrette montre le personnage avec sa ceinture
     assert.ok(await page.evaluate(() => { celebrateQueue.push({ kind: 'belt', title: 't', text: 't' }); showNextCelebration(); const ok = !document.getElementById('celebrateFigure').hidden; document.getElementById('celebrate').hidden = true; celebrateQueue.length = 0; return ok; }));
+    // Étape 60 : fonds de case à débloquer
+    assert.ok(await page.evaluate(() => UNLOCKS.filter((u) => u.kind === 'bg').length >= 4 && chestOutfit(sanitizeChests(null)).bg === null));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

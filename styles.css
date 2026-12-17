@@ -944,3 +944,24 @@ h2 { font-size: 1.75rem; line-height: 1.05; }
   .celebrate-title { font-size: 2.2rem; }
   .celebrate-figure { margin-bottom: 10px; }
 }
+
+/* Fonds de case débloqués dans les coffres */
+.celebrate-figure[data-bg], .outfit-figure[data-bg] { border: var(--stroke) solid var(--ink); padding: 4px 18px; }
+[data-bg="fond_soleil"] {
+  background:
+    radial-gradient(circle at 50% 45%, #e4002b 0 22%, transparent 23%),
+    repeating-conic-gradient(from 0deg at 50% 45%, #ffffff 0deg 8deg, #ffd0d8 8deg 16deg) !important;
+}
+[data-bg="fond_eclairs"] {
+  background:
+    radial-gradient(ellipse 38% 46% at 50% 55%, #ffffff 60%, transparent 61%),
+    repeating-linear-gradient(-60deg, var(--yellow) 0 10px, #ffffff 10px 16px, var(--ink) 16px 18px, #ffffff 18px 30px) !important;
+}
+[data-bg="fond_tatami"] {
+  background:
+    linear-gradient(90deg, transparent 49.4%, rgba(0, 0, 0, .35) 49.5% 50.5%, transparent 50.6%) 0 0 / 50% 100%,
+    linear-gradient(#ffffff 0 30%, #7fbf6a 30%) !important;
+}
+[data-bg="fond_trame"] {
+  background: radial-gradient(circle, #1d3bff 1.6px, transparent 2px) 0 0 / 9px 9px, #dfe5ff !important;
+}
