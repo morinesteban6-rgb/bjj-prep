@@ -305,6 +305,10 @@ async function waitForServer(url) {
       await page.click('#tiredChip');
     }
 
+    // Installer l'appli : la carte des réglages sait dans quel cas on est.
+    assert.strictEqual(await page.evaluate(() => installMode({ ua: 'iPhone', standalone: false, prompt: false, touch: 5 })), 'ios');
+    assert.ok(await page.evaluate(() => document.getElementById('installText').textContent.length > 20));
+
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

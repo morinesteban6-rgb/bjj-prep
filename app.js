@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.47.0';
+const APP_VERSION = '0.48.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -673,6 +673,7 @@ initHistoryUI();
 initBackupUI();
 initMatUI();
 initTemplatesUI();
+initInstallUI();
 initRoundsUI();
 hydrateIcons(document);
 initProfileUI();

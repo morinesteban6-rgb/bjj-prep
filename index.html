@@ -244,6 +244,12 @@
     <section class="view" id="view-reglages" data-title="Réglages" hidden>
       <p class="muted small">Touche pour choisir. Tout est enregistré tout seul, dans ton téléphone.</p>
 
+      <div class="card install-card" id="installCard" hidden>
+        <h2>Installer l'appli</h2>
+        <p id="installText"></p>
+        <button class="btn btn-primary" id="installBtn" type="button" hidden><span class="ico" data-icon="import"></span>Installer BJJ Prep</button>
+      </div>
+
       <div class="card">
         <h2>Mes jours de BJJ</h2>
         <p class="muted small">Les jours où tu vas au tatami. La prépa se placera autour.</p>
@@ -378,6 +384,7 @@
   <script src="history.js"></script>
   <script src="share.js"></script>
   <script src="backup.js"></script>
+  <script src="install.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

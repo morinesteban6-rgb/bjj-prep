@@ -73,3 +73,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 45 : chrono de séance (temps écoulé pendant la séance)
 - [x] Étape 46 : fiche perso dans la bibliothèque (record, dernière fois, note)
 - [x] Étape 47 : semaine légère proposée après 5 semaines bien remplies
+- [x] Étape 48 : installer l'appli sur l'écran d'accueil (aide iPhone, bouton Android)
