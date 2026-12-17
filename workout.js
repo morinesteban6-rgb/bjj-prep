@@ -418,7 +418,19 @@ function undoButton() {
   return b;
 }
 
+// Personnage animé qui montre le mouvement (ceinture à la couleur de ton grade).
+let stopFigure = () => {};
+function figureBelt() {
+  try { return gameState(settings, loadHistory(), loadMats()).belt.belt; } catch { return 'blanche'; }
+}
+function figurePanel(exId, cls = '') {
+  const box = el('div', 'wo-figure ' + cls);
+  stopFigure = animateFigure(box, exId, figureBelt());
+  return box;
+}
+
 function renderWorkout() {
+  stopFigure();
   const root = document.getElementById('wo');
   if (!wo) {
     stopTicking();
@@ -502,6 +514,7 @@ function renderWorkout() {
     card.append(el('p', 'wo-clock', fmt(remainingMs() / 1000)));
     card.lastChild.id = 'woClock';
     card.append(el('p', 'muted', `Ensuite : ${it.name} · série ${wo.pos.set + 1} sur ${it.sets}`));
+    card.append(figurePanel(it.id, 'wo-figure-next'));
     const row = el('div', 'btn-row');
     const more = el('button', 'btn', '+30 s');
     more.dataset.act = 'more';
@@ -518,6 +531,7 @@ function renderWorkout() {
   if (wo.phase === 'timer') {
     const card = el('div', 'card wo-timer');
     card.append(el('p', 'wo-phase', it.name));
+    card.append(figurePanel(it.id, 'wo-figure-small'));
     card.append(el('p', 'wo-clock', fmt(remainingMs() / 1000)));
     card.lastChild.id = 'woClock';
     const hint = el('p', 'muted', it.perSide ? (wo.halfDone ? 'Deuxième côté' : 'Premier côté') : `Série ${wo.pos.set + 1} sur ${it.sets}`);
@@ -534,6 +548,7 @@ function renderWorkout() {
   // Phase « work » : l'exercice et la série à faire.
   stopTicking();
   const card = el('div', 'card wo-work');
+  card.append(figurePanel(it.id));
   card.append(el('p', 'wo-name', it.name));
   card.append(el('p', 'wo-set', it.sets > 1 ? `Série ${wo.pos.set + 1} sur ${it.sets}` : 'Une seule série'));
   card.append(el('p', 'wo-target', 'Objectif : ' + targetText(it)));
@@ -736,6 +751,7 @@ function onWorkoutView(visible) {
     elapsedTimer = setInterval(updateElapsed, 1000);
   } else {
     stopTicking();
+    stopFigure();
     keepScreenOn(false);
   }
 }

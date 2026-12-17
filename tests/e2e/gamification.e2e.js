@@ -320,6 +320,9 @@ async function waitForServer(url) {
     // Corriger la dernière série : disponible dans la page.
     assert.strictEqual(await page.evaluate(() => undoSet({ items: [{ log: [{ reps: 5 }] }], pos: { i: 0, set: 1 }, phase: 'rest', last: { i: 0 } }).reps), 5);
 
+    // Personnage animé : chaque exercice a ses poses, dessin à la couleur de ceinture.
+    assert.ok(await page.evaluate(() => EXERCISES.every((e) => FIGURE_POSES[e.id]) && figureMarkup(FIGURE_POSES.pompes[0], 'bleue').includes('#1d3bff')));
+
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

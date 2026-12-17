@@ -827,3 +827,18 @@ h2 { font-size: 1.75rem; line-height: 1.05; }
   .btn:active, .stepbtn:active { transform: none; }
 }
 .wo-timer .muted, .rounds-timer .muted { display: inline-block; color: var(--ink); background: #ffffff; padding: 2px 8px; }
+
+/* Personnage animé : une case dans la case, sur fond de traits de vitesse */
+.wo-figure {
+  margin: -6px -8px 12px; border: 2.5px solid var(--ink);
+  background:
+    radial-gradient(ellipse 40% 46% at 50% 55%, #ffffff 60%, transparent 61%),
+    repeating-conic-gradient(from 0deg at 50% 55%, #ffffff 0deg 6deg, #ededed 6deg 9deg);
+}
+.wo-figure .figure { display: block; margin: 0 auto; width: auto; max-width: 100%; height: 25vh; min-height: 130px; max-height: 220px; }
+.wo-figure-small .figure { height: 18vh; min-height: 110px; }
+.wo-figure-next { margin: 12px auto 0; width: fit-content; max-width: 100%; }
+.wo-figure-next .figure { height: 14vh; min-height: 90px; }
+.wo-timer .wo-figure { margin: 8px 0 0; }
+.ex-figure { margin: 0 0 12px; }
+.ex-figure .figure { height: 180px; }

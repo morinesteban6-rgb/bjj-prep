@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.52.0';
+const APP_VERSION = '0.53.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -340,6 +340,14 @@ function renderExercise(ex, issues, fact, note) {
   d.append(sum);
 
   const body = el('div', 'ex-body');
+  // Le personnage ne bouge que tant que la fiche est ouverte.
+  const fig = el('div', 'wo-figure ex-figure');
+  let stop = () => {};
+  d.addEventListener('toggle', () => {
+    stop();
+    stop = d.open ? animateFigure(fig, ex.id, figureBelt()) : () => {};
+  });
+  body.append(fig);
   const ul = el('ul');
   for (const c of ex.cues) ul.append(el('li', null, c));
   body.append(ul);
