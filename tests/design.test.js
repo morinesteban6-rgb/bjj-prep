@@ -35,7 +35,7 @@ test('chaque fichier de FILES existe', () => {
 
 test('les polices sont en cache', () => {
   const files = swFiles();
-  for (const f of ['fonts/barlow-latin-400.woff2', 'fonts/barlow-latin-600.woff2',
+  for (const f of ['fonts/bangers-latin-400.woff2', 'fonts/barlow-latin-400.woff2', 'fonts/barlow-latin-600.woff2',
     'fonts/barlow-condensed-latin-700.woff2', 'fonts/barlow-condensed-latin-800.woff2']) {
     assert.ok(files.includes(f), f);
   }
@@ -82,10 +82,11 @@ test('icônes de l\'appli aux bonnes tailles et couleurs', () => {
   assert.strictEqual(size('icons/icon-512.png'), '512x512');
   assert.strictEqual(size('icons/icon-maskable-512.png'), '512x512');
   const m = JSON.parse(read('manifest.webmanifest'));
-  assert.strictEqual(m.background_color, '#0f0d0c');
-  assert.strictEqual(m.theme_color, '#0f0d0c');
+  assert.strictEqual(m.background_color, '#ffffff');
+  assert.strictEqual(m.theme_color, '#000000');
+  assert.ok(read('index.html').includes('<meta name="theme-color" content="#000000">'));
   const svg = read('icons/icon.svg');
-  assert.ok(svg.includes('#0f0d0c') && svg.includes('#c8102e'), 'logo aux couleurs tatami');
+  assert.ok(svg.includes('#ffe14d') && svg.includes('#000000'), 'logo manga : jaune et encre noire');
   assert.ok(!/<text/.test(svg), 'logo sans texte');
 });
 
@@ -97,6 +98,14 @@ test('le rouge ne sert pas pour du texte (contraste trop faible), seulement pour
     if (/(^|[\s;])color:\s*var\(--accent\)/.test(m[2]) && !/\.ico|\.icon|medal-ico/.test(sel)) bad.push(sel);
   }
   assert.deepStrictEqual(bad, []);
+});
+
+test('style manga : encre noire, papier blanc, police BD', () => {
+  const v = cssVars();
+  assert.strictEqual(v.ink, '#000000');
+  assert.strictEqual(v.bg, '#ffffff');
+  assert.ok(read('styles.css').includes('font-family: "Bangers"'));
+  assert.ok(!read('styles.css').includes('color-scheme: dark'));
 });
 
 test('pas de :has() dans la feuille de style (ignoré par iOS avant 15.4)', () => {

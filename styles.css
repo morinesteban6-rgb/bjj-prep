@@ -1,34 +1,43 @@
+@font-face { font-family: "Bangers"; font-weight: 400; font-display: swap; src: url("fonts/bangers-latin-400.woff2") format("woff2"); }
 @font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("fonts/barlow-latin-400.woff2") format("woff2"); }
 @font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("fonts/barlow-latin-600.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url("fonts/barlow-condensed-latin-700.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: swap; src: url("fonts/barlow-condensed-latin-800.woff2") format("woff2"); }
 
 :root {
-  /* Tatami : noir chaud, toile de kimono, rouge de la barrette de ceinture noire */
-  --bg: #0f0d0c;
-  --surface: #1a1715;
-  --surface-2: #24201d;
-  --line: #322c28;
-  --text: #f3ede6;
-  --muted: #a89f95;
-  --accent: #c8102e;      /* rouge de la barrette de ceinture noire */
-  --accent-press: #a50d26;
+  /* Manga : papier blanc, encre noire, trame grise ; rouge pour l'action, jaune pour les cartouches */
+  --ink: #000000;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #ececec;   /* trame claire : boutons secondaires, fonds de cases */
+  --line: #000000;
+  --text: #000000;
+  --muted: #545454;
+  --accent: #e4002b;      /* rouge d'action : boutons principaux, onomatopées */
+  --accent-press: #b8001f;
   --accent-text: #ffffff;
-  --danger: #ff7a45;      /* orange-rouge : distinct du rouge principal */
-  --ok: #4cc38a;
-  --belt-blanche: #f1ece4;
-  --belt-bleue: #1f5fbf;
-  --belt-violette: #6b3fa0;
+  --yellow: #ffe14d;      /* cartouches de narration, onglet actif */
+  --blue: #1d3bff;        /* bleu kimono : progression, XP */
+  --danger: #c2410c;
+  --ok: #0a7a3e;
+  --belt-blanche: #ffffff;
+  --belt-bleue: #1d3bff;
+  --belt-violette: #6b2fbf;
   --belt-marron: #7a4a2a;
-  --belt-noire: #141110;
-  --font-display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --belt-noire: #000000;
+  --font-display: "Bangers", "Arial Black", Impact, sans-serif;
+  --font-num: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
   --font-text: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --radius: 16px;
-  --radius-s: 10px;
-  --bone: #d9cfc4;        /* texte fort secondaire : dosages, chiffres */
-  /* Toile de kimono : trame croisée très discrète */
-  --weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M-1 1L1-1M0 6L6 0M5 7L7 5M-1 5L1 7M0 0L6 6M5-1L7 1' stroke='%23fff' stroke-opacity='.035' stroke-width='1'/%3E%3C/svg%3E");
-  --tap: 64px;            /* hauteur minimale des boutons : gros doigts, mains moites */
+  --radius: 4px;          /* cases de BD : coins presque droits */
+  --radius-s: 4px;
+  --stroke: 3px;          /* trait d'encre des cases */
+  --pop: 5px 5px 0 var(--ink);   /* ombre dure, décalée */
+  --pop-s: 3px 3px 0 var(--ink);
+  --bone: #1f1f1f;        /* texte fort secondaire : dosages, chiffres */
+  --weave: linear-gradient(transparent, transparent);
+  /* Trame de points (screentone) */
+  --tone: radial-gradient(circle, rgba(0, 0, 0, .16) 1.1px, transparent 1.4px) 0 0 / 7px 7px;
+  --tap: 64px;
   --nav-h: 76px;
 }
 
@@ -248,7 +257,7 @@ h2 {
 .comp-card .ico { color: var(--accent); }
 .comp-card[hidden] { display: none; }
 .comp-row { display: flex; gap: 10px; align-items: stretch; margin-top: 10px; }
-.comp-input { flex: 1; min-width: 0; color-scheme: dark; }
+.comp-input { flex: 1; min-width: 0; color-scheme: light; }
 .comp-clear { flex: none; width: auto; min-height: 0; padding: 0 16px; }
 
 /* Rappel de sauvegarde : barrette rouge sur le côté */
@@ -664,3 +673,157 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .review-card[hidden] { display: none; }
 .review-card .ico { color: var(--accent); flex: none; }
 .review-list { display: block; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+
+/* =====================================================================
+   Manga / BD : cases à trait d'encre, ombres dures, cartouches jaunes,
+   bulles pour le coach, traits de vitesse pour l'action.
+   ===================================================================== */
+html { font-synthesis: none; }
+body { background: var(--tone), var(--bg); }
+
+/* Chiffres : condensés et à chasse fixe (le chrono ne doit pas danser) */
+.wo-clock, .stepval, .stepbtn, .tile-value, .tatami-value, .level-value, .challenge-count,
+.record-value, .wo-target, .bw-unit, .tatami-tech li::before {
+  font-family: var(--font-num);
+}
+h2, .mat-details-title, .medal-name, .records-title, .belt-name, .celebrate-title, .wo-big,
+.wo-name, .wo-phase, .session-head .big, .block-title, .comp-card, .streak-line, .week-name, .btn, .toast {
+  font-weight: 400; letter-spacing: .03em;
+}
+
+/* Barre du haut : bandeau d'encre, titre en lettrage BD */
+.topbar { background: var(--ink); color: #ffffff; padding-bottom: 12px; }
+.topbar::after { height: 6px; bottom: -6px; background: var(--yellow); border-bottom: 3px solid var(--ink); box-sizing: content-box; }
+.topbar h1 { font-weight: 400; font-size: clamp(1.9rem, 10vw, 2.5rem); letter-spacing: .04em; text-transform: none; }
+.version { color: #c9c9c9; }
+.back { background: #ffffff; color: var(--ink); border: 3px solid #ffffff; }
+main { padding-top: 26px; }
+
+/* Cases */
+.card, .ex, .stepper, .tile, .record-item, .tpl-card {
+  background: #ffffff; border: var(--stroke) solid var(--ink); border-radius: var(--radius); box-shadow: var(--pop);
+}
+.view, #sessionBox, .hist-content, .profile, .wo { gap: 18px; }
+h2 { font-size: 1.75rem; line-height: 1.05; }
+
+/* Boutons : à l'appui, la case s'enfonce dans son ombre */
+.btn {
+  border: var(--stroke) solid var(--ink); border-radius: var(--radius-s); box-shadow: var(--pop-s);
+  background: #ffffff; color: var(--ink); font-size: 1.5rem;
+  transition: transform .06s, box-shadow .06s;
+}
+.btn:active { transform: translate(3px, 3px); box-shadow: none; filter: none; }
+.btn-primary { background: var(--accent); color: var(--accent-text); }
+.btn-primary:active { background: var(--accent-press); }
+.btn-big { font-size: 1.9rem; box-shadow: var(--pop); }
+.btn-big:active { transform: translate(5px, 5px); }
+.btn-ghost { background: #ffffff; box-shadow: none; border-width: 2px; color: var(--ink); font-size: 1.25rem; }
+.btn-danger { color: var(--danger); border-color: var(--danger); box-shadow: none; background: #ffffff; }
+.wo .btn-big { box-shadow: var(--pop); }
+
+/* Choix : des bulles */
+.chip {
+  border: 2.5px solid var(--ink); border-radius: 999px; box-shadow: none;
+  background: #ffffff; color: var(--ink);
+}
+.chips-days .chip, .chips-time .chip, .chips-kind .chip, .chips-medal .chip, .chips-3 .chip { border-radius: var(--radius-s); }
+.chips-days .chip { font-family: var(--font-display); font-weight: 400; font-size: 1.25rem; letter-spacing: .03em; }
+.chip[aria-pressed="true"] { background: var(--yellow); color: var(--ink); box-shadow: var(--pop-s); }
+
+/* Barre d'onglets : l'onglet actif est surligné au feutre jaune */
+.bottomnav { background: #ffffff; border-top: var(--stroke) solid var(--ink); }
+.navbtn { color: var(--muted); }
+.navbtn[aria-current="page"] { color: var(--ink); }
+.navbtn[aria-current="page"]::before { content: none; }
+.navbtn .ico { padding: 3px 14px; border: 2.5px solid transparent; border-radius: 999px; }
+.navbtn[aria-current="page"] .ico { color: var(--ink); background: var(--yellow); border-color: var(--ink); }
+
+/* Séance du jour : le coach parle dans une bulle */
+.session-head .big { font-size: 2.5rem; text-transform: none; line-height: 1; }
+.pill { background: var(--yellow); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; font-weight: 700; }
+#sessionReason {
+  position: relative; margin: 14px 0 6px; padding: 12px 16px;
+  color: var(--ink); background: #ffffff; border: 2.5px solid var(--ink); border-radius: 22px;
+}
+#sessionReason::before {
+  content: ""; position: absolute; left: 26px; top: -14px; width: 22px; height: 14px;
+  background: var(--ink); clip-path: polygon(0 100%, 30% 0, 100% 100%);
+}
+#sessionReason::after {
+  content: ""; position: absolute; left: 29px; top: -9px; width: 16px; height: 10px;
+  background: #ffffff; clip-path: polygon(0 100%, 30% 0, 100% 100%);
+}
+/* Titres de blocs : cartouche de narration */
+.block-title {
+  align-self: flex-start; margin: 12px 0 0; padding: 2px 12px 0;
+  background: var(--yellow); color: var(--ink); border: var(--stroke) solid var(--ink);
+  font-size: 1.45rem; transform: rotate(-1.2deg);
+}
+.comp-card, .reminder, .review-card { box-shadow: inset 8px 0 0 var(--accent), var(--pop); }
+.comp-card { text-transform: none; font-size: 1.55rem; }
+
+/* Séance en cours */
+.progress { height: 16px; background: #ffffff; border: 2.5px solid var(--ink); border-radius: 999px; }
+.progress-bar { background: var(--blue); }
+.wo-name { font-size: 2.5rem; text-transform: none; }
+.wo-target { color: var(--ink); }
+/* Repos et chrono : traits de vitesse autour du compteur */
+.wo-timer, .rounds-timer {
+  background:
+    radial-gradient(ellipse 46% 40% at 50% 52%, #ffffff 62%, transparent 63%),
+    repeating-conic-gradient(from 0deg at 50% 52%, #ffffff 0deg 5deg, #e2e2e2 5deg 7deg);
+}
+.wo-phase { font-size: 1.9rem; text-transform: none; }
+.wo-clock { color: var(--ink); text-shadow: 5px 5px 0 var(--yellow); }
+.stepper-label, .stepper-unit { color: var(--ink); }
+.stepbtn { background: var(--yellow); color: var(--ink); border: var(--stroke) solid var(--ink); box-shadow: var(--pop-s); }
+.stepbtn:active { transform: translate(3px, 3px); box-shadow: none; filter: none; }
+.stepval { background: #ffffff; color: var(--ink); box-shadow: none; border: var(--stroke) solid var(--ink); }
+.mat-details .stepper { background: #ffffff; }
+.mat-details .stepbtn, .rounds-count .stepbtn { background: var(--yellow); }
+.mat-details .stepval { background: #ffffff; }
+.wo-big { font-size: 3rem; text-transform: none; }
+.records { background: var(--yellow); border: 2.5px solid var(--ink); box-shadow: var(--pop-s); padding-left: 14px; }
+.records-title .ico { color: var(--ink); }
+
+/* Champs */
+.select, .tpl-name, .mat-notes, .comp-input {
+  background: #ffffff; color: var(--ink); border: var(--stroke) solid var(--ink); box-shadow: none;
+}
+.mat-notes:focus { box-shadow: var(--pop-s); }
+
+/* Profil */
+.belt { border: var(--stroke) solid var(--ink); box-shadow: var(--pop); }
+.belt-noire { box-shadow: var(--pop); }
+.belt-tip { background: var(--ink); }
+.belt-stripe { background: rgba(255, 255, 255, .14); }
+.belt-stripe.on { background: #ffffff; }
+.belt-name { text-transform: none; font-size: 2.6rem; }
+.meter span { background: #ffffff; border: 1.5px solid var(--ink); }
+.meter span.on { background: var(--ink); }
+.meter span.tip { background: var(--accent); }
+.medal { border: 2px dashed var(--muted); box-shadow: none; }
+.medal.earned { background: var(--yellow); border: var(--stroke) solid var(--ink); box-shadow: var(--pop-s); }
+.medal.earned .medal-ico { color: var(--ink); }
+.challenge-check { border: 2.5px solid var(--ink); box-shadow: none; border-radius: 4px; }
+.challenge.done .challenge-check { background: var(--blue); }
+.ex-mine { background: #ffffff; border: 2px solid var(--ink); }
+.cal-day { background: #ffffff; border: 1.5px solid var(--ink); color: var(--ink); }
+.cal-empty { border: 0; }
+.cal-day.prep { background: var(--ink); color: #ffffff; }
+.cal-day.today { box-shadow: var(--pop-s); }
+.tile-value { font-size: 2.8rem; }
+
+/* Fête : éclat jaune en rayons, case qui claque */
+.celebrate {
+  background: repeating-conic-gradient(from 0deg at 50% 45%, var(--yellow) 0deg 9deg, #ffffff 9deg 18deg);
+}
+.celebrate-card { border: 4px solid var(--ink); box-shadow: 8px 8px 0 var(--ink); }
+.celebrate-ico { border: 4px solid var(--ink); }
+.celebrate-title { font-size: 2.8rem; text-transform: none; }
+.celebrate-text { color: var(--ink); }
+.toast { background: var(--ink); color: #ffffff; border: 2px solid #ffffff; box-shadow: var(--pop-s); font-size: 1.3rem; }
+@media (prefers-reduced-motion: reduce) {
+  .btn:active, .stepbtn:active { transform: none; }
+}
+.wo-timer .muted, .rounds-timer .muted { display: inline-block; color: var(--ink); background: #ffffff; padding: 2px 8px; }

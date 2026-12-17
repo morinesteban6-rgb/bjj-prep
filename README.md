@@ -77,3 +77,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 49 : les jours de JJB, les techniques « à revoir » s'affichent sur l'écran Séance
 - [x] Étape 50 : max estimé (1RM) et charges à 90/80/70 % dans la fiche des exercices chargés
 - [x] Étape 51 : corriger la dernière série validée par erreur (pendant le repos ou à la fin)
+- [x] Étape 52 : nouveau design manga / BD (cases à l'encre, bulles, traits de vitesse, police Bangers, nouveau logo)
