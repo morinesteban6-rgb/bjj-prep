@@ -125,3 +125,19 @@ function categoryBalance(history, today) {
   const lagging = strength.reduce((a, b) => a + b, 0) >= 12 && min < max / 2 ? BALANCE_STRENGTH[strength.indexOf(min)] : null;
   return { rows, total: rows.reduce((n, r) => n + r.sets, 0), lagging };
 }
+
+// Semaine légère conseillée : les 5 dernières semaines complètes ont chacune au moins 2 séances de prépa,
+// et aucune semaine légère n'a été prise pendant ces 5 semaines (lastDeload : lundi 'YYYY-MM-DD').
+const DELOAD_WEEKS = 5;
+const DELOAD_MIN_SESSIONS = 2;
+
+function needsDeload(history, today, lastDeload = null) {
+  const counts = new Map();
+  for (const h of history) if (h.date) counts.set(weekKey(h.date), (counts.get(weekKey(h.date)) || 0) + 1);
+  let wk = weekKey(today);
+  for (let i = 0; i < DELOAD_WEEKS; i++) {
+    wk = previousWeek(wk);
+    if (wk === lastDeload || (counts.get(wk) || 0) < DELOAD_MIN_SESSIONS) return false;
+  }
+  return true;
+}

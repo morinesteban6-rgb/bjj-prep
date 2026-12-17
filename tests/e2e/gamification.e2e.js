@@ -240,6 +240,8 @@ async function waitForServer(url) {
     await page.click('[data-tpl-delete]');
     assert.strictEqual(await page.locator('.tpl-card').count(), 0);
     await page.click('.navbtn[data-view=historique]');
+    // Semaine légère : pas proposée sans 5 semaines bien remplies.
+    assert.strictEqual(await page.evaluate(() => needsDeload(loadHistory(), new Date())), false);
     // Bibliothèque : fiche perso des exercices déjà faits.
     assert.ok(await page.evaluate(() => exerciseFacts(loadHistory()).size > 0));
     // Chrono de séance.

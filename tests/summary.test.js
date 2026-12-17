@@ -115,3 +115,15 @@ test('équilibre des 4 dernières semaines : séries par famille et famille en r
   assert.strictEqual(categoryBalance([s('2026-12-18', [ex('jambes', 4)])], today).lagging, null, 'trop peu de séries pour juger');
   assert.strictEqual(categoryBalance([], today).total, 0);
 });
+
+test('semaine légère proposée après 5 semaines d\'affilée bien remplies', () => {
+  const { needsDeload } = loadScripts(['settings.js', 'exercises.js', 'generator.js', 'ranks.js', 'summary.js'], ['needsDeload']);
+  const s = (date) => ({ date, exercises: [] });
+  // jeudi 17 déc. 2026 ; semaines complètes précédentes : 9/11, 16/11, 23/11, 30/11, 7/12
+  const today = new Date(2026, 11, 17, 10);
+  const weeks = ['2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07'];
+  const two = weeks.flatMap((m) => { const [y, mo, d] = m.split('-').map(Number); return [s(m), s(`${y}-${String(mo).padStart(2, '0')}-${String(d + 2).padStart(2, '0')}`)]; });
+  assert.strictEqual(needsDeload(two, today), true);
+  assert.strictEqual(needsDeload(two.slice(1), today), false, 'une semaine avec une seule séance');
+  assert.strictEqual(needsDeload([], today), false);
+});

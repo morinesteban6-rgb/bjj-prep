@@ -302,3 +302,17 @@ test('refaire une séance passée : mêmes exercices, mêmes séries et objectif
   assert.match(s.reason, /10 déc/);
   assert.strictEqual(repeatSession({ ...entry, exercises: [] }, base(), ven), null);
 });
+
+test('semaine légère : mêmes exercices, une série de moins (2 au moins), la mobilité ne bouge pas', () => {
+  const { generateSession, deloadSession } = loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['generateSession', 'deloadSession']);
+  const s = generateSession(base(), ven);
+  const d = deloadSession(s);
+  const a = s.blocks.flatMap((b) => b.items);
+  const b = d.blocks.flatMap((x) => x.items);
+  assert.strictEqual(b.map((it) => it.ex.id).join(), a.map((it) => it.ex.id).join());
+  a.forEach((it, i) => {
+    const want = it.ex.cat === 'mobilite' || it.sets <= 2 ? it.sets : it.sets - 1;
+    assert.strictEqual(b[i].sets, want, it.ex.id);
+  });
+  assert.ok(d.minutes <= s.minutes);
+});

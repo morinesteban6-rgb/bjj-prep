@@ -29,6 +29,10 @@
           <div class="chips chips-time" id="timeChips" aria-label="Temps disponible"></div>
           <button class="chip chip-tired" id="tiredChip" type="button" aria-pressed="false">Fatigué aujourd'hui</button>
         </div>
+        <div class="card deload-card" id="deloadCard" hidden>
+          <p id="deloadText"></p>
+          <button class="btn btn-small" id="deloadBtn" type="button"></button>
+        </div>
         <button class="card reminder" id="backupReminder" data-goto="sauvegarde" hidden><span class="ico" data-icon="sauvegarde"></span><span class="reminder-text"></span> Pense à exporter une sauvegarde.</button>
         <div class="card done-today" id="doneToday" hidden><span class="ico" data-icon="check"></span>Séance enregistrée aujourd'hui. Bien joué !</div>
         <button class="btn btn-primary btn-big" id="startBtn"><span class="ico" data-icon="play"></span>Démarrer la séance</button>

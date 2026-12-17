@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.46.0';
+const APP_VERSION = '0.47.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -398,6 +398,31 @@ function saveToday(dateStr, patch) {
 
 let currentSession = null;
 
+// Semaine légère (décharge) : lundi de la semaine choisie, ou null.
+const DELOAD_KEY = 'bjjprep.deload';
+function deloadWeek() {
+  const v = localStorage.getItem(DELOAD_KEY);
+  return isDateKey(v) ? v : null;
+}
+function renderDeloadCard(now, active) {
+  const card = document.getElementById('deloadCard');
+  const offer = !active && needsDeload(loadHistory(), now, deloadWeek());
+  card.hidden = !!wo || !(active || offer);
+  if (card.hidden) return;
+  document.getElementById('deloadText').textContent = active
+    ? 'Semaine légère en cours : une série de moins partout, mêmes exercices. Garde des charges confortables.'
+    : '5 semaines d\'affilée bien remplies ! Une semaine légère aide à récupérer et à repartir plus fort.';
+  document.getElementById('deloadBtn').textContent = active ? 'Annuler la semaine légère' : 'Faire une semaine légère';
+}
+document.getElementById('deloadBtn').addEventListener('click', () => {
+  const wk = weekKey(new Date());
+  try {
+    if (deloadWeek() === wk) localStorage.removeItem(DELOAD_KEY);
+    else localStorage.setItem(DELOAD_KEY, wk);
+  } catch { /* stockage bloqué : rien */ }
+  renderSession();
+});
+
 // Échauffement avant le JJB et récup après : séances guidées courtes (cachées pendant une séance en cours).
 const QUICK_SESSIONS = [['warmupBtn', generateWarmup, 'Échauffement avant le JJB'], ['cooldownBtn', generateCooldown, 'Récup après le JJB']];
 function renderQuickButtons() {
@@ -431,6 +456,12 @@ function renderSession() {
     session = easeSession(session);
     session.reason = `Jour de fatigue : une série de moins, pas d'explosivité. ${session.reason}`;
   }
+  const deload = deloadWeek() === weekKey(now);
+  if (deload && session.type !== 'legere') {
+    session = deloadSession(session);
+    session.reason = `Semaine légère : une série de moins pour récupérer. ${session.reason}`;
+  }
+  renderDeloadCard(now, deload);
   if (isRestDay(settings, now) && session.type !== 'legere') {
     session.reason = `Jour de repos prévu : récupère, ou fais la séance si tu en as envie. ${session.reason}`;
   }

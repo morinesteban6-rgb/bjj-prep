@@ -645,3 +645,7 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .ex-mine p { margin: 4px 0; }
 .ex-mine-line { color: var(--text); }
 .ex-mine .ico { margin-right: 6px; }
+
+/* Semaine légère */
+.deload-card p { margin: 0 0 10px; }
+.deload-card .btn { width: 100%; margin: 0; }

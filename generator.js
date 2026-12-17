@@ -329,6 +329,15 @@ function easeSession(session) {
   return { ...session, blocks, minutes: estimateMinutes(blocks) };
 }
 
+// Semaine légère (décharge) : mêmes exercices, une série de moins (jamais sous 2), la mobilité ne bouge pas.
+function deloadSession(session) {
+  const blocks = session.blocks.map((b) => ({
+    ...b,
+    items: b.items.map((it) => (it.ex.cat !== 'mobilite' && it.sets > 2 ? { ...it, sets: it.sets - 1 } : { ...it })),
+  }));
+  return { ...session, blocks, minutes: estimateMinutes(blocks) };
+}
+
 function fitSession(session, maxMinutes) {
   let blocks = session.blocks.map((b) => ({ title: b.title, items: b.items.map((it) => ({ ...it })) }));
   const est = () => estimateMinutes(blocks);
