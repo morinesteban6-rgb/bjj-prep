@@ -40,3 +40,22 @@ function isBarbell(id) {
   const ex = EXERCISES.find((x) => x.id === id);
   return !!(ex && ex.loaded && ex.equip && ex.equip[0] && ex.equip[0].length === 1 && ex.equip[0][0] === 'barre');
 }
+
+// Séries d'échauffement avant la 1re série lourde : barre seule, puis ~50 %, 70 %, 85 %.
+// Arrondi au plus petit écart faisable (2,5 kg ou 5 lb) ; pas de doublon, rien de trop proche de la charge.
+const WARMUP_STEPS = [[0, 10], [0.5, 5], [0.7, 3], [0.85, 1]];
+
+function warmupSets(total, unit) {
+  const set = PLATES[unit] || PLATES.kg;
+  const inc = set.plates[set.plates.length - 1] * 2;
+  if (!(total >= set.bar * 2)) return [];
+  const out = [];
+  for (const [pct, reps] of WARMUP_STEPS) {
+    const weight = pct ? Math.round((total * pct) / inc) * inc : set.bar;
+    const w = Math.max(set.bar, weight);
+    if (out.length && w <= out[out.length - 1].weight) continue;
+    if (w >= total - 2 * inc) continue;
+    out.push({ reps, weight: w });
+  }
+  return out;
+}

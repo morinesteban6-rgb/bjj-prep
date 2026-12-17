@@ -629,3 +629,9 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .balance-row.lagging .balance-label { color: var(--text); }
 .balance-hint { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; color: var(--text); }
 .wo-note { margin-top: 12px; }
+
+/* Séries d'échauffement à la barre */
+.wo-warmup { padding: 12px 16px; }
+.wo-warmup summary { font-weight: 700; cursor: pointer; }
+.wo-warmup-list { margin: 10px 0 0; padding-left: 18px; color: var(--bone); }
+.wo-warmup-list li { margin: 4px 0; font-variant-numeric: tabular-nums; }

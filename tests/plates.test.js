@@ -28,3 +28,13 @@ test('texte des disques et exercices à la barre', () => {
   assert.ok(!isBarbell('tractions'));
   assert.ok(!isBarbell('inconnu'));
 });
+
+test('séries d\'échauffement avant une charge lourde à la barre', () => {
+  const { warmupSets } = loadScripts(['exercises.js', 'plates.js'], ['warmupSets']);
+  const txt = (w, u) => warmupSets(w, u).map((s) => `${s.reps}x${s.weight}`).join(' ');
+  assert.strictEqual(txt(100, 'kg'), '10x20 5x50 3x70 1x85');
+  assert.strictEqual(txt(60, 'kg'), '10x20 5x30 3x42.5 1x50', 'arrondi à 2,5 kg');
+  assert.strictEqual(txt(40, 'kg'), '10x20 3x27.5', 'charge légère : peu de séries, sans doublon ni charge trop proche');
+  assert.strictEqual(txt(30, 'kg'), '', 'trop léger : pas d\'échauffement');
+  assert.strictEqual(txt(225, 'lb'), '10x45 5x115 3x160 1x190', 'arrondi à 5 lb');
+});

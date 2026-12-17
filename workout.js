@@ -503,6 +503,13 @@ function renderWorkout() {
       const plates = el('p', 'muted small center', platesText(wo.draft.weight, wo.unit));
       plates.id = 'woPlates';
       nodes.push(plates);
+      // Avant la 1re série : les séries d'échauffement (repliées).
+      if (wo.pos.set === 0 && !it.log.length) {
+        const d = el('details', 'card wo-warmup');
+        d.id = 'woWarmup';
+        d.append(el('summary', null, 'Séries d\'échauffement'), el('ul', 'wo-warmup-list'));
+        nodes.push(d);
+      }
     }
     const done = iconEl('button', 'btn btn-primary btn-big', 'check', 'Série faite');
     done.dataset.act = 'done';
@@ -523,6 +530,7 @@ function renderWorkout() {
   row.append(skip, pause);
   nodes.push(row);
   root.replaceChildren(...nodes);
+  updatePlates();
 }
 
 /* ---------- Actions ---------- */
@@ -531,6 +539,15 @@ function renderWorkout() {
 function updatePlates() {
   const p = document.getElementById('woPlates');
   if (p && wo && wo.draft) p.textContent = platesText(wo.draft.weight, wo.unit);
+  const warm = document.getElementById('woWarmup');
+  if (!warm || !wo || !wo.draft) return;
+  const sets = warmupSets(wo.draft.weight, wo.unit);
+  warm.hidden = !sets.length;
+  warm.querySelector('ul').replaceChildren(...sets.map((x) => {
+    const r = platesFor(x.weight, wo.unit);
+    const how = r.plates.length ? `par côté : ${r.plates.map(plateNum).join(' + ')}` : 'barre seule';
+    return el('li', null, `${x.reps} × ${plateNum(x.weight)} ${wo.unit} · ${how}`);
+  }));
 }
 
 function readDraftInputs() {

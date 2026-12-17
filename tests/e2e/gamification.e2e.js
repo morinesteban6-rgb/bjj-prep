@@ -240,6 +240,8 @@ async function waitForServer(url) {
     await page.click('[data-tpl-delete]');
     assert.strictEqual(await page.locator('.tpl-card').count(), 0);
     await page.click('.navbtn[data-view=historique]');
+    // Séries d'échauffement à la barre.
+    assert.strictEqual(await page.evaluate(() => warmupSets(100, 'kg').length), 4);
     // Calcul des disques pour la barre.
     assert.strictEqual(await page.evaluate(() => platesText(100, 'kg')), 'Par côté : 25 + 15 (barre de 20 kg)');
     // Note de séance : champ présent sur l'écran de fin (vérifié par le test navigateur), gardée à l'import.
