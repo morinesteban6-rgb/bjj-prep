@@ -1,0 +1,109 @@
+'use strict';
+
+/*
+  Défi du jour, coffres et tenue du personnage.
+  Un coffre se gagne à chaque défi réussi (défis de la semaine et défi du jour). Le nombre de coffres
+  gagnés est recalculé à partir des données ; seuls le nombre de coffres ouverts et la tenue choisie
+  sont mémorisés (CHESTS_KEY). Les objets sortent toujours dans le même ordre (UNLOCKS).
+  Pas de défi les jours de repos prévus : se reposer fait partie de l'entraînement.
+*/
+
+const CHESTS_KEY = 'bjjprep.chests';
+
+const daySets = (d) => d.history.reduce((n, h) => n + (h.exercises || []).reduce((k, e) => k + e.log.length, 0), 0);
+
+const DAILY_PREP = [
+  { id: 'jour_seance', text: 'Termine ta séance de prépa', target: 1, count: (d) => d.history.length },
+  { id: 'jour_series', text: 'Valide 12 séries', target: 12, count: daySets },
+  {
+    id: 'jour_mobilite', text: 'Fais 2 exercices de mobilité', target: 2,
+    count: (d) => d.history.reduce((n, h) => n + (h.exercises || []).filter((e) => e.cat === 'mobilite' && e.log.length).length, 0),
+  },
+];
+const DAILY_BJJ = [
+  { id: 'jour_jjb', text: 'Note ton entraînement de JJB', target: 1, count: (d) => d.mats.length },
+  { id: 'jour_rounds', text: 'Note au moins 4 rounds', target: 4, count: (d) => d.mats.reduce((n, m) => n + (m.rounds || 0), 0) },
+  {
+    id: 'jour_echauffement', text: 'Fais l\'échauffement JJB avant le tatami', target: 1,
+    count: (d) => d.history.filter((h) => h.label === 'Échauffement JJB').length,
+  },
+];
+
+// Défi du jour (ou null un jour de repos prévu). Même jour, même défi.
+function dailyChallenge(settings, date) {
+  if (isRestDay(settings, date)) return null;
+  const bjj = (settings.bjjDays || []).includes(DAY_KEYS[date.getDay()]);
+  const pool = bjj ? DAILY_BJJ : DAILY_PREP;
+  const c = pool[Math.floor(seededRandom('jour#' + dateKey(date))() * pool.length)];
+  return { ...c, bjj };
+}
+
+function dailyStatus(settings, history, mats, date) {
+  const c = dailyChallenge(settings, date);
+  if (!c) return null;
+  const key = dateKey(date);
+  const n = c.count({ history: history.filter((h) => h.date === key), mats: mats.filter((m) => m.date === key) });
+  return { id: c.id, text: c.text, bjj: c.bjj, count: Math.min(n, c.target), target: c.target, done: n >= c.target };
+}
+
+// Défis du jour réussis, jusqu'à aujourd'hui compris.
+function dailyDoneCount(settings, history, mats, today) {
+  const limit = dateKey(today);
+  const days = new Set([...history, ...mats].map((a) => a.date).filter((d) => d <= limit));
+  let n = 0;
+  for (const d of days) {
+    const s = dailyStatus(settings, history, mats, new Date(d + 'T12:00:00'));
+    if (s && s.done) n++;
+  }
+  return n;
+}
+
+function chestsEarned(settings, history, mats, today) {
+  return challengesDoneCount(history, mats, today) + dailyDoneCount(settings, history, mats, today);
+}
+
+/* ---------- Objets ---------- */
+
+const GI_WHITE = { front: '#ffffff', back: '#d6d6d6' };
+const UNLOCKS = [
+  { id: 'bandeau_rouge', kind: 'band', name: 'Bandeau rouge', color: '#e4002b' },
+  { id: 'gi_bleu', kind: 'gi', name: 'Kimono bleu', front: '#1d3bff', back: '#1229b8' },
+  { id: 'bandeau_jaune', kind: 'band', name: 'Bandeau jaune', color: '#ffe14d' },
+  { id: 'gi_noir', kind: 'gi', name: 'Kimono noir', front: '#3a3a3a', back: '#1c1c1c' },
+  { id: 'bandeau_bleu', kind: 'band', name: 'Bandeau bleu', color: '#1d3bff' },
+  { id: 'gi_rouge', kind: 'gi', name: 'Kimono rouge', front: '#e4002b', back: '#a3001f' },
+  { id: 'bandeau_noir', kind: 'band', name: 'Bandeau noir', color: '#000000' },
+  { id: 'gi_jaune', kind: 'gi', name: 'Kimono jaune', front: '#ffe14d', back: '#d9b500' },
+];
+
+function sanitizeChests(v) {
+  const s = { opened: 0, gi: null, band: null };
+  if (!v || typeof v !== 'object') return s;
+  if (Number.isInteger(v.opened) && v.opened > 0) s.opened = Math.min(v.opened, UNLOCKS.length);
+  const owned = UNLOCKS.slice(0, s.opened);
+  if (owned.some((u) => u.kind === 'gi' && u.id === v.gi)) s.gi = v.gi;
+  if (owned.some((u) => u.kind === 'band' && u.id === v.band)) s.band = v.band;
+  return s;
+}
+
+function loadChests() {
+  try { return sanitizeChests(JSON.parse(localStorage.getItem(CHESTS_KEY))); } catch { return sanitizeChests(null); }
+}
+function saveChests(s) {
+  try { localStorage.setItem(CHESTS_KEY, JSON.stringify(s)); } catch { /* stockage bloqué */ }
+}
+
+// Couleurs à passer au dessin du personnage.
+function chestOutfit(s) {
+  const gi = UNLOCKS.find((u) => u.id === s.gi);
+  const band = UNLOCKS.find((u) => u.id === s.band);
+  return { gi: gi ? { front: gi.front, back: gi.back } : GI_WHITE, band: band ? band.color : null };
+}
+
+// Coffres gagnés pas encore ouverts (0 quand tout est débloqué).
+function chestsToOpen(now = new Date()) {
+  const s = loadChests();
+  const left = UNLOCKS.length - s.opened;
+  if (left <= 0) return 0;
+  return Math.max(0, Math.min(left, chestsEarned(settings, loadHistory(), loadMats(), now) - s.opened));
+}

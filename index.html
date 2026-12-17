@@ -29,6 +29,15 @@
             <p class="flame-freeze" id="flameFreeze"></p>
           </div>
         </div>
+        <div class="card daily-card" id="dailyCard" hidden>
+          <span class="ico daily-ico" data-icon="coffre"></span>
+          <div class="daily-body">
+            <p class="daily-title">Défi du jour</p>
+            <p class="daily-text" id="dailyText"></p>
+            <div class="progress"><div class="progress-bar" id="dailyBar"></div></div>
+            <p class="muted small" id="dailyNote"></p>
+          </div>
+        </div>
         <div class="card comp-card" id="compCard" hidden><span class="ico" data-icon="medaille"></span><span id="compText"></span></div>
         <div class="card session-head">
           <p class="muted small" id="sessionDay"></p>
@@ -359,7 +368,7 @@
   <nav class="bottomnav" aria-label="Navigation">
     <button class="navbtn" data-view="seance"><span class="ico" data-icon="seance"></span><span>Séance</span></button>
     <button class="navbtn" data-view="historique"><span class="ico" data-icon="historique"></span><span>Historique</span></button>
-    <button class="navbtn" data-view="profil"><span class="ico" data-icon="profil"></span><span>Profil</span></button>
+    <button class="navbtn" data-view="profil"><span class="ico" data-icon="profil"></span><span>Profil</span><span class="nav-dot" id="chestDot" hidden></span></button>
     <button class="navbtn" data-view="reglages"><span class="ico" data-icon="reglages"></span><span>Réglages</span></button>
   </nav>
 
@@ -370,6 +379,7 @@
       <p class="celebrate-ico" id="celebrateIco"></p>
       <p class="celebrate-title" id="celebrateTitle"></p>
       <p class="celebrate-text" id="celebrateText"></p>
+      <div class="celebrate-figure" id="celebrateFigure" hidden></div>
       <div class="celebrate-xp" id="celebrateXp" hidden>
         <p class="xp-gain"><span id="xpGain">+0</span> XP</p>
         <div class="xp-bar" aria-hidden="true"><span id="xpBar"></span></div>
@@ -395,6 +405,7 @@
   <script src="plates.js"></script>
   <script src="rewards.js"></script>
   <script src="streak.js"></script>
+  <script src="chests.js"></script>
   <script src="profile.js"></script>
   <script src="figure.js"></script>
   <script src="workout.js"></script>

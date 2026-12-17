@@ -48,6 +48,7 @@ function renderProfile() {
     ? `${state.xp} points · palier maximum atteint`
     : `${state.xp} points · encore ${b.xpToNext} avant ${next}`));
   nodes.push(beltCard);
+  nodes.push(chestCard(), outfitCard());
 
   // Série
   const s = state.streak;
@@ -170,7 +171,90 @@ function renderProfile() {
 /* ---------- Animations ---------- */
 
 let celebrateQueue = [];
-const CELEBRATE_ICONS = { belt: 'profil', level: 'force', medal: 'medaille' };
+const CELEBRATE_ICONS = { belt: 'profil', level: 'force', medal: 'medaille', chest: 'coffre' };
+
+/* ---------- Coffres et tenue ---------- */
+
+function outfitSvg(outfit) {
+  return `<svg viewBox="0 -28 200 188" class="figure" role="img" aria-label="Ton personnage">${figureMarkup(FIGURE_VICTORY, figureBelt(), outfit)}</svg>`;
+}
+function chestSvg() {
+  return '<svg viewBox="0 0 96 80" class="chest-svg" aria-hidden="true">'
+    + '<path d="M10 34 V26 C10 14 18 8 30 8 H66 C78 8 86 14 86 26 V34 Z" fill="#e4002b" stroke="#000000" stroke-width="4" stroke-linejoin="round"/>'
+    + '<rect x="10" y="34" width="76" height="38" fill="#ffe14d" stroke="#000000" stroke-width="4"/>'
+    + '<path d="M28 8 V72 M68 8 V72" stroke="#000000" stroke-width="4"/>'
+    + '<rect x="40" y="28" width="16" height="20" rx="2" fill="#ffffff" stroke="#000000" stroke-width="4"/>'
+    + '<circle cx="48" cy="38" r="3" fill="#000000"/></svg>';
+}
+
+function chestCard() {
+  const s = loadChests();
+  const n = chestsToOpen();
+  const card = el('div', 'card chest-card' + (n ? ' ready' : ''));
+  const art = el('div', 'chest-art');
+  art.innerHTML = chestSvg();
+  card.append(art);
+  const body = el('div', 'chest-body');
+  const all = s.opened >= UNLOCKS.length;
+  body.append(el('p', 'chest-title', all ? 'Collection complète !' : n ? `${n} coffre${n > 1 ? 's' : ''} à ouvrir` : 'Aucun coffre à ouvrir'));
+  body.append(el('p', 'muted small', all
+    ? 'Tous les objets sont débloqués. Bravo !'
+    : `Un coffre par défi réussi (semaine et jour). ${s.opened} / ${UNLOCKS.length} objets.`));
+  card.append(body);
+  if (n) {
+    const btn = iconEl('button', 'btn btn-primary chest-btn', 'coffre', 'Ouvrir un coffre');
+    btn.id = 'openChestBtn';
+    btn.type = 'button';
+    btn.addEventListener('click', openChest);
+    card.append(btn);
+  }
+  return card;
+}
+
+function outfitCard() {
+  const s = loadChests();
+  const card = el('div', 'card outfit-card');
+  card.append(el('h2', null, 'Ma tenue'));
+  const fig = el('div', 'outfit-figure');
+  fig.innerHTML = outfitSvg(chestOutfit(s));
+  card.append(fig);
+  const owned = UNLOCKS.slice(0, s.opened);
+  const row = (label, kind, none) => {
+    card.append(el('p', 'muted small', label));
+    const chips = el('div', 'chips');
+    for (const [id, name] of [[null, none], ...owned.filter((u) => u.kind === kind).map((u) => [u.id, u.name])]) {
+      const c = el('button', 'chip', name);
+      c.type = 'button';
+      c.dataset.outfit = kind;
+      c.setAttribute('aria-pressed', String(s[kind] === id));
+      c.addEventListener('click', () => {
+        const cur = loadChests();
+        cur[kind] = id;
+        saveChests(sanitizeChests(cur));
+        renderProfile();
+      });
+      chips.append(c);
+    }
+    card.append(chips);
+  };
+  row('Kimono', 'gi', 'Blanc');
+  row('Bandeau', 'band', 'Aucun');
+  if (!owned.length) card.append(el('p', 'muted small', 'Ouvre des coffres pour débloquer des kimonos et des bandeaux.'));
+  return card;
+}
+
+function openChest() {
+  if (!chestsToOpen()) return;
+  const s = loadChests();
+  const item = UNLOCKS[s.opened];
+  s.opened++;
+  s[item.kind] = item.id; // le nouvel objet est porté tout de suite
+  saveChests(s);
+  celebrateQueue.push({ kind: 'chest', title: 'Coffre ouvert !', text: `${item.name} débloqué. Ton personnage le porte déjà.`, outfit: chestOutfit(s) });
+  showNextCelebration();
+  renderProfile();
+  renderChestDot();
+}
 
 function loadSeen() {
   try {
@@ -207,6 +291,12 @@ function showNextCelebration() {
   const xpBox = document.getElementById('celebrateXp');
   xpBox.hidden = item.kind !== 'xp';
   if (item.kind === 'xp') animateXp(item.reward);
+  const figBox = document.getElementById('celebrateFigure');
+  figBox.hidden = item.kind !== 'chest';
+  if (item.kind === 'chest') {
+    figBox.innerHTML = outfitSvg(item.outfit);
+    if (!reducedMotion()) confetti();
+  }
   box.hidden = false;
   box.classList.remove('pop');
   void box.offsetWidth; // relance l'animation

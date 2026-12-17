@@ -81,3 +81,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 53 : personnage en kimono animé pour chaque exercice (séance, repos, bibliothèque)
 - [x] Étape 54 : flamme du jour (série de jours, repos prévus protégés, gels de série)
 - [x] Étape 55 : XP gagnés animés en fin de séance, confettis, onomatopée et vibration à chaque série
+- [x] Étape 56 : défi du jour (sauf repos prévu), coffres gagnés à chaque défi réussi, kimonos et bandeaux à débloquer pour le personnage

@@ -202,6 +202,7 @@ function saveToHistory() {
   };
   const h = loadHistory();
   const xpBefore = gameState(settings, h, loadMats(), new Date(), loadWeights()).xp;
+  const chestsBefore = chestsEarned(settings, h, loadMats(), new Date());
   h.push(entry);
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
@@ -216,7 +217,9 @@ function saveToHistory() {
   // D'abord la récompense de la séance, puis ce qu'elle a débloqué.
   const xpAfter = gameState(settings, h, loadMats(), new Date(), loadWeights()).xp;
   const days = dayStreak(h, loadMats(), settings, new Date()).current;
-  celebrateQueue.push({ kind: 'xp', title: 'Séance validée !', text: `Flamme : ${days} jour${days > 1 ? 's' : ''} d'affilée.`, reward: xpReward(xpBefore, xpAfter) });
+  const chests = chestsEarned(settings, h, loadMats(), new Date()) - chestsBefore;
+  const chestText = chests > 0 ? ` ${chests > 1 ? `${chests} coffres gagnés` : 'Un coffre gagné'} : ouvre-le dans Profil.` : '';
+  celebrateQueue.push({ kind: 'xp', title: 'Séance validée !', text: `Flamme : ${days} jour${days > 1 ? 's' : ''} d'affilée.${chestText}`, reward: xpReward(xpBefore, xpAfter) });
   checkAchievements();
   if (document.getElementById('celebrate').hidden) showNextCelebration();
 }
@@ -452,9 +455,12 @@ let stopFigure = () => {};
 function figureBelt() {
   try { return gameState(settings, loadHistory(), loadMats()).belt.belt; } catch { return 'blanche'; }
 }
+function figureOutfit() {
+  return chestOutfit(loadChests());
+}
 function figurePanel(exId, cls = '') {
   const box = el('div', 'wo-figure ' + cls);
-  stopFigure = animateFigure(box, exId, figureBelt());
+  stopFigure = animateFigure(box, exId, figureBelt(), figureOutfit());
   return box;
 }
 

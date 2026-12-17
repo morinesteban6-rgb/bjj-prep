@@ -331,6 +331,11 @@ async function waitForServer(url) {
     assert.strictEqual(xr.g, 120);
     assert.strictEqual(xr.ono, 'OSS !');
     assert.ok(xr.has);
+    // Étape 56 : défi du jour, coffres et tenue du personnage
+    const ch = await page.evaluate(() => ({ n: UNLOCKS.length, toOpen: chestsToOpen(), outfit: figureOutfit().gi.front }));
+    assert.ok(ch.n >= 6);
+    assert.ok(Number.isInteger(ch.toOpen));
+    assert.strictEqual(ch.outfit, '#ffffff');
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.55.0';
+const APP_VERSION = '0.56.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -345,7 +345,7 @@ function renderExercise(ex, issues, fact, note) {
   let stop = () => {};
   d.addEventListener('toggle', () => {
     stop();
-    stop = d.open ? animateFigure(fig, ex.id, figureBelt()) : () => {};
+    stop = d.open ? animateFigure(fig, ex.id, figureBelt(), figureOutfit()) : () => {};
   });
   body.append(fig);
   const ul = el('ul');
@@ -440,6 +440,26 @@ function renderFlame(now) {
     : 'Plus de gel : 3 jours actifs en redonnent un.';
 }
 
+// Défi du jour : un coffre à la clé. Pas de défi les jours de repos prévus.
+function renderDaily(now) {
+  const s = dailyStatus(settings, loadHistory(), loadMats(), now);
+  const card = document.getElementById('dailyCard');
+  card.hidden = !s;
+  renderChestDot(now);
+  if (!s) return;
+  card.classList.toggle('done', s.done);
+  document.getElementById('dailyText').textContent = s.text;
+  document.getElementById('dailyBar').style.width = Math.round((s.count / s.target) * 100) + '%';
+  document.getElementById('dailyNote').textContent = s.done
+    ? 'Réussi ! Un coffre t\'attend dans Profil.'
+    : `${s.count} / ${s.target} · un coffre à la clé`;
+}
+
+// Point sur l'onglet Profil tant qu'un coffre reste à ouvrir.
+function renderChestDot(now = new Date()) {
+  document.getElementById('chestDot').hidden = chestsToOpen(now) === 0;
+}
+
 // Semaine légère (décharge) : lundi de la semaine choisie, ou null.
 const DELOAD_KEY = 'bjjprep.deload';
 function deloadWeek() {
@@ -512,6 +532,7 @@ function renderSession() {
   }
   renderDeloadCard(now, deload);
   renderFlame(now);
+  renderDaily(now);
   renderReviewCard(now);
   if (isRestDay(settings, now) && session.type !== 'legere') {
     session.reason = `Jour de repos prévu : récupère, ou fais la séance si tu en as envie. ${session.reason}`;

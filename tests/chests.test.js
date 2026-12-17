@@ -1,0 +1,71 @@
+const { test } = require('node:test');
+const assert = require('node:assert');
+const { loadScripts } = require('./helpers/load');
+
+const FILES = ['settings.js', 'generator.js', 'history.js', 'mat.js', 'ranks.js', 'strength.js', 'rewards.js', 'chests.js'];
+const C = () => loadScripts(FILES, ['dailyChallenge', 'dailyStatus', 'dailyDoneCount', 'chestsEarned', 'UNLOCKS',
+  'sanitizeChests', 'chestOutfit']);
+
+const plan = { bjjDays: ['mar'], prepDays: ['lun', 'jeu'] };
+const prep = (date, sets = 4, cat = 'force') => ({ id: date, date, startedAt: new Date(date + 'T10:00').getTime(), unit: 'kg',
+  exercises: [{ id: 'squat', cat, mode: 'reps', loaded: false, sets, log: Array.from({ length: sets }, () => ({ reps: 8 })) }] });
+const mat = (date) => ({ id: 'm' + date, date, startedAt: new Date(date + 'T19:00').getTime(), minutes: 60, type: 'cours' });
+
+test('défi du jour : aucun un jour de repos prévu, un défi de JJB les jours de JJB', () => {
+  const { dailyChallenge } = C();
+  assert.strictEqual(dailyChallenge(plan, new Date(2026, 11, 18)), null, 'vendredi : repos prévu');
+  const tue = dailyChallenge(plan, new Date(2026, 11, 15));
+  assert.ok(tue && tue.bjj, 'mardi : défi de tatami');
+  const thu = dailyChallenge(plan, new Date(2026, 11, 17));
+  assert.ok(thu && !thu.bjj, 'jeudi : défi de prépa');
+  // stable : même jour, même défi
+  assert.strictEqual(dailyChallenge(plan, new Date(2026, 11, 17)).id, thu.id);
+});
+
+test('défi du jour réussi selon l\'activité de ce jour-là seulement', () => {
+  const { dailyStatus } = C();
+  const day = new Date(2026, 11, 15); // mardi, JJB
+  assert.strictEqual(dailyStatus(plan, [], [], day).done, false);
+  assert.strictEqual(dailyStatus(plan, [], [mat('2026-12-14')], day).done, false, 'la veille ne compte pas');
+  assert.strictEqual(dailyStatus(plan, [], [mat('2026-12-15')], day).done, true);
+  assert.strictEqual(dailyStatus(plan, [], [], new Date(2026, 11, 18)), null);
+});
+
+test('coffres gagnés : défis de la semaine réussis + défis du jour réussis', () => {
+  const { chestsEarned, dailyDoneCount } = C();
+  const today = new Date(2026, 11, 17);
+  assert.strictEqual(chestsEarned(plan, [], [], today), 0);
+  const mats = [mat('2026-12-15')];
+  assert.strictEqual(dailyDoneCount(plan, [], mats, today), 1);
+  assert.ok(chestsEarned(plan, [], mats, today) >= 1);
+  // un jour à venir ne compte pas
+  assert.strictEqual(dailyDoneCount(plan, [], [mat('2026-12-22')], today), 0);
+});
+
+test('objets à débloquer dans un ordre fixe, tenue sûre même abîmée', () => {
+  const { UNLOCKS, sanitizeChests, chestOutfit } = C();
+  assert.ok(UNLOCKS.length >= 6);
+  assert.strictEqual(new Set(UNLOCKS.map((u) => u.id)).size, UNLOCKS.length);
+  assert.deepStrictEqual({ ...sanitizeChests(null) }, { opened: 0, gi: null, band: null });
+  assert.deepStrictEqual({ ...sanitizeChests({ opened: -3, gi: 'nimporte', band: 5 }) }, { opened: 0, gi: null, band: null });
+  const gi = UNLOCKS.find((u) => u.kind === 'gi');
+  const idx = UNLOCKS.indexOf(gi);
+  // pas encore débloqué : refusé
+  assert.strictEqual(sanitizeChests({ opened: idx, gi: gi.id }).gi, null);
+  const s = sanitizeChests({ opened: idx + 1, gi: gi.id });
+  assert.strictEqual(s.gi, gi.id);
+  const o = chestOutfit(s);
+  assert.strictEqual(o.gi.front, gi.front);
+  assert.strictEqual(o.band, null);
+  assert.strictEqual(chestOutfit(sanitizeChests(null)).gi.front, '#ffffff');
+});
+
+test('le personnage porte la tenue choisie', () => {
+  const { figureMarkup, FIGURE_POSES } = loadScripts(['exercises.js', 'figure.js'], ['figureMarkup', 'FIGURE_POSES']);
+  const p = FIGURE_POSES.pompes[0];
+  assert.ok(figureMarkup(p, 'blanche').includes('#d6d6d6'));
+  const svg = figureMarkup(p, 'blanche', { gi: { front: '#1d3bff', back: '#1229b8' }, band: '#e4002b' });
+  assert.ok(svg.includes('#1229b8'));
+  assert.ok(svg.includes('class="band"'));
+  assert.ok(!svg.includes('#d6d6d6'));
+});

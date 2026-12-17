@@ -227,6 +227,8 @@ const FIGURE_POSES = {
   ],
   burpees: [pose({ h1: [96, -4], h2: [90, -4] }), { ...SQUAT, h1: [112, G], h2: [108, G] }, PLANK_UP],
 };
+// Pose de victoire (tenue, coffre ouvert) : debout, bras levés en V.
+const FIGURE_VICTORY = pose({ h1: [122, 2], h2: [80, 2], e1: 'd', e2: 'd' });
 const FIGURE_FALLBACK = [pose({}), pose({ h1: [118, 70], h2: [114, 72] })];
 
 function figurePoses(exId) {
@@ -275,10 +277,10 @@ function figProp(kind, j) {
 }
 
 // Dessin SVG (contenu) d'une pose.
-function figureMarkup(p, belt = 'blanche') {
+function figureMarkup(p, belt = 'blanche', outfit = null) {
   const j = figurePoints(p);
-  const far = '#d6d6d6';
-  const gi = '#ffffff';
+  const far = outfit && outfit.gi ? outfit.gi.back : '#d6d6d6';
+  const gi = outfit && outfit.gi ? outfit.gi.front : '#ffffff';
   const beltColor = BELT_COLORS[belt] || BELT_COLORS.blanche;
   const kind = p.prop || '';
   const parts = [];
@@ -308,12 +310,32 @@ function figureMarkup(p, belt = 'blanche') {
   parts.push(`<circle cx="${hair[0].toFixed(1)}" cy="${hair[1].toFixed(1)}" r="${FIG_LEN.head - 2}" fill="${FIG_INK}"/>`);
   const eye = figAdd(j.head, 180 - (p.t || 0) - 100, 5);
   parts.push(`<circle cx="${eye[0].toFixed(1)}" cy="${eye[1].toFixed(1)}" r="2" fill="${FIG_INK}"/>`);
+  if (outfit && outfit.band) parts.push(figBand(j.head, p.t || 0, outfit.band));
   parts.push(figLimb([j.hip, j.kn1, j.ft1], 14, gi));
   parts.push(beltTail);
   parts.push(figLimb([j.sho, j.el1, j.ha1], 12, gi));
   const rest = kind.split(' ').filter((w) => w && !/bench|wall|lowbar/.test(w)).join(' ');
   if (rest) parts.push(figProp(rest, j));
   return parts.join('');
+}
+
+// Bandeau : une bande autour du front, deux pans qui flottent derrière la tête.
+function figBand(head, t, color) {
+  const r = FIG_LEN.head;
+  const a = figAdd(head, 180 - t - 130, r);
+  const b = figAdd(head, 180 - t + 35, r);
+  const knot = figAdd(head, 180 - t + 70, r);
+  const tail1 = figAdd(knot, 180 - t + 95, 12);
+  const tail2 = figAdd(knot, 180 - t + 120, 10);
+  const pts = (l) => l.map((q) => q.map((v) => v.toFixed(1)).join(',')).join(' ');
+  return `<g class="band">`
+    + `<polyline points="${pts([knot, tail1])} " fill="none" stroke="${FIG_INK}" stroke-width="7" stroke-linecap="round"/>`
+    + `<polyline points="${pts([knot, tail1])}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round"/>`
+    + `<polyline points="${pts([knot, tail2])}" fill="none" stroke="${FIG_INK}" stroke-width="7" stroke-linecap="round"/>`
+    + `<polyline points="${pts([knot, tail2])}" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round"/>`
+    + `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${FIG_INK}" stroke-width="8" stroke-linecap="round"/>`
+    + `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${color}" stroke-width="4.5" stroke-linecap="round"/>`
+    + '</g>';
 }
 
 const easeInOut = (x) => 0.5 - Math.cos(Math.PI * x) / 2;
@@ -330,7 +352,7 @@ function figurePoseAt(poses, t, stepMs = 1100) {
 }
 
 // Anime un personnage dans `box` ; renvoie une fonction pour l'arrêter.
-function animateFigure(box, exId, belt) {
+function animateFigure(box, exId, belt, outfit = null) {
   const poses = figurePoses(exId);
   const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svgEl.setAttribute('viewBox', '0 -28 200 188');
@@ -339,13 +361,13 @@ function animateFigure(box, exId, belt) {
   svgEl.setAttribute('aria-label', 'Animation du mouvement');
   box.replaceChildren(svgEl);
   const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  svgEl.innerHTML = figureMarkup(poses[0], belt);
+  svgEl.innerHTML = figureMarkup(poses[0], belt, outfit);
   if (still || typeof requestAnimationFrame !== 'function') return () => {};
   const start = performance.now();
   let raf = 0;
   let last = -1;
   const frame = (now) => {
-    if (now - last >= 33) { last = now; svgEl.innerHTML = figureMarkup(figurePoseAt(poses, now - start), belt); }
+    if (now - last >= 33) { last = now; svgEl.innerHTML = figureMarkup(figurePoseAt(poses, now - start), belt, outfit); }
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
