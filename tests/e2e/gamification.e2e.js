@@ -240,6 +240,8 @@ async function waitForServer(url) {
     await page.click('[data-tpl-delete]');
     assert.strictEqual(await page.locator('.tpl-card').count(), 0);
     await page.click('.navbtn[data-view=historique]');
+    // Bibliothèque : fiche perso des exercices déjà faits.
+    assert.ok(await page.evaluate(() => exerciseFacts(loadHistory()).size > 0));
     // Chrono de séance.
     assert.strictEqual(await page.evaluate(() => elapsedText(3_723_000)), '1:02:03');
     // Séries d'échauffement à la barre.

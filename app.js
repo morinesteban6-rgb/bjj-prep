@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.45.0';
+const APP_VERSION = '0.46.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -301,12 +301,14 @@ function renderLibrary() {
   let shown = 0;
   let hidden = 0;
   const items = [];
+  const facts = exerciseFacts(loadHistory());
+  const notes = loadExNotes();
   for (const ex of EXERCISES) {
     if (libCat !== 'tout' && ex.cat !== libCat) continue;
     const issues = exerciseIssues(ex, settings);
     if (mineOnly && issues.length) { hidden++; continue; }
     shown++;
-    items.push(renderExercise(ex, issues));
+    items.push(renderExercise(ex, issues, facts.get(ex.id), notes[ex.id]));
   }
   list.replaceChildren(...items);
   let count = shown + (shown > 1 ? ' exercices' : ' exercice');
@@ -325,7 +327,7 @@ document.getElementById('libList').addEventListener('click', (e) => {
   toast(off ? 'Il ne sera plus proposé' : 'Il peut de nouveau être proposé');
 });
 
-function renderExercise(ex, issues) {
+function renderExercise(ex, issues, fact, note) {
   const d = el('details', 'ex' + (issues.length ? ' ex-off' : ''));
   const sum = el('summary');
   const cat = CATEGORIES.find(([k]) => k === ex.cat);
@@ -342,6 +344,15 @@ function renderExercise(ex, issues) {
   for (const c of ex.cues) ul.append(el('li', null, c));
   body.append(ul);
   body.append(iconEl('p', 'ex-bjj', 'kimono', ex.bjj));
+  // Ce que tu as déjà fait sur cet exercice.
+  if (fact) {
+    const mine = el('div', 'ex-mine');
+    mine.append(iconEl('p', 'ex-mine-line', 'record', `Record : ${fact.record} (${shortDate(fact.recordDate)})`));
+    mine.append(el('p', 'ex-mine-line', `Dernière fois (${shortDate(fact.lastDate)}) : ${fact.last}`));
+    mine.append(el('p', 'muted small', `Fait sur ${fact.sessions} séance${fact.sessions > 1 ? 's' : ''}`));
+    body.append(mine);
+  }
+  if (note) body.append(el('p', 'ex-meta ex-note', 'Ta note : ' + note));
   const facts = ['Niveau : ' + LEVEL_LABELS[ex.level]];
   if (ex.zones.length) facts.push('Sollicite : ' + ex.zones.map((z) => labelFor('sensitiveZones', z)).join(', '));
   body.append(el('p', 'muted small', facts.join(' · ')), excludeButton(ex.id));

@@ -96,6 +96,27 @@ function newRecords(items, unit) {
 }
 
 // Mes records : meilleure performance de chaque exercice (même unité que la dernière fois), triés par nom.
+// Texte des séries d'un exercice : « 5×82,5 · 4×82,5 kg », « 6 · 6 · 5 » ou « 45 s ».
+function setsText(log, unit) {
+  const n = (v) => String(v).replace('.', ',');
+  const txt = log.map((l) => (l.seconds ? `${l.seconds} s` : (l.weight ? `${l.reps}×${n(l.weight)}` : `${l.reps}`))).join(' · ');
+  return txt + (log.some((l) => l.weight) ? ' ' + unit : '');
+}
+
+// Fiche de chaque exercice déjà fait : record (et sa date), dernière fois, nombre de séances.
+function exerciseFacts(list) {
+  const history = [...list].sort((a, b) => a.startedAt - b.startedAt);
+  const out = new Map();
+  for (const r of personalRecords(history)) out.set(r.id, { record: r.text, recordDate: r.date, sessions: r.sessions });
+  for (const h of history) {
+    for (const ex of h.exercises || []) {
+      const f = out.get(ex.id);
+      if (f && ex.log && ex.log.length) { f.last = setsText(ex.log, h.unit); f.lastDate = h.date; }
+    }
+  }
+  return out;
+}
+
 function personalRecords(list) {
   const history = [...list].sort((a, b) => a.startedAt - b.startedAt);
   const names = new Map();

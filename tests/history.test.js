@@ -28,3 +28,21 @@ test('personalRecords : meilleure performance par exercice, avec sa date', () =>
   assert.strictEqual(by.squat.sessions, 2);
   assert.strictEqual(personalRecords([]).length, 0);
 });
+
+test('fiche exercice : record, dernière fois et nombre de séances', () => {
+  const { exerciseFacts } = loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'summary.js', 'history.js'], ['exerciseFacts']);
+  const h = [
+    sess('2026-12-01', 'kg', [{ id: 'squat', name: 'Squat', mode: 'reps', loaded: true, log: [{ reps: 5, weight: 80 }, { reps: 5, weight: 85 }] }]),
+    sess('2026-12-08', 'kg', [{ id: 'squat', name: 'Squat', mode: 'reps', loaded: true, log: [{ reps: 5, weight: 82.5 }, { reps: 4, weight: 82.5 }] },
+      { id: 'planche', name: 'Planche', mode: 'time', log: [{ seconds: 45 }] }]),
+  ];
+  const f = exerciseFacts(h);
+  const sq = f.get('squat');
+  assert.strictEqual(sq.record, '85 kg × 5');
+  assert.strictEqual(sq.recordDate, '2026-12-01');
+  assert.strictEqual(sq.lastDate, '2026-12-08');
+  assert.strictEqual(sq.last, '5×82,5 · 4×82,5 kg');
+  assert.strictEqual(sq.sessions, 2);
+  assert.strictEqual(f.get('planche').last, '45 s');
+  assert.strictEqual(f.get('inconnu'), undefined);
+});
