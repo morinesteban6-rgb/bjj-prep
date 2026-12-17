@@ -140,7 +140,7 @@ function renderProfile() {
   // Défis
   const chCard = el('div', 'card');
   chCard.append(el('h2', null, 'Défis de la semaine'));
-  chCard.append(el('p', 'muted small', `+${CHALLENGE_XP} points par défi réussi. Nouveaux défis chaque lundi.`));
+  chCard.append(el('p', 'muted small', `+${CHALLENGE_XP} points et un coffre par défi réussi. Nouveaux défis chaque lundi.`));
   for (const c of state.challenges) {
     const row = el('div', 'challenge' + (c.done ? ' done' : ''));
     const chk = el('span', 'challenge-check');
