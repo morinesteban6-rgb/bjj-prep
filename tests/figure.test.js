@@ -45,3 +45,14 @@ test('le dessin met la ceinture à la couleur demandée', () => {
   assert.ok(figureMarkup(FIGURE_POSES.pompes[0], 'violette').includes('#6b2fbf'));
   assert.ok(figureMarkup(FIGURE_POSES.pompes[0], 'inconnue').includes('#ffffff'));
 });
+
+test('coach de l\'écran Séance : en garde, bras levés une fois la journée validée', () => {
+  const { FIGURE_COACH, FIGURE_COACH_HAPPY, figurePoseAt, figurePoints } = loadScripts(['exercises.js', 'figure.js'],
+    ['FIGURE_COACH', 'FIGURE_COACH_HAPPY', 'figurePoseAt', 'figurePoints']);
+  assert.ok(FIGURE_COACH.length >= 2 && FIGURE_COACH_HAPPY.length >= 2);
+  const up = figurePoints(FIGURE_COACH_HAPPY[0]);
+  assert.ok(up.ha1[1] < up.head[1], 'mains au-dessus de la tête');
+  // durée d'une pose réglable : à mi-chemin d'un pas de 650 ms, la hanche est entre les deux poses
+  const mid = figurePoseAt(FIGURE_COACH, 325, 650).hip[1];
+  assert.ok(mid > FIGURE_COACH[0].hip[1] && mid < FIGURE_COACH[1].hip[1]);
+});

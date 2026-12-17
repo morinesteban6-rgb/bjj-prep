@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.56.0';
+const APP_VERSION = '0.57.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -25,6 +25,7 @@ function showView(name) {
   if (name === 'jjb') renderMatReview();
   if (name === 'seances') renderTemplates();
   if (name === 'sauvegarde') renderBackup();
+  if (name !== 'seance') stopCoach();
   onWorkoutView(name === 'workout');
   onRoundsView(name === 'rounds');
   document.body.classList.toggle('in-workout', name === 'workout');
@@ -440,6 +441,16 @@ function renderFlame(now) {
     : 'Plus de gel : 3 jours actifs en redonnent un.';
 }
 
+// Le personnage parle dans la bulle du coach : en garde, ou bras levés une fois la journée validée.
+let stopCoach = () => {};
+function renderCoach(now) {
+  stopCoach();
+  const done = dayStreak(loadHistory(), loadMats(), settings, now).todayDone;
+  const box = document.getElementById('coachFigure');
+  box.classList.toggle('happy', done);
+  stopCoach = animateFigure(box, done ? FIGURE_COACH_HAPPY : FIGURE_COACH, figureBelt(), figureOutfit(), { stepMs: 650, viewBox: '50 -28 100 188' });
+}
+
 // Défi du jour : un coffre à la clé. Pas de défi les jours de repos prévus.
 function renderDaily(now) {
   const s = dailyStatus(settings, loadHistory(), loadMats(), now);
@@ -551,6 +562,7 @@ function renderSession() {
   document.getElementById('sessionLabel').textContent = session.label;
   document.getElementById('sessionMinutes').textContent = '≈ ' + session.minutes + ' min';
   document.getElementById('sessionReason').textContent = session.reason;
+  renderCoach(now);
   renderCompCard(now);
   renderWeek(now);
 

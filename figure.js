@@ -229,6 +229,10 @@ const FIGURE_POSES = {
 };
 // Pose de victoire (tenue, coffre ouvert) : debout, bras levés en V.
 const FIGURE_VICTORY = pose({ h1: [122, 2], h2: [80, 2], e1: 'd', e2: 'd' });
+// Coach de l'écran Séance : en garde qui sautille, ou bras levés quand la journée est validée.
+const GUARD = { hip: [90, 92], t: 4, f1: [106, G], f2: [76, G], h1: [114, 58], h2: [106, 64], e1: 'd', e2: 'd' };
+const FIGURE_COACH = [GUARD, { ...GUARD, hip: [90, 96], h1: [114, 62], h2: [106, 68] }];
+const FIGURE_COACH_HAPPY = [FIGURE_VICTORY, pose({ hip: [90, 95], h1: [118, 10], h2: [84, 10], e1: 'd', e2: 'd' })];
 const FIGURE_FALLBACK = [pose({}), pose({ h1: [118, 70], h2: [114, 72] })];
 
 function figurePoses(exId) {
@@ -352,10 +356,12 @@ function figurePoseAt(poses, t, stepMs = 1100) {
 }
 
 // Anime un personnage dans `box` ; renvoie une fonction pour l'arrêter.
-function animateFigure(box, exId, belt, outfit = null) {
-  const poses = figurePoses(exId);
+// src : id d'exercice ou liste de poses. opts : stepMs (durée d'une pose), viewBox.
+function animateFigure(box, src, belt, outfit = null, opts = {}) {
+  const poses = Array.isArray(src) ? src : figurePoses(src);
+  const stepMs = opts.stepMs || 1100;
   const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svgEl.setAttribute('viewBox', '0 -28 200 188');
+  svgEl.setAttribute('viewBox', opts.viewBox || '0 -28 200 188');
   svgEl.setAttribute('class', 'figure');
   svgEl.setAttribute('role', 'img');
   svgEl.setAttribute('aria-label', 'Animation du mouvement');
@@ -367,7 +373,7 @@ function animateFigure(box, exId, belt, outfit = null) {
   let raf = 0;
   let last = -1;
   const frame = (now) => {
-    if (now - last >= 33) { last = now; svgEl.innerHTML = figureMarkup(figurePoseAt(poses, now - start), belt, outfit); }
+    if (now - last >= 33) { last = now; svgEl.innerHTML = figureMarkup(figurePoseAt(poses, now - start, stepMs), belt, outfit); }
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
