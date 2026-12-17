@@ -124,6 +124,7 @@ function nextPos() {
 function logSet(entry) {
   const it = wo.items[wo.pos.i];
   it.log.push(entry);
+  wo.last = { i: wo.pos.i };
   const next = nextPos();
   if (!next) return finishWorkout();
   wo.pos = next;
@@ -139,7 +140,31 @@ function logSet(entry) {
   renderWorkout();
 }
 
+// Corriger la dernière série validée : on la retire et on revient dessus (une seule fois).
+function undoSet(w) {
+  const it = w.last && w.items[w.last.i];
+  if (!it || !it.log.length) return null;
+  const entry = it.log.pop();
+  w.pos = { i: w.last.i, set: it.log.length };
+  w.phase = 'work';
+  w.endAt = null;
+  delete w.finishedAt;
+  w.last = null;
+  return entry;
+}
+
+function undoLastSet() {
+  const entry = undoSet(wo);
+  if (!entry) return;
+  prepareDraft();
+  if (entry.reps != null) wo.draft.reps = entry.reps;
+  if (entry.weight != null) wo.draft.weight = entry.weight;
+  saveCurrent();
+  renderWorkout();
+}
+
 function skipExercise() {
+  wo.last = null;
   const i = wo.pos.i + 1;
   if (i >= wo.items.length) return finishWorkout();
   wo.pos = { i, set: 0 };
@@ -387,6 +412,12 @@ function cuesFor(id) {
   return d;
 }
 
+function undoButton() {
+  const b = iconEl('button', 'btn btn-ghost btn-small wo-undo', 'retour', 'Corriger la dernière série');
+  b.dataset.act = 'undo';
+  return b;
+}
+
 function renderWorkout() {
   const root = document.getElementById('wo');
   if (!wo) {
@@ -455,7 +486,9 @@ function renderWorkout() {
     save.dataset.act = 'save';
     const drop = el('button', 'btn btn-ghost', 'Supprimer sans enregistrer');
     drop.dataset.act = 'abandon';
-    nodes.push(card, save, drop);
+    nodes.push(card, save);
+    if (wo.last) nodes.push(undoButton());
+    nodes.push(drop);
     root.replaceChildren(...nodes);
     keepScreenOn(false);
     return;
@@ -476,6 +509,7 @@ function renderWorkout() {
     skip.dataset.act = 'skiprest';
     row.append(more, skip);
     nodes.push(card, row);
+    if (wo.last) nodes.push(undoButton());
     root.replaceChildren(...nodes);
     startTicking();
     return;
@@ -644,6 +678,9 @@ function initWorkoutUI() {
         wo.endAt = null;
         saveCurrent();
         renderWorkout();
+        break;
+      case 'undo':
+        undoLastSet();
         break;
       case 'skipex':
         skipExercise();

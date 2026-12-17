@@ -317,6 +317,9 @@ async function waitForServer(url) {
     assert.strictEqual(await page.evaluate(() => exerciseFacts([{ id: 'm', date: '2026-12-01', startedAt: 1, unit: 'kg',
       exercises: [{ id: 'squat', name: 'Squat', mode: 'reps', loaded: true, log: [{ reps: 5, weight: 120 }] }] }]).get('squat').max.value), 140);
 
+    // Corriger la dernière série : disponible dans la page.
+    assert.strictEqual(await page.evaluate(() => undoSet({ items: [{ log: [{ reps: 5 }] }], pos: { i: 0, set: 1 }, phase: 'rest', last: { i: 0 } }).reps), 5);
+
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
