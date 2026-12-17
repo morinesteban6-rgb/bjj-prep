@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
-const FILES = ['settings.js', 'generator.js', 'history.js', 'mat.js', 'ranks.js', 'strength.js', 'rewards.js', 'chests.js'];
+const FILES = ['settings.js', 'generator.js', 'history.js', 'summary.js', 'mat.js', 'ranks.js', 'strength.js', 'rewards.js', 'chests.js'];
 const C = () => loadScripts(FILES, ['dailyChallenge', 'dailyStatus', 'dailyDoneCount', 'chestsEarned', 'UNLOCKS',
   'sanitizeChests', 'chestOutfit']);
 
@@ -83,4 +83,23 @@ test('fonds de case à débloquer après les tenues, sans changer l\'ordre exist
   assert.strictEqual(s.bg, bg.id);
   assert.strictEqual(chestOutfit(s).bg, bg.id);
   assert.strictEqual(chestOutfit(sanitizeChests(null)).bg, null);
+});
+
+test('tournoi du mois : jours actifs distincts, objectif calé sur l\'objectif de la semaine', () => {
+  const { monthlyQuest, monthsWon, chestsEarned } = loadScripts(FILES, ['monthlyQuest', 'monthsWon', 'chestsEarned']);
+  const s = { ...plan, weeklyGoal: 2 };
+  const today = new Date(2026, 11, 17);
+  const q0 = monthlyQuest(s, [], [], today);
+  assert.strictEqual(q0.target, 8);
+  assert.strictEqual(q0.count, 0);
+  assert.strictEqual(q0.daysLeft, 15, 'du 17 au 31 inclus');
+  // deux activités le même jour comptent pour un jour
+  const q1 = monthlyQuest(s, [prep('2026-12-02')], [mat('2026-12-02'), mat('2026-11-30')], today);
+  assert.strictEqual(q1.count, 1);
+  assert.strictEqual(q1.done, false);
+  const nov = ['01', '03', '05', '08', '10', '12', '15', '17'].map((d) => mat('2026-11-' + d));
+  assert.strictEqual(monthsWon(s, [], nov, today).join(), '2026-11');
+  assert.strictEqual(monthsWon(s, [], nov.slice(1), today).length, 0);
+  // un tournoi gagné rapporte un coffre de plus
+  assert.ok(chestsEarned(s, [], nov, today) > chestsEarned(s, [], nov.slice(1), today));
 });

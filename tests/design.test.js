@@ -123,3 +123,10 @@ test('aucun nom global déclaré deux fois (les scripts partagent la même port�
   }
   assert.deepStrictEqual(dup, []);
 });
+
+test('aucun id HTML en double dans index.html', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+  const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
+  assert.deepStrictEqual(dup, []);
+});

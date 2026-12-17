@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.60.0';
+const APP_VERSION = '0.61.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -466,6 +466,19 @@ function renderDaily(now) {
     : `${s.count} / ${s.target} · un coffre à la clé`;
 }
 
+// Tournoi du mois : des jours actifs, un trophée et un coffre à la clé.
+function renderMonthQuest(now) {
+  const q = monthlyQuest(settings, loadHistory(), loadMats(), now);
+  const card = document.getElementById('questCard');
+  card.classList.toggle('done', q.done);
+  document.getElementById('questTitle').textContent = q.label;
+  document.getElementById('questText').textContent = `${q.target} jours actifs dans le mois`;
+  document.getElementById('questBar').style.width = Math.round((q.count / q.target) * 100) + '%';
+  document.getElementById('questNote').textContent = q.done
+    ? 'Tournoi gagné ! Trophée et coffre dans Profil.'
+    : `${q.count} / ${q.target} · encore ${q.daysLeft} jour${q.daysLeft > 1 ? 's' : ''}`;
+}
+
 // Point sur l'onglet Profil tant qu'un coffre reste à ouvrir.
 function renderChestDot(now = new Date()) {
   document.getElementById('chestDot').hidden = chestsToOpen(now) === 0;
@@ -544,6 +557,7 @@ function renderSession() {
   renderDeloadCard(now, deload);
   renderFlame(now);
   renderDaily(now);
+  renderMonthQuest(now);
   renderReviewCard(now);
   if (isRestDay(settings, now) && session.type !== 'legere') {
     session.reason = `Jour de repos prévu : récupère, ou fais la séance si tu en as envie. ${session.reason}`;

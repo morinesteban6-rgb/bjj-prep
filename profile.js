@@ -48,7 +48,7 @@ function renderProfile() {
     ? `${state.xp} points · palier maximum atteint`
     : `${state.xp} points · encore ${b.xpToNext} avant ${next}`));
   nodes.push(beltCard);
-  nodes.push(chestCard(), outfitCard());
+  nodes.push(chestCard(), trophyCard(), outfitCard());
 
   // Série
   const s = state.streak;
@@ -199,7 +199,7 @@ function chestCard() {
   body.append(el('p', 'chest-title', all ? 'Collection complète !' : n ? `${n} coffre${n > 1 ? 's' : ''} à ouvrir` : 'Aucun coffre à ouvrir'));
   body.append(el('p', 'muted small', all
     ? 'Tous les objets sont débloqués. Bravo !'
-    : `Un coffre par défi réussi (semaine et jour). ${s.opened} / ${UNLOCKS.length} objets.`));
+    : `Un coffre par défi réussi et par tournoi gagné. ${s.opened} / ${UNLOCKS.length} objets.`));
   card.append(body);
   if (n) {
     const btn = iconEl('button', 'btn btn-primary chest-btn', 'coffre', 'Ouvrir un coffre');
@@ -208,6 +208,25 @@ function chestCard() {
     btn.addEventListener('click', openChest);
     card.append(btn);
   }
+  return card;
+}
+
+// Trophées : un par tournoi du mois gagné.
+function trophyCard() {
+  const won = monthsWon(settings, loadHistory(), loadMats(), new Date());
+  const card = el('div', 'card trophy-card');
+  card.append(el('h2', null, `Trophées · ${won.length}`));
+  if (!won.length) {
+    const q = monthlyQuest(settings, loadHistory(), loadMats(), new Date());
+    card.append(el('p', 'muted small', `Gagne ton premier tournoi du mois : ${q.target} jours actifs dans le mois.`));
+    return card;
+  }
+  const list = el('div', 'trophies');
+  for (const m of won.slice().reverse()) {
+    const [y, mo] = m.split('-').map(Number);
+    list.append(iconEl('span', 'trophy', 'record', `${MONTH_NAMES[mo - 1]} ${y}`));
+  }
+  card.append(list);
   return card;
 }
 

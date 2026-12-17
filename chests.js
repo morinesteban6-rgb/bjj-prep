@@ -58,8 +58,43 @@ function dailyDoneCount(settings, history, mats, today) {
   return n;
 }
 
+/* ---------- Tournoi du mois ---------- */
+
+
+const monthOf = (key) => key.slice(0, 7);
+// Objectif : autant de jours actifs que 4 semaines à l'objectif hebdo.
+const monthTarget = (settings) => Math.min(24, Math.max(4, (settings.weeklyGoal || 2) * 4));
+const activeDays = (history, mats) => new Set([...history, ...mats].map((a) => a.date));
+
+function monthlyQuest(settings, history, mats, today) {
+  const key = dateKey(today);
+  const month = monthOf(key);
+  const count = [...activeDays(history, mats)].filter((d) => monthOf(d) === month && d <= key).length;
+  const target = monthTarget(settings);
+  const last = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+  const vowel = /^[aeiou]/.test(MONTH_NAMES[today.getMonth()]);
+  return {
+    month,
+    label: `Tournoi ${vowel ? 'd\'' : 'de '}${MONTH_NAMES[today.getMonth()]}`,
+    count: Math.min(count, target),
+    target,
+    done: count >= target,
+    daysLeft: last - today.getDate() + 1,
+  };
+}
+
+// Mois gagnés (passés, et le mois en cours s'il est déjà gagné), du plus ancien au plus récent.
+function monthsWon(settings, history, mats, today) {
+  const limit = dateKey(today);
+  const per = new Map();
+  for (const d of activeDays(history, mats)) if (d <= limit) per.set(monthOf(d), (per.get(monthOf(d)) || 0) + 1);
+  const target = monthTarget(settings);
+  return [...per].filter(([, n]) => n >= target).map(([m]) => m).sort();
+}
+
 function chestsEarned(settings, history, mats, today) {
-  return challengesDoneCount(history, mats, today) + dailyDoneCount(settings, history, mats, today);
+  return challengesDoneCount(history, mats, today) + dailyDoneCount(settings, history, mats, today)
+    + monthsWon(settings, history, mats, today).length;
 }
 
 /* ---------- Objets ---------- */

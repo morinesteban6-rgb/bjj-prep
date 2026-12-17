@@ -203,6 +203,7 @@ function saveToHistory() {
   const h = loadHistory();
   const xpBefore = gameState(settings, h, loadMats(), new Date(), loadWeights()).xp;
   const chestsBefore = chestsEarned(settings, h, loadMats(), new Date());
+  const monthBefore = monthlyQuest(settings, h, loadMats(), new Date()).done;
   h.push(entry);
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
@@ -218,7 +219,9 @@ function saveToHistory() {
   const xpAfter = gameState(settings, h, loadMats(), new Date(), loadWeights()).xp;
   const days = dayStreak(h, loadMats(), settings, new Date()).current;
   const chests = chestsEarned(settings, h, loadMats(), new Date()) - chestsBefore;
-  const chestText = chests > 0 ? ` ${chests > 1 ? `${chests} coffres gagnés` : 'Un coffre gagné'} : ouvre-le dans Profil.` : '';
+  const month = monthlyQuest(settings, h, loadMats(), new Date());
+  const monthText = month.done && !monthBefore ? ` ${month.label} gagné !` : '';
+  const chestText = monthText + (chests > 0 ? ` ${chests > 1 ? `${chests} coffres gagnés` : 'Un coffre gagné'} : ouvre-le dans Profil.` : '');
   celebrateQueue.push({ kind: 'xp', title: 'Séance validée !', text: `Flamme : ${days} jour${days > 1 ? 's' : ''} d'affilée.${chestText}`, reward: xpReward(xpBefore, xpAfter) });
   checkAchievements();
   if (document.getElementById('celebrate').hidden) showNextCelebration();

@@ -965,3 +965,10 @@ h2 { font-size: 1.75rem; line-height: 1.05; }
 [data-bg="fond_trame"] {
   background: radial-gradient(circle, #1d3bff 1.6px, transparent 2px) 0 0 / 9px 9px, #dfe5ff !important;
 }
+
+/* Tournoi du mois et trophées */
+.quest-card .daily-ico { background: var(--blue); color: #ffffff; }
+.quest-card.done .daily-ico { background: var(--ok); }
+.trophies { display: flex; flex-wrap: wrap; gap: 8px; }
+.trophy { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: var(--yellow); border: 2.5px solid var(--ink); border-radius: 999px; font-weight: 700; box-shadow: var(--pop-s); }
+.trophy .ico { margin: 0; }
