@@ -240,6 +240,8 @@ async function waitForServer(url) {
     await page.click('[data-tpl-delete]');
     assert.strictEqual(await page.locator('.tpl-card').count(), 0);
     await page.click('.navbtn[data-view=historique]');
+    // Chrono de séance.
+    assert.strictEqual(await page.evaluate(() => elapsedText(3_723_000)), '1:02:03');
     // Séries d'échauffement à la barre.
     assert.strictEqual(await page.evaluate(() => warmupSets(100, 'kg').length), 4);
     // Calcul des disques pour la barre.

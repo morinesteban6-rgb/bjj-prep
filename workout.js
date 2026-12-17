@@ -338,9 +338,30 @@ function progressBar() {
   return wrap;
 }
 
+// Temps écoulé depuis le début de la séance : « 12:34 », ou « 1:02:03 » au-delà d'une heure.
+function elapsedText(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const sec = String(t % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+}
+
+let elapsedTimer = null;
+function updateElapsed() {
+  const e = document.getElementById('woElapsed');
+  if (e && wo) e.textContent = elapsedText(Date.now() - wo.startedAt);
+}
+
 function exerciseHeader(it) {
   const head = el('div', 'wo-head');
-  head.append(el('p', 'muted small', `Exercice ${wo.pos.i + 1} sur ${wo.items.length} · ${it.block}`));
+  const line = el('p', 'muted small wo-headline', `Exercice ${wo.pos.i + 1} sur ${wo.items.length} · ${it.block}`);
+  const time = el('span', 'wo-elapsed');
+  time.id = 'woElapsed';
+  time.textContent = elapsedText(Date.now() - wo.startedAt);
+  time.setAttribute('aria-label', 'Temps écoulé');
+  line.append(time);
+  head.append(line);
   head.append(progressBar());
   return head;
 }
@@ -669,9 +690,13 @@ function initWorkoutUI() {
 
 // Appelé par showView quand on entre ou sort de l'écran de séance.
 function onWorkoutView(visible) {
+  clearInterval(elapsedTimer);
+  elapsedTimer = null;
   if (visible) {
     renderWorkout();
     keepScreenOn(!!wo && wo.phase !== 'done');
+    updateElapsed();
+    elapsedTimer = setInterval(updateElapsed, 1000);
   } else {
     stopTicking();
     keepScreenOn(false);

@@ -70,3 +70,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 42 : équilibre des familles d'exercices sur 4 semaines (Historique)
 - [x] Étape 43 : note de séance à la fin d'une prépa (historique, recherche, tableur)
 - [x] Étape 44 : séries d'échauffement avant une charge lourde à la barre
+- [x] Étape 45 : chrono de séance (temps écoulé pendant la séance)

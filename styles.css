@@ -635,3 +635,7 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
 .wo-warmup summary { font-weight: 700; cursor: pointer; }
 .wo-warmup-list { margin: 10px 0 0; padding-left: 18px; color: var(--bone); }
 .wo-warmup-list li { margin: 4px 0; font-variant-numeric: tabular-nums; }
+
+/* Chrono de séance dans l'en-tête */
+.wo-headline { display: flex; gap: 12px; justify-content: space-between; align-items: baseline; }
+.wo-elapsed { flex: none; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--bone); }
