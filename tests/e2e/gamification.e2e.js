@@ -340,6 +340,8 @@ async function waitForServer(url) {
     assert.ok(await page.evaluate(() => !!document.querySelector('#coachFigure svg')));
     // Étape 58 : jingles de célébration
     assert.strictEqual(await page.evaluate(() => jingleNotes('chest').length), 5);
+    // Étape 59 : une nouvelle barrette montre le personnage avec sa ceinture
+    assert.ok(await page.evaluate(() => { celebrateQueue.push({ kind: 'belt', title: 't', text: 't' }); showNextCelebration(); const ok = !document.getElementById('celebrateFigure').hidden; document.getElementById('celebrate').hidden = true; celebrateQueue.length = 0; return ok; }));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

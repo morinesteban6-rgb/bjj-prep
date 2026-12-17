@@ -919,7 +919,7 @@ h2 { font-size: 1.75rem; line-height: 1.05; }
 .outfit-figure .figure { display: block; height: 170px; width: auto; }
 .outfit-card .chips { margin-bottom: 10px; }
 .celebrate-figure { margin: 0 auto 16px; width: fit-content; }
-.celebrate-figure .figure { display: block; height: 160px; width: auto; }
+.celebrate-figure .figure { display: block; height: min(160px, 18vh); width: auto; }
 @media (prefers-reduced-motion: reduce) {
   .chest-card.ready .chest-svg { animation: none; }
 }
@@ -935,4 +935,12 @@ h2 { font-size: 1.75rem; line-height: 1.05; }
 .coach #sessionReason::after {
   left: -10px; top: auto; bottom: 19px; width: 12px; height: 14px;
   clip-path: polygon(100% 0, 0 70%, 100% 100%);
+}
+/* Écrans courts : célébration plus compacte pour que « Continuer » reste visible */
+@media (max-height: 620px) {
+  .celebrate { padding: 12px; }
+  .celebrate-card { padding: 18px 18px 16px; }
+  .celebrate-ico { width: 64px !important; height: 64px !important; font-size: 2rem; }
+  .celebrate-title { font-size: 2.2rem; }
+  .celebrate-figure { margin-bottom: 10px; }
 }

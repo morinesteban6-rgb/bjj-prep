@@ -293,9 +293,11 @@ function showNextCelebration() {
   xpBox.hidden = item.kind !== 'xp';
   if (item.kind === 'xp') animateXp(item.reward);
   const figBox = document.getElementById('celebrateFigure');
-  figBox.hidden = item.kind !== 'chest';
-  if (item.kind === 'chest') {
-    figBox.innerHTML = outfitSvg(item.outfit);
+  // Coffre : la nouvelle tenue ; ceinture : le personnage avec sa nouvelle ceinture.
+  const withFigure = item.kind === 'chest' || item.kind === 'belt';
+  figBox.hidden = !withFigure;
+  if (withFigure) {
+    figBox.innerHTML = outfitSvg(item.outfit || figureOutfit());
     if (!reducedMotion()) confetti();
   }
   box.hidden = false;
