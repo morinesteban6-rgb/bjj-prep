@@ -338,6 +338,8 @@ async function waitForServer(url) {
     assert.strictEqual(ch.outfit, '#ffffff');
     // Étape 57 : le personnage est le coach de l'écran Séance
     assert.ok(await page.evaluate(() => !!document.querySelector('#coachFigure svg')));
+    // Étape 58 : jingles de célébration
+    assert.strictEqual(await page.evaluate(() => jingleNotes('chest').length), 5);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

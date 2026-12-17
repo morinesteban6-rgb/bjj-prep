@@ -267,6 +267,25 @@ function unlockSound() {
   } catch { audioCtx = null; }
 }
 
+// Petit jingle d'arcade pour les célébrations (si le son a été autorisé).
+function playJingle(kind) {
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime + 0.05;
+  for (const n of jingleNotes(kind)) {
+    const t = t0 + n.at;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = n.f;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + n.dur);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + n.dur + 0.02);
+  }
+}
+
 function beep(times = 1) {
   if (navigator.vibrate) navigator.vibrate(times > 1 ? [200, 100, 200, 100, 400] : 300);
   if (!audioCtx) return;

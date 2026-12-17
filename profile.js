@@ -245,6 +245,7 @@ function outfitCard() {
 
 function openChest() {
   if (!chestsToOpen()) return;
+  unlockSound(); // l'appui sur le bouton autorise le son
   const s = loadChests();
   const item = UNLOCKS[s.opened];
   s.opened++;
@@ -302,6 +303,7 @@ function showNextCelebration() {
   void box.offsetWidth; // relance l'animation
   box.classList.add('pop');
   if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+  playJingle(item.kind);
   document.getElementById('celebrateNext').focus();
 }
 

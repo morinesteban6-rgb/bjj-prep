@@ -194,3 +194,18 @@ const ONOMATOPOEIAS = ['OSS !', 'BAM !', 'POW !', 'YOSH !', 'BOUM !', 'TCHAK !',
 function onomatopoeia(n) {
   return ONOMATOPOEIAS[((n % ONOMATOPOEIAS.length) + ONOMATOPOEIAS.length) % ONOMATOPOEIAS.length];
 }
+
+/* ---------- Jingles ---------- */
+
+// Notes (fréquence en Hz, départ et durée en secondes) d'un petit jingle d'arcade qui monte.
+const JINGLES = {
+  xp: [523, 659, 784, 1047],
+  chest: [784, 988, 1175, 1568, 2093],
+  belt: [523, 659, 784, 1047, 1319],
+  medal: [659, 784, 988, 1319],
+  level: [587, 740, 880, 1175],
+};
+function jingleNotes(kind) {
+  const f = JINGLES[kind] || JINGLES.xp;
+  return f.map((hz, i) => ({ f: hz, at: i * 0.09, dur: i === f.length - 1 ? 0.35 : 0.1 }));
+}

@@ -200,3 +200,14 @@ test('onomatopée de série : tourne dans une liste, sans emoji', () => {
   assert.strictEqual(onomatopoeia(0), ONOMATOPOEIAS[0]);
   assert.strictEqual(onomatopoeia(ONOMATOPOEIAS.length + 1), ONOMATOPOEIAS[1]);
 });
+
+test('jingles de célébration : notes qui montent, un par type', () => {
+  const { jingleNotes } = loadScripts(FILES, ['jingleNotes']);
+  for (const kind of ['xp', 'chest', 'belt', 'medal', 'level', 'inconnu']) {
+    const n = jingleNotes(kind);
+    assert.ok(n.length >= 3, kind);
+    assert.strictEqual(n[0].at, 0);
+    for (let i = 1; i < n.length; i++) assert.ok(n[i].at > n[i - 1].at && n[i].f >= n[i - 1].f, kind);
+  }
+  assert.notStrictEqual(jingleNotes('chest').map((x) => x.f).join(), jingleNotes('xp').map((x) => x.f).join());
+});
