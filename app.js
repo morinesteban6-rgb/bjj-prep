@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.70.0';
+const APP_VERSION = '0.71.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -49,13 +49,13 @@ document.addEventListener('click', (e) => {
 // Le navigateur n'autorise le son qu'après un appui : on le prépare au tout premier, n'importe où.
 for (const type of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(type, unlockSound, true);
 
-// Un petit son à chaque bouton : onglet, choix ou simple appui.
+// Un clic sec à chaque bouton. Les sons qui donnent envie sont gardés pour les exploits.
 // Les boutons qui ont leur propre son (série validée, boutique) sont laissés de côté.
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button, summary, [role="button"]');
   if (!b || b.disabled || b.closest('[data-act="done"], [data-act="stoptimer"], .shop-btn')) return;
   unlockSound();
-  playSfx(b.matches('.navbtn') ? 'nav' : b.matches('.chip') ? 'toggle' : 'tap');
+  playSfx('click');
 }, true);
 
 /* ---------- Réglages ---------- */

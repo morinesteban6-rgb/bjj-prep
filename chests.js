@@ -46,6 +46,22 @@ function dailyStatus(settings, history, mats, date) {
   return { id: c.id, text: c.text, bjj: c.bjj, count: Math.min(n, c.target), target: c.target, done: n >= c.target };
 }
 
+// Exploits à fêter tout de suite pendant la séance, avec la séance en cours (entry) comme si elle était enregistrée :
+// un record battu, ou le défi du jour réussi s'il se joue sur les séries (pas « termine ta séance » : ça, c'est la fin).
+// seen : ce qui a déjà été annoncé dans cette séance, pour ne l'annoncer qu'une fois.
+const LIVE_DAILY = ['jour_series', 'jour_mobilite'];
+function liveExploits(settings, history, mats, date, entry, seen = { daily: false, records: [] }) {
+  const c = dailyChallenge(settings, date);
+  let daily = false;
+  if (c && LIVE_DAILY.includes(c.id) && !seen.daily) {
+    daily = !dailyStatus(settings, history, mats, date).done && dailyStatus(settings, [...history, entry], mats, date).done;
+  }
+  const already = new Set(recordsIn(history).filter((r) => r.date === entry.date).map((r) => r.exId));
+  const records = [...new Set(recordsIn([...history, entry]).filter((r) => r.date === entry.date).map((r) => r.exId))]
+    .filter((id) => !already.has(id) && !(seen.records || []).includes(id));
+  return { daily, records };
+}
+
 // Défis du jour réussis, jusqu'à aujourd'hui compris.
 function dailyDoneCount(settings, history, mats, today) {
   const limit = dateKey(today);

@@ -168,3 +168,30 @@ test('boutique : pièces après la collection complète, titres achetés et port
   assert.strictEqual(again.titles.join(), t.id);
   assert.strictEqual(again.title, null);
 });
+
+test('exploits en direct : record battu et défi du jour réussi pendant la séance, annoncés une fois', () => {
+  const { liveExploits, dailyChallenge, sanitizeSettings } = loadScripts(FILES, ['liveExploits', 'dailyChallenge', 'sanitizeSettings']);
+  const settings = sanitizeSettings({ configured: true });
+  let date = null;
+  for (let d = 1; d <= 28 && !date; d++) {
+    const dt = new Date(2026, 11, d, 12);
+    const c = dailyChallenge(settings, dt);
+    if (c && c.id === 'jour_series') date = dt;
+  }
+  assert.ok(date, 'un jour avec le défi « 12 séries »');
+  const key = `2026-12-${String(date.getDate()).padStart(2, '0')}`;
+  const past = [{ id: 'a', date: '2026-11-02', startedAt: 1, unit: 'kg', exercises: [{ id: 'tractions', name: 'Tractions', cat: 'tirage', mode: 'reps', log: [{ reps: 8 }] }] }];
+  const entry = (reps, sets) => ({ id: 'live', date: key, startedAt: date.getTime(), unit: 'kg', exercises: [
+    { id: 'tractions', name: 'Tractions', cat: 'tirage', mode: 'reps', log: [{ reps }] },
+    { id: 'pompes', name: 'Pompes', cat: 'poussee', mode: 'reps', log: Array.from({ length: sets - 1 }, () => ({ reps: 10 })) },
+  ] });
+  const r1 = liveExploits(settings, past, [], date, entry(7, 5));
+  assert.strictEqual(r1.daily, false);
+  assert.strictEqual(r1.records.join(), '');
+  const r2 = liveExploits(settings, past, [], date, entry(9, 12));
+  assert.strictEqual(r2.daily, true);
+  assert.strictEqual(r2.records.join(), 'tractions');
+  const r3 = liveExploits(settings, past, [], date, entry(10, 13), { daily: true, records: ['tractions'] });
+  assert.strictEqual(r3.daily, false, 'déjà annoncé');
+  assert.strictEqual(r3.records.join(), '');
+});

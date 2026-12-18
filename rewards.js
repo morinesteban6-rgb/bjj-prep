@@ -213,11 +213,12 @@ function jingleNotes(kind) {
 // Petits sons de l'interface (fréquence en Hz, départ et durée en secondes).
 // « check » : la série validée, qui monte d'un demi-ton à chaque série (combo), jusqu'à une octave.
 const SFX = {
-  tap: [{ f: 1400, at: 0, dur: 0.03 }],
-  nav: [{ f: 660, at: 0, dur: 0.05 }, { f: 990, at: 0.05, dur: 0.07 }],
-  toggle: [{ f: 880, at: 0, dur: 0.04 }, { f: 1320, at: 0.04, dur: 0.05 }],
+  // Boutons de l'interface : un seul clic sec (une attaque aiguë et un petit corps grave), sans mélodie.
+  click: [{ f: 3200, at: 0, dur: 0.008 }, { f: 150, at: 0, dur: 0.022 }],
   coin: [{ f: 988, at: 0, dur: 0.08 }, { f: 1319, at: 0.08, dur: 0.25 }],
   tick: [{ f: 2000, at: 0, dur: 0.02 }],
+  // Exploit pendant la séance (record battu, défi du jour réussi) : une petite fanfare qui monte.
+  exploit: [{ f: 659, at: 0, dur: 0.07 }, { f: 880, at: 0.07, dur: 0.07 }, { f: 1175, at: 0.14, dur: 0.07 }, { f: 1760, at: 0.21, dur: 0.17 }],
 };
 function sfxNotes(name, combo = 0) {
   if (name === 'check') {

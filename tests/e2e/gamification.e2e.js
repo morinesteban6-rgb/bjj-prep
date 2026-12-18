@@ -370,6 +370,8 @@ async function waitForServer(url) {
     await page.click('.navbtn[data-view=seance]');
     assert.ok(await page.evaluate(() => !!document.querySelector('#todayCard #flameCard') && !!document.querySelector('#todayCard #questCard') && !!document.querySelector('.quick-grid #matBtn')));
     assert.ok(await page.isHidden('#settingsSummary'));
+    // Étape 71 : clic sec pour l'interface, fanfare pour les exploits
+    assert.ok(await page.evaluate(() => sfxNotes('click').length === 2 && sfxNotes('tap').length === 0 && sfxNotes('exploit').length >= 4 && typeof liveExploits === 'function'));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

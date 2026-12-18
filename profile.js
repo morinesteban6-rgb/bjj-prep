@@ -272,7 +272,7 @@ function shopCard() {
       if (cur.titles.includes(t.id)) {
         cur.title = cur.title === t.id ? null : t.id;
         saveChests(cur);
-        playSfx('toggle');
+        playSfx('click');
       } else {
         const next = buyTitle(cur, chestsEarned(settings, loadHistory(), loadMats(), new Date(), loadWeights()), t.id);
         if (!next) return;

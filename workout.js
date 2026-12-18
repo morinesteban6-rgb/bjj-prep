@@ -126,6 +126,7 @@ function logSet(entry) {
   const it = wo.items[wo.pos.i];
   it.log.push(entry);
   wo.last = { i: wo.pos.i };
+  announceExploits();
   const next = nextPos();
   if (!next) return finishWorkout();
   wo.pos = next;
@@ -184,9 +185,9 @@ function finishWorkout() {
   renderWorkout();
 }
 
-function saveToHistory() {
-  if (!wo || !wo.items.some((it) => it.log.length)) return;
-  const entry = {
+// La séance en cours, telle qu'elle serait enregistrée dans l'historique.
+function woEntry() {
+  return {
     id: String(wo.startedAt),
     date: wo.date,
     startedAt: wo.startedAt,
@@ -198,6 +199,26 @@ function saveToHistory() {
       id: it.id, name: it.name, cat: it.cat, mode: it.mode, loaded: it.loaded, log: it.log,
       sets: it.sets, target: it.reps || it.seconds || null,
     })),
+  };
+}
+
+// Exploit en pleine séance (record battu, défi du jour réussi) : fanfare, vibration et message, une seule fois.
+function announceExploits() {
+  const seen = wo.announced || { daily: false, records: [] };
+  const ex = liveExploits(settings, loadHistory(), loadMats(), new Date(), woEntry(), seen);
+  if (!ex.daily && !ex.records.length) return;
+  wo.announced = { daily: seen.daily || ex.daily, records: [...seen.records, ...ex.records] };
+  const names = ex.records.map((id) => (wo.items.find((it) => it.id === id) || {}).name).filter(Boolean);
+  setTimeout(() => playSfx('exploit'), 220);
+  const touched = !navigator.userActivation || navigator.userActivation.hasBeenActive;
+  if (navigator.vibrate && touched) navigator.vibrate([40, 60, 40, 60, 120]);
+  toast(names.length ? `Record battu : ${names.join(', ')} !` : 'Défi du jour réussi ! Un coffre t\'attend.');
+}
+
+function saveToHistory() {
+  if (!wo || !wo.items.some((it) => it.log.length)) return;
+  const entry = {
+    ...woEntry(),
     ...(isFeel(wo.feel) ? { feel: wo.feel } : {}),
     ...(wo.note && wo.note.trim() ? { note: wo.note.trim().slice(0, SESSION_NOTE_MAX) } : {}),
   };
@@ -289,11 +310,12 @@ function playJingle(kind) {
   if (soundOn()) playNotes(jingleNotes(kind));
 }
 
-// Petit son d'interface : tap, nav, toggle, check (combo), coin, tick.
+// Petit son : click (boutons), check (combo), coin, tick, exploit, drum, flame.
 function playSfx(name, combo = 0) {
   if (!soundOn()) return;
-  const soft = name === 'tap' || name === 'tick';
-  playNotes(sfxNotes(name, combo), name === 'check' || name === 'coin' ? 'square' : 'triangle', soft ? 0.06 : 0.1);
+  const square = ['check', 'coin', 'click', 'exploit'].includes(name);
+  const vol = name === 'click' ? 0.05 : name === 'tick' ? 0.06 : 0.1;
+  playNotes(sfxNotes(name, combo), square ? 'square' : 'triangle', vol);
 }
 
 function beep(times = 1) {

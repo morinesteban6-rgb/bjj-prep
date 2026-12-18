@@ -214,7 +214,7 @@ test('jingles de célébration : notes qui montent, un par type', () => {
 
 test('sons des boutons : courts, et la série validée monte en combo', () => {
   const { sfxNotes } = loadScripts(FILES, ['sfxNotes']);
-  for (const name of ['tap', 'nav', 'toggle', 'check', 'coin', 'tick']) {
+  for (const name of ['click', 'check', 'coin', 'tick', 'exploit']) {
     const n = sfxNotes(name);
     assert.ok(n.length >= 1, name);
     for (const x of n) assert.ok(x.f > 100 && x.f < 4000 && x.dur > 0 && x.at + x.dur <= 0.4, name);
@@ -239,4 +239,15 @@ test('roulement de tambour qui accélère, flamme qui monte', () => {
   const f = sfxNotes('flame');
   assert.ok(f.length >= 4);
   for (let i = 1; i < f.length; i++) assert.ok(f[i].f > f[i - 1].f && f[i].at > f[i - 1].at);
+});
+
+test('boutons : un seul clic sec, très court ; les exploits ont leur fanfare', () => {
+  const { sfxNotes } = loadScripts(FILES, ['sfxNotes']);
+  const c = sfxNotes('click');
+  assert.ok(c.length >= 1 && c.length <= 2);
+  assert.ok(Math.max(...c.map((n) => n.at + n.dur)) <= 0.03, 'clic sec');
+  for (const old of ['tap', 'nav', 'toggle']) assert.strictEqual(sfxNotes(old).length, 0, 'plus de mélodie sur les boutons : ' + old);
+  const e = sfxNotes('exploit');
+  assert.ok(e.length >= 4);
+  for (let i = 1; i < e.length; i++) assert.ok(e[i].f > e[i - 1].f, 'fanfare qui monte');
 });
