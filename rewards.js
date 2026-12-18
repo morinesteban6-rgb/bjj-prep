@@ -209,3 +209,21 @@ function jingleNotes(kind) {
   const f = JINGLES[kind] || JINGLES.xp;
   return f.map((hz, i) => ({ f: hz, at: i * 0.09, dur: i === f.length - 1 ? 0.35 : 0.1 }));
 }
+
+// Petits sons de l'interface (fréquence en Hz, départ et durée en secondes).
+// « check » : la série validée, qui monte d'un demi-ton à chaque série (combo), jusqu'à une octave.
+const SFX = {
+  tap: [{ f: 1400, at: 0, dur: 0.03 }],
+  nav: [{ f: 660, at: 0, dur: 0.05 }, { f: 990, at: 0.05, dur: 0.07 }],
+  toggle: [{ f: 880, at: 0, dur: 0.04 }, { f: 1320, at: 0.04, dur: 0.05 }],
+  coin: [{ f: 988, at: 0, dur: 0.08 }, { f: 1319, at: 0.08, dur: 0.25 }],
+  tick: [{ f: 2000, at: 0, dur: 0.02 }],
+};
+function sfxNotes(name, combo = 0) {
+  if (name === 'check') {
+    const k = Math.min(12, Math.max(0, Math.floor(combo) || 0));
+    const f = 523.25 * 2 ** (k / 12);
+    return [{ f, at: 0, dur: 0.06 }, { f: f * 1.5, at: 0.06, dur: 0.1 }];
+  }
+  return SFX[name] ? SFX[name].map((n) => ({ ...n })) : [];
+}

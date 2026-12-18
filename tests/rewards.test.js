@@ -211,3 +211,19 @@ test('jingles de célébration : notes qui montent, un par type', () => {
   }
   assert.notStrictEqual(jingleNotes('chest').map((x) => x.f).join(), jingleNotes('xp').map((x) => x.f).join());
 });
+
+test('sons des boutons : courts, et la série validée monte en combo', () => {
+  const { sfxNotes } = loadScripts(FILES, ['sfxNotes']);
+  for (const name of ['tap', 'nav', 'toggle', 'check', 'coin', 'tick']) {
+    const n = sfxNotes(name);
+    assert.ok(n.length >= 1, name);
+    for (const x of n) assert.ok(x.f > 100 && x.f < 4000 && x.dur > 0 && x.at + x.dur <= 0.4, name);
+  }
+  assert.strictEqual(sfxNotes('inconnu').length, 0);
+  const f = (k) => sfxNotes('check', k)[0].f;
+  assert.ok(f(1) > f(0) && f(5) > f(4), 'chaque série monte d\'un cran');
+  assert.strictEqual(f(12), f(40), 'le combo plafonne à une octave');
+  assert.ok(Math.abs(f(12) / f(0) - 2) < 0.01);
+  const coin = sfxNotes('coin');
+  assert.ok(coin.length === 2 && coin[1].f > coin[0].f);
+});

@@ -57,6 +57,7 @@ function lastLoggedSet(exId) {
 /* ---------- Démarrer / reprendre ---------- */
 
 function startWorkout(session) {
+  comboCount = 0;
   wo = {
     date: session.date,
     startedAt: Date.now(),
@@ -229,21 +230,10 @@ function saveToHistory() {
 
 // Série validée : petite vibration, un « pop », et une onomatopée de BD.
 let onoCount = 0;
+let comboCount = 0; // séries validées dans la séance en cours : le son monte à chaque fois
 function setFeedback() {
   if (navigator.vibrate) navigator.vibrate(25);
-  if (audioCtx) {
-    const t = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.frequency.setValueAtTime(520, t);
-    osc.frequency.exponentialRampToValueAtTime(1040, t + 0.08);
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.25, t + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-    osc.connect(gain).connect(audioCtx.destination);
-    osc.start(t);
-    osc.stop(t + 0.13);
-  }
+  playSfx('check', comboCount++);
   const ono = el('div', 'onomatopee', onomatopoeia(onoCount++));
   ono.setAttribute('aria-hidden', 'true');
   document.body.append(ono);
@@ -270,23 +260,39 @@ function unlockSound() {
   } catch { audioCtx = null; }
 }
 
-// Petit jingle d'arcade pour les célébrations (si le son a été autorisé).
-function playJingle(kind) {
-  if (!audioCtx) return;
-  const t0 = audioCtx.currentTime + 0.05;
-  for (const n of jingleNotes(kind)) {
+// Joue une suite de notes courtes (forme d'onde « square » façon arcade, « triangle » plus doux).
+function playNotes(notes, type = 'square', vol = 0.12) {
+  if (!audioCtx || !notes.length) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const t0 = audioCtx.currentTime + 0.01;
+  for (const n of notes) {
     const t = t0 + n.at;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.type = 'square';
+    osc.type = type;
     osc.frequency.value = n.f;
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.12, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(vol, t + 0.008);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + n.dur);
     osc.connect(gain).connect(audioCtx.destination);
     osc.start(t);
     osc.stop(t + n.dur + 0.02);
   }
+}
+
+// Les sons d'ambiance se coupent dans Réglages (les bips du minuteur, eux, restent).
+const soundOn = () => settings.sound !== 'off';
+
+// Petit jingle d'arcade pour les célébrations (si le son a été autorisé).
+function playJingle(kind) {
+  if (soundOn()) playNotes(jingleNotes(kind));
+}
+
+// Petit son d'interface : tap, nav, toggle, check (combo), coin, tick.
+function playSfx(name, combo = 0) {
+  if (!soundOn()) return;
+  const soft = name === 'tap' || name === 'tick';
+  playNotes(sfxNotes(name, combo), name === 'check' || name === 'coin' ? 'square' : 'triangle', soft ? 0.06 : 0.1);
 }
 
 function beep(times = 1) {

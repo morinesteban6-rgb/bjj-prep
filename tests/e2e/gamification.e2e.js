@@ -354,6 +354,9 @@ async function waitForServer(url) {
     assert.ok(await page.evaluate(() => UNLOCKS.filter((u) => u.nogi).length >= 3));
     // Étape 65 : boutique de titres
     assert.ok(await page.evaluate(() => TITLES.length >= 6 && typeof buyTitle === 'function' && typeof coinsOf === 'function'));
+    // Étape 66 : sons d'interface, réglage du son
+    assert.ok(await page.evaluate(() => typeof playSfx === 'function' && sfxNotes('check', 1)[0].f > sfxNotes('check', 0)[0].f && settings.sound === 'on'));
+    assert.strictEqual(await page.locator('[data-setting=sound] .chip').count(), 2);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

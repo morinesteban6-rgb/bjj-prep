@@ -282,12 +282,13 @@ function shopCard() {
       if (cur.titles.includes(t.id)) {
         cur.title = cur.title === t.id ? null : t.id;
         saveChests(cur);
+        playSfx('toggle');
       } else {
         const next = buyTitle(cur, chestsEarned(settings, loadHistory(), loadMats(), new Date(), loadWeights()), t.id);
         if (!next) return;
         saveChests(next);
         unlockSound();
-        playJingle('chest');
+        playSfx('coin');
         toast(`Titre acheté : ${t.name}`);
       }
       renderProfile();
@@ -423,10 +424,15 @@ function animateXp(r) {
   }
   const start = performance.now();
   const dur = 900;
+  let lastShown = 0;
+  let lastTick = 0;
   const step = (now) => {
     const e = Math.min(1, (now - start) / dur);
     const k = 1 - (1 - e) ** 3;
-    gain.textContent = '+' + Math.round(r.gained * k);
+    const shown = Math.round(r.gained * k);
+    if (shown !== lastShown && now - lastTick > 55) { playSfx('tick'); lastTick = now; }
+    lastShown = shown;
+    gain.textContent = '+' + shown;
     bar.style.width = ((r.barFrom + (r.barTo - r.barFrom) * k) * 100).toFixed(1) + '%';
     if (e < 1) requestAnimationFrame(step);
   };

@@ -31,3 +31,10 @@ test('techniques à revoir : clés de texte propres, sans doublon, bornées', ()
   assert.strictEqual(sanitizeSettings({ toReview: many }).toReview.length, 30);
   assert.strictEqual(sanitizeSettings({ toReview: 'kimura' }).toReview.length, 0);
 });
+
+test('réglage du son : activé par défaut, coupé si demandé', () => {
+  const { sanitizeSettings } = S();
+  assert.strictEqual(sanitizeSettings(null).sound, 'on');
+  assert.strictEqual(sanitizeSettings({ sound: 'off' }).sound, 'off');
+  assert.strictEqual(sanitizeSettings({ sound: 'fort' }).sound, 'on');
+});

@@ -91,3 +91,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 63 : camp de compétition, des missions sur les 6 semaines avant la compétition, un coffre par mission réussie
 - [x] Étape 64 : tenues no-gi (rashguard et short, sans ceinture) et kimono violet dans les coffres
 - [x] Étape 65 : boutique, une fois la collection complète chaque coffre devient une pièce pour acheter des titres affichés sous la ceinture
+- [x] Étape 66 : sons d'interface (onglets, choix, boutons), combo sonore qui monte à chaque série validée, tic du compteur d'XP, son de pièce, réglage pour couper les sons ; le son s'active dès le premier appui
