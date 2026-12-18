@@ -359,6 +359,8 @@ async function waitForServer(url) {
     assert.strictEqual(await page.locator('[data-setting=sound] .chip').count(), 2);
     // Étape 67 : roulement de tambour et flamme
     assert.ok(await page.evaluate(() => sfxNotes('drum').length >= 8 && sfxNotes('flame').length >= 4 && typeof revealChest === 'function'));
+    // Étape 68 : design sport premium (fond nuit)
+    assert.strictEqual(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()), '#0f1022');
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

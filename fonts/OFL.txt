@@ -94,4 +94,3 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 ---
-Bangers : Copyright 2010 Vernon Adams (vern@newtypography.co.uk), sous licence SIL Open Font License 1.1 (ci-dessus).

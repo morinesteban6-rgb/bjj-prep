@@ -35,7 +35,7 @@ test('chaque fichier de FILES existe', () => {
 
 test('les polices sont en cache', () => {
   const files = swFiles();
-  for (const f of ['fonts/bangers-latin-400.woff2', 'fonts/barlow-latin-400.woff2', 'fonts/barlow-latin-600.woff2',
+  for (const f of ['fonts/barlow-latin-400.woff2', 'fonts/barlow-latin-600.woff2',
     'fonts/barlow-condensed-latin-700.woff2', 'fonts/barlow-condensed-latin-800.woff2']) {
     assert.ok(files.includes(f), f);
   }
@@ -82,11 +82,12 @@ test('icônes de l\'appli aux bonnes tailles et couleurs', () => {
   assert.strictEqual(size('icons/icon-512.png'), '512x512');
   assert.strictEqual(size('icons/icon-maskable-512.png'), '512x512');
   const m = JSON.parse(read('manifest.webmanifest'));
-  assert.strictEqual(m.background_color, '#ffffff');
-  assert.strictEqual(m.theme_color, '#000000');
-  assert.ok(read('index.html').includes('<meta name="theme-color" content="#000000">'));
+  const bg = cssVars().bg;
+  assert.strictEqual(m.background_color, bg);
+  assert.strictEqual(m.theme_color, bg);
+  assert.ok(read('index.html').includes(`<meta name="theme-color" content="${bg}">`));
   const svg = read('icons/icon.svg');
-  assert.ok(svg.includes('#ffe14d') && svg.includes('#000000'), 'logo manga : jaune et encre noire');
+  assert.ok(svg.includes(bg) && svg.includes(cssVars().ring), 'logo : fond nuit et anneau violet');
   assert.ok(!/<text/.test(svg), 'logo sans texte');
 });
 
@@ -100,12 +101,16 @@ test('le rouge ne sert pas pour du texte (contraste trop faible), seulement pour
   assert.deepStrictEqual(bad, []);
 });
 
-test('style manga : encre noire, papier blanc, police BD', () => {
+test('style sport premium : fond nuit, accent violet, sans police BD', () => {
   const v = cssVars();
-  assert.strictEqual(v.ink, '#000000');
-  assert.strictEqual(v.bg, '#ffffff');
-  assert.ok(read('styles.css').includes('font-family: "Bangers"'));
-  assert.ok(!read('styles.css').includes('color-scheme: dark'));
+  assert.ok(luminance(v.bg) < 0.02, 'fond sombre');
+  assert.ok(luminance(v.surface) > luminance(v.bg), 'les cartes ressortent du fond');
+  assert.ok(contrast(v.ring, v.surface) >= 3, 'anneaux visibles sur les cartes');
+  assert.ok(contrast(v.gold, v.surface) >= 3, 'or des récompenses visible');
+  const css = read('styles.css');
+  assert.ok(!css.includes('Bangers'), 'plus de police BD');
+  assert.ok(css.includes('color-scheme: dark'));
+  for (const old of ['#ffe14d', '#e4002b']) assert.ok(!css.toLowerCase().includes(old), 'ancienne couleur manga : ' + old);
 });
 
 test('pas de :has() dans la feuille de style (ignoré par iOS avant 15.4)', () => {

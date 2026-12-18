@@ -203,11 +203,13 @@ function outfitSvg(outfit, pose = FIGURE_VICTORY) {
 }
 function chestSvg() {
   return '<svg viewBox="0 0 96 80" class="chest-svg" aria-hidden="true">'
-    + '<path d="M10 34 V26 C10 14 18 8 30 8 H66 C78 8 86 14 86 26 V34 Z" fill="#e4002b" stroke="#000000" stroke-width="4" stroke-linejoin="round"/>'
-    + '<rect x="10" y="34" width="76" height="38" fill="#ffe14d" stroke="#000000" stroke-width="4"/>'
-    + '<path d="M28 8 V72 M68 8 V72" stroke="#000000" stroke-width="4"/>'
-    + '<rect x="40" y="28" width="16" height="20" rx="2" fill="#ffffff" stroke="#000000" stroke-width="4"/>'
-    + '<circle cx="48" cy="38" r="3" fill="#000000"/></svg>';
+    + '<path d="M10 34 V26 C10 14 18 8 30 8 H66 C78 8 86 14 86 26 V34 Z" fill="#7b5cff"/>'
+    + '<path d="M10 34 V26 C10 14 18 8 30 8 H66 C78 8 86 14 86 26 V28 H10 Z" fill="#9d86ff" opacity=".5"/>'
+    + '<rect x="10" y="34" width="76" height="38" rx="4" fill="#f0c46c"/>'
+    + '<rect x="10" y="60" width="76" height="12" rx="4" fill="#d9a548"/>'
+    + '<path d="M28 8 V72 M68 8 V72" stroke="#c48f2e" stroke-width="5"/>'
+    + '<rect x="40" y="28" width="16" height="20" rx="4" fill="#ffffff"/>'
+    + '<circle cx="48" cy="37" r="3" fill="#0f1022"/><rect x="47" y="38" width="2" height="5" fill="#0f1022"/></svg>';
 }
 
 function chestCard() {
@@ -469,7 +471,7 @@ function confetti() {
   if (!ctx) return;
   const W = (cv.width = innerWidth);
   const H = (cv.height = innerHeight);
-  const colors = ['#e4002b', '#ffe14d', '#1d3bff', '#000000'];
+  const colors = ['#9d86ff', '#f0c46c', '#4fd6a0', '#ffffff'];
   const bits = Array.from({ length: 90 }, (_, i) => ({
     x: W / 2, y: H * 0.35, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4,
     s: 6 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: colors[i % colors.length],

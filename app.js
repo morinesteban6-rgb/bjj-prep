@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.67.0';
+const APP_VERSION = '0.68.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -434,9 +434,9 @@ const FLAME_TEXT = {
   done: 'Flamme gardée aujourd\'hui. À demain !',
 };
 function flameSvg(tier) {
-  const core = tier >= 4 ? '#1d3bff' : '#ffe14d';
-  return `<svg viewBox="0 0 64 80" class="flame-svg"><path d="M32 4 C40 18 56 26 56 48 C56 66 45 76 32 76 C19 76 8 66 8 50 C8 38 14 30 20 24 C20 34 24 38 28 40 C26 26 28 14 32 4 Z" fill="${tier ? '#e4002b' : '#d6d6d6'}" stroke="#000000" stroke-width="4" stroke-linejoin="round"/>`
-    + (tier ? `<path d="M32 36 C38 44 44 50 44 58 C44 66 38 70 32 70 C26 70 20 66 20 58 C20 52 24 48 27 44 C28 50 30 52 32 52 C31 46 31 41 32 36 Z" fill="${core}" stroke="#000000" stroke-width="3" stroke-linejoin="round"/>` : '')
+  const core = tier >= 4 ? '#b8a8ff' : '#ffd27a';
+  return `<svg viewBox="0 0 64 80" class="flame-svg"><path d="M32 4 C40 18 56 26 56 48 C56 66 45 76 32 76 C19 76 8 66 8 50 C8 38 14 30 20 24 C20 34 24 38 28 40 C26 26 28 14 32 4 Z" fill="${tier ? '#ff8a4c' : '#3a3d66'}"/>`
+    + (tier ? `<path d="M32 36 C38 44 44 50 44 58 C44 66 38 70 32 70 C26 70 20 66 20 58 C20 52 24 48 27 44 C28 50 30 52 32 52 C31 46 31 41 32 36 Z" fill="${core}"/>` : '')
     + '</svg>';
 }
 function renderFlame(now) {

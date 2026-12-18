@@ -1,27 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#ffe14d"/>
-  <!-- éclat de BD -->
-  <g fill="#ffffff"><path d="M256 256 L776 256 L766 357Z"/><path d="M256 256 L736 455 L688 545Z"/><path d="M256 256 L624 624 L545 688Z"/><path d="M256 256 L455 736 L357 766Z"/><path d="M256 256 L256 776 L155 766Z"/><path d="M256 256 L57 736 L-33 688Z"/><path d="M256 256 L-112 624 L-176 545Z"/><path d="M256 256 L-224 455 L-254 357Z"/><path d="M256 256 L-264 256 L-254 155Z"/><path d="M256 256 L-224 57 L-176 -33Z"/><path d="M256 256 L-112 -112 L-33 -176Z"/><path d="M256 256 L57 -224 L155 -254Z"/><path d="M256 256 L256 -264 L357 -254Z"/><path d="M256 256 L455 -224 L545 -176Z"/><path d="M256 256 L624 -112 L688 -33Z"/><path d="M256 256 L736 57 L766 155Z"/></g>
-  <g transform="translate(0 -62)">
-    <g fill="#1d3bff" stroke="#000000" stroke-width="14" stroke-linejoin="round">
-      <!-- bande -->
-      <rect x="44" y="196" width="424" height="70" rx="6"/>
-      <!-- pans qui tombent, barrette noire au bout -->
-      <g transform="rotate(24 228 262)">
-        <rect x="196" y="250" width="64" height="214" rx="5"/>
-        <rect x="196" y="372" width="64" height="62" fill="#000000"/>
-      </g>
-      <g transform="rotate(-24 284 262)">
-        <rect x="252" y="250" width="64" height="214" rx="5"/>
-        <rect x="252" y="372" width="64" height="62" fill="#000000"/>
-      </g>
-      <!-- nœud -->
-      <rect x="196" y="176" width="120" height="110" rx="12"/>
+  <rect width="512" height="512" fill="#0f1022"/>
+  <!-- anneau de progression : piste ardoise, arc violet aux trois quarts -->
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#23264a" stroke-width="34"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#9d86ff" stroke-width="34" stroke-linecap="round"
+    stroke-dasharray="923 1232" transform="rotate(-90 256 256)"/>
+  <!-- nœud de ceinture violette, pans et barrettes -->
+  <g transform="translate(256 250) scale(.62) translate(-256 -256)">
+    <rect x="44" y="196" width="424" height="70" rx="14" fill="#7b5cff"/>
+    <g transform="rotate(24 228 262)">
+      <rect x="196" y="250" width="64" height="214" rx="12" fill="#7b5cff"/>
+      <rect x="196" y="372" width="64" height="62" fill="#0f1022"/>
+      <rect x="212" y="380" width="9" height="46" fill="#ffffff"/><rect x="235" y="380" width="9" height="46" fill="#ffffff"/>
     </g>
-    <path d="M214 192 L298 270" stroke="#000000" stroke-width="12" stroke-linecap="round" fill="none"/>
-    <g fill="#ffffff">
-      <g transform="rotate(24 228 262)"><rect x="212" y="380" width="9" height="46"/><rect x="235" y="380" width="9" height="46"/></g>
-      <g transform="rotate(-24 284 262)"><rect x="268" y="380" width="9" height="46"/><rect x="291" y="380" width="9" height="46"/></g>
+    <g transform="rotate(-24 284 262)">
+      <rect x="252" y="250" width="64" height="214" rx="12" fill="#7b5cff"/>
+      <rect x="252" y="372" width="64" height="62" fill="#0f1022"/>
+      <rect x="268" y="380" width="9" height="46" fill="#ffffff"/><rect x="291" y="380" width="9" height="46" fill="#ffffff"/>
     </g>
+    <rect x="196" y="176" width="120" height="110" rx="22" fill="#9d86ff"/>
+    <path d="M222 198 L290 264" stroke="#7b5cff" stroke-width="14" stroke-linecap="round"/>
   </g>
 </svg>
