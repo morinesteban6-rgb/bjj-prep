@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.68.0';
+const APP_VERSION = '0.69.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -439,6 +439,14 @@ function flameSvg(tier) {
     + (tier ? `<path d="M32 36 C38 44 44 50 44 58 C44 66 38 70 32 70 C26 70 20 66 20 58 C20 52 24 48 27 44 C28 50 30 52 32 52 C31 46 31 41 32 36 Z" fill="${core}"/>` : '')
     + '</svg>';
 }
+// Pose (ou remplace) un anneau de progression au fond d'un conteneur.
+function setRing(id, frac, opts) {
+  const box = document.getElementById(id);
+  const old = box.querySelector(':scope > svg.ring');
+  if (old) old.remove();
+  box.insertAdjacentHTML('afterbegin', ringSvg(frac, opts));
+}
+
 function renderFlame(now) {
   const s = dayStreak(loadHistory(), loadMats(), settings, now);
   const tier = flameTier(s.current);
@@ -450,6 +458,11 @@ function renderFlame(now) {
   document.getElementById('flameUnit').textContent = s.current > 1 ? 'jours d\'affilée' : 'jour';
   const key = !s.current && !s.todayDone ? 'off' : s.todayDone ? 'done' : isRestDay(settings, now) ? 'rest' : 'todo';
   document.getElementById('flameText').textContent = FLAME_TEXT[key];
+  // L'anneau autour de la flamme : l'objectif de la semaine (prépa + JJB).
+  const goal = settings.weeklyGoal || 2;
+  const week = weeklyStreak(loadHistory(), loadMats(), goal, now).thisWeek;
+  setRing('flameRing', week / goal, { size: 96, width: 8 });
+  document.getElementById('flameWeek').textContent = `Semaine : ${Math.min(week, goal)} / ${goal} activité${goal > 1 ? 's' : ''}`;
   document.getElementById('flameFreeze').textContent = s.freezes
     ? `${s.freezes} gel${s.freezes > 1 ? 's' : ''} en réserve : un jour raté ne l'éteindra pas.`
     : 'Plus de gel : 3 jours actifs en redonnent un.';
@@ -474,7 +487,7 @@ function renderDaily(now) {
   if (!s) return;
   card.classList.toggle('done', s.done);
   document.getElementById('dailyText').textContent = s.text;
-  document.getElementById('dailyBar').style.width = Math.round((s.count / s.target) * 100) + '%';
+  setRing('dailyRing', s.count / s.target, { size: 64, width: 6, color: s.done ? 'var(--ok)' : 'var(--ring)' });
   document.getElementById('dailyNote').textContent = s.done
     ? 'Réussi ! Un coffre t\'attend dans Profil.'
     : `${s.count} / ${s.target} · un coffre à la clé`;
@@ -506,7 +519,7 @@ function renderMonthQuest(now) {
   card.classList.toggle('done', q.done);
   document.getElementById('questTitle').textContent = q.label;
   document.getElementById('questText').textContent = `${q.target} jours actifs dans le mois`;
-  document.getElementById('questBar').style.width = Math.round((q.count / q.target) * 100) + '%';
+  setRing('questRing', q.count / q.target, { size: 64, width: 6, color: q.done ? 'var(--ok)' : 'var(--gold)' });
   document.getElementById('questNote').textContent = q.done
     ? 'Tournoi gagné ! Trophée et coffre dans Profil.'
     : `${q.count} / ${q.target} · encore ${q.daysLeft} jour${q.daysLeft > 1 ? 's' : ''}`;

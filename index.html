@@ -22,28 +22,29 @@
     <section class="view" id="view-seance" data-title="Séance">
       <div id="sessionBox" hidden>
         <div class="card flame-card" id="flameCard">
-          <div class="flame" id="flame" aria-hidden="true"></div>
+          <div class="ring-wrap flame-ring" id="flameRing">
+            <div class="flame" id="flame" aria-hidden="true"></div>
+          </div>
           <div class="flame-body">
             <p class="flame-count"><span id="flameDays">0</span> <span id="flameUnit">jour</span></p>
             <p class="flame-text" id="flameText"></p>
+            <p class="flame-week" id="flameWeek"></p>
             <p class="flame-freeze" id="flameFreeze"></p>
           </div>
         </div>
         <div class="card daily-card" id="dailyCard" hidden>
-          <span class="ico daily-ico" data-icon="coffre"></span>
+          <div class="ring-wrap daily-ring" id="dailyRing"><span class="ico daily-ico" data-icon="coffre"></span></div>
           <div class="daily-body">
             <p class="daily-title">Défi du jour</p>
             <p class="daily-text" id="dailyText"></p>
-            <div class="progress"><div class="progress-bar" id="dailyBar"></div></div>
             <p class="muted small" id="dailyNote"></p>
           </div>
         </div>
         <div class="card daily-card quest-card" id="questCard">
-          <span class="ico daily-ico" data-icon="record"></span>
+          <div class="ring-wrap daily-ring" id="questRing"><span class="ico daily-ico" data-icon="record"></span></div>
           <div class="daily-body">
             <p class="daily-title" id="questTitle"></p>
             <p class="daily-text" id="questText"></p>
-            <div class="progress"><div class="progress-bar" id="questBar"></div></div>
             <p class="muted small" id="questNote"></p>
           </div>
         </div>
@@ -431,6 +432,7 @@
   <script src="streak.js"></script>
   <script src="chests.js"></script>
   <script src="recap.js"></script>
+  <script src="ring.js"></script>
   <script src="profile.js"></script>
   <script src="figure.js"></script>
   <script src="workout.js"></script>

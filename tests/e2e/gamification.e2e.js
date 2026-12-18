@@ -361,6 +361,11 @@ async function waitForServer(url) {
     assert.ok(await page.evaluate(() => sfxNotes('drum').length >= 8 && sfxNotes('flame').length >= 4 && typeof revealChest === 'function'));
     // Étape 68 : design sport premium (fond nuit)
     assert.strictEqual(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()), '#0f1022');
+    // Étape 69 : anneaux de progression (semaine, ceinture)
+    await page.click('.navbtn[data-view=seance]');
+    assert.ok(await page.isVisible('#flameRing svg.ring'));
+    await page.click('.navbtn[data-view=profil]');
+    assert.strictEqual(await page.locator('.belt-ring svg.ring-belt').count(), 1);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

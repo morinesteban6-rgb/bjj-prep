@@ -94,3 +94,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 66 : sons d'interface (onglets, choix, boutons), combo sonore qui monte à chaque série validée, tic du compteur d'XP, son de pièce, réglage pour couper les sons ; le son s'active dès le premier appui
 - [x] Étape 67 : le coffre tremble de plus en plus fort sur un roulement de tambour avant de s'ouvrir, et la flamme du jour s'allume avec un petit souffle qui monte
 - [x] Étape 68 : nouveau design « sport premium » : nuit bleutée, cartes ardoise sans trait, violet pour agir, or pour les récompenses, boutons qui s'enfoncent doucement, fêtes en feuille qui monte, nouveau logo à anneau
+- [x] Étape 69 : anneaux de progression qui se remplissent : objectif de la semaine autour de la flamme, défi du jour, tournoi du mois, et l'anneau de ceinture (couleur de ta ceinture, barrettes au centre) dans Profil

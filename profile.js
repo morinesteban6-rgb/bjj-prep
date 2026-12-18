@@ -7,16 +7,6 @@
 
 /* ---------- Profil ---------- */
 
-function beltVisual(belt) {
-  const wrap = el('div', 'belt belt-' + belt.belt);
-  wrap.setAttribute('role', 'img');
-  wrap.setAttribute('aria-label', `Ceinture ${belt.beltLabel.toLowerCase()}, ${belt.stripes} barrette${belt.stripes > 1 ? 's' : ''}`);
-  const tip = el('div', 'belt-tip');
-  for (let i = 0; i < 4; i++) tip.append(el('span', 'belt-stripe' + (i < belt.stripes ? ' on' : '')));
-  wrap.append(tip);
-  return wrap;
-}
-
 function meter(level) {
   const m = el('div', 'meter');
   m.setAttribute('aria-hidden', 'true');
@@ -34,21 +24,21 @@ function renderProfile() {
 
   // Ceinture
   const b = state.belt;
-  const beltCard = el('div', 'card');
-  beltCard.append(el('p', 'muted small', 'Ta ceinture BJJ Prep'));
-  beltCard.append(el('p', 'belt-name', `${b.beltLabel}${b.stripes ? ` · ${b.stripes} barrette${b.stripes > 1 ? 's' : ''}` : ''}`));
+  const beltCard = el('div', 'card belt-card');
+  const ring = el('div', 'ring-wrap belt-ring');
+  ring.setAttribute('role', 'img');
+  ring.setAttribute('aria-label', `Ceinture ${b.beltLabel.toLowerCase()}, ${b.stripes} barrette${b.stripes > 1 ? 's' : ''}, ${Math.round(b.progress * 100)} % vers la suite`);
+  ring.innerHTML = beltRingSvg(b);
+  const info = el('div', 'belt-info');
+  info.append(el('p', 'muted small', 'Ta ceinture BJJ Prep'));
+  info.append(el('p', 'belt-name', `${b.beltLabel}${b.stripes ? ` · ${b.stripes} barrette${b.stripes > 1 ? 's' : ''}` : ''}`));
   const titleId = loadChests().title;
-  if (titleId) beltCard.append(el('p', 'belt-title', `« ${TITLES.find((t) => t.id === titleId).name} »`));
-  beltCard.append(beltVisual(b));
-  const bar = el('div', 'progress');
-  const fill = el('div', 'progress-bar');
-  fill.style.width = Math.round(b.progress * 100) + '%';
-  bar.append(fill);
-  beltCard.append(bar);
+  if (titleId) info.append(el('p', 'belt-title', `« ${TITLES.find((t) => t.id === titleId).name} »`));
   const next = b.stripes === 4 ? 'la prochaine ceinture' : 'la prochaine barrette';
-  beltCard.append(el('p', 'muted small', b.xpToNext == null
+  info.append(el('p', 'muted small', b.xpToNext == null
     ? `${state.xp} points · palier maximum atteint`
     : `${state.xp} points · encore ${b.xpToNext} avant ${next}`));
+  beltCard.append(ring, info);
   nodes.push(beltCard);
   nodes.push(chestCard(), trophyCard(), outfitCard(), shopCard());
 
