@@ -150,6 +150,11 @@ const UNLOCKS = [
   { id: 'fond_eclairs', kind: 'bg', name: 'Fond éclairs' },
   { id: 'fond_tatami', kind: 'bg', name: 'Fond tatami' },
   { id: 'fond_trame', kind: 'bg', name: 'Fond trame bleue' },
+  // No-gi : rashguard et short (pas de ceinture)
+  { id: 'nogi_noir', kind: 'gi', name: 'No-gi noir', nogi: true, front: '#3a3a3a', back: '#1c1c1c', shorts: '#e4002b' },
+  { id: 'nogi_rouge', kind: 'gi', name: 'No-gi rouge', nogi: true, front: '#e4002b', back: '#a3001f', shorts: '#111111' },
+  { id: 'nogi_bleu', kind: 'gi', name: 'No-gi bleu', nogi: true, front: '#1d3bff', back: '#1229b8', shorts: '#ffe14d' },
+  { id: 'gi_violet', kind: 'gi', name: 'Kimono violet', front: '#6b2fbf', back: '#4a1f88' },
 ];
 const OUTFIT_KINDS = ['gi', 'band', 'bg'];
 
@@ -173,7 +178,7 @@ function saveChests(s) {
 function chestOutfit(s) {
   const gi = UNLOCKS.find((u) => u.id === s.gi);
   const band = UNLOCKS.find((u) => u.id === s.band);
-  return { gi: gi ? { front: gi.front, back: gi.back } : GI_WHITE, band: band ? band.color : null, bg: s.bg || null };
+  return { gi: gi ? { front: gi.front, back: gi.back, nogi: !!gi.nogi, shorts: gi.shorts || null } : GI_WHITE, band: band ? band.color : null, bg: s.bg || null };
 }
 
 // Coffres gagnés pas encore ouverts (0 quand tout est débloqué).

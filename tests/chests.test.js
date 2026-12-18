@@ -128,3 +128,21 @@ test('camp de compétition : missions sur les 42 jours avant la compétition, un
   assert.strictEqual(after.active, false);
   assert.strictEqual(after.done, 2);
 });
+
+test('tenues no-gi : rashguard et short, sans ceinture', () => {
+  const { UNLOCKS, sanitizeChests, chestOutfit } = C();
+  const nogi = UNLOCKS.filter((u) => u.kind === 'gi' && u.nogi);
+  assert.ok(nogi.length >= 3);
+  assert.ok(UNLOCKS.indexOf(nogi[0]) >= 12, 'après les objets déjà sortis');
+  const s = sanitizeChests({ opened: UNLOCKS.length, gi: nogi[0].id });
+  const o = chestOutfit(s);
+  assert.strictEqual(o.gi.nogi, true);
+  assert.strictEqual(o.gi.shorts, nogi[0].shorts);
+  const { figureMarkup, FIGURE_POSES } = loadScripts(['exercises.js', 'figure.js'], ['figureMarkup', 'FIGURE_POSES']);
+  const p = FIGURE_POSES.squat_pdc[0];
+  const withGi = figureMarkup(p, 'violette');
+  assert.ok(withGi.includes('#6b2fbf'), 'ceinture violette avec le kimono');
+  const svg = figureMarkup(p, 'violette', { gi: { front: '#e4002b', back: '#a3001f', nogi: true, shorts: '#111111' } });
+  assert.ok(!svg.includes('#6b2fbf'), 'pas de ceinture en no-gi');
+  assert.ok(svg.includes('#111111'), 'short');
+});

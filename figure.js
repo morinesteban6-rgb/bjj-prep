@@ -285,23 +285,29 @@ function figureMarkup(p, belt = 'blanche', outfit = null) {
   const j = figurePoints(p);
   const far = outfit && outfit.gi ? outfit.gi.back : '#d6d6d6';
   const gi = outfit && outfit.gi ? outfit.gi.front : '#ffffff';
+  // No-gi : rashguard et short, pas de ceinture ni de revers ; tibias nus.
+  const nogi = !!(outfit && outfit.gi && outfit.gi.nogi);
+  const shorts = nogi ? outfit.gi.shorts : null;
+  const shin = (k, f, c) => (nogi ? figLimb([j.hip, k, f], 14, c === far ? '#d6d6d6' : '#ffffff') + figLimb([j.hip, k], 15, shorts) : figLimb([j.hip, k, f], 14, c));
   const beltColor = BELT_COLORS[belt] || BELT_COLORS.blanche;
   const kind = p.prop || '';
   const parts = [];
   parts.push(`<line x1="0" y1="${FIG_GROUND + 3}" x2="200" y2="${FIG_GROUND + 3}" stroke="${FIG_INK}" stroke-width="3"/>`);
   if (/bench|wall|lowbar/.test(kind)) parts.push(figProp(kind.split(' ').filter((w) => /bench|wall|lowbar/.test(w)).join(' '), j));
   parts.push(figLimb([j.sho, j.el2, j.ha2], 12, far));
-  parts.push(figLimb([j.hip, j.kn2, j.ft2], 14, far));
+  parts.push(shin(j.kn2, j.ft2, far));
   // Veste de kimono : un tronc épais, revers en V
-  parts.push(figLimb([j.hip, j.sho], 26, gi));
+  parts.push(figLimb([j.hip, j.sho], nogi ? 22 : 26, gi));
   const mid = [(j.hip[0] + j.sho[0] * 2) / 3, (j.hip[1] + j.sho[1] * 2) / 3];
-  parts.push(`<line x1="${j.sho[0].toFixed(1)}" y1="${j.sho[1].toFixed(1)}" x2="${mid[0].toFixed(1)}" y2="${mid[1].toFixed(1)}" stroke="${FIG_INK}" stroke-width="2.5" stroke-linecap="round"/>`);
+  if (!nogi) parts.push(`<line x1="${j.sho[0].toFixed(1)}" y1="${j.sho[1].toFixed(1)}" x2="${mid[0].toFixed(1)}" y2="${mid[1].toFixed(1)}" stroke="${FIG_INK}" stroke-width="2.5" stroke-linecap="round"/>`);
   // Ceinture à la couleur de l'utilisateur
   const tt = p.t || 0;
   const bA = [j.hip[0] + Math.sin(figRad(tt)) * 6, j.hip[1] - Math.cos(figRad(tt)) * 6];
   const bB = [j.hip[0] + Math.sin(figRad(tt)) * 12, j.hip[1] - Math.cos(figRad(tt)) * 12];
-  parts.push(`<line x1="${bA[0].toFixed(1)}" y1="${bA[1].toFixed(1)}" x2="${bB[0].toFixed(1)}" y2="${bB[1].toFixed(1)}" stroke="${FIG_INK}" stroke-width="30"/>`);
-  parts.push(`<line x1="${bA[0].toFixed(1)}" y1="${bA[1].toFixed(1)}" x2="${bB[0].toFixed(1)}" y2="${bB[1].toFixed(1)}" stroke="${beltColor}" stroke-width="24"/>`);
+  if (!nogi) {
+    parts.push(`<line x1="${bA[0].toFixed(1)}" y1="${bA[1].toFixed(1)}" x2="${bB[0].toFixed(1)}" y2="${bB[1].toFixed(1)}" stroke="${FIG_INK}" stroke-width="30"/>`);
+    parts.push(`<line x1="${bA[0].toFixed(1)}" y1="${bA[1].toFixed(1)}" x2="${bB[0].toFixed(1)}" y2="${bB[1].toFixed(1)}" stroke="${beltColor}" stroke-width="24"/>`);
+  }
   // Pans de la ceinture qui pendent devant le nœud
   const front = [bA[0] + Math.cos(figRad(tt)) * 9, bA[1] + Math.sin(figRad(tt)) * 9];
   const tail = [front[0] + 3, front[1] + 13];
@@ -315,8 +321,8 @@ function figureMarkup(p, belt = 'blanche', outfit = null) {
   const eye = figAdd(j.head, 180 - (p.t || 0) - 100, 5);
   parts.push(`<circle cx="${eye[0].toFixed(1)}" cy="${eye[1].toFixed(1)}" r="2" fill="${FIG_INK}"/>`);
   if (outfit && outfit.band) parts.push(figBand(j.head, p.t || 0, outfit.band));
-  parts.push(figLimb([j.hip, j.kn1, j.ft1], 14, gi));
-  parts.push(beltTail);
+  parts.push(shin(j.kn1, j.ft1, gi));
+  if (!nogi) parts.push(beltTail);
   parts.push(figLimb([j.sho, j.el1, j.ha1], 12, gi));
   const rest = kind.split(' ').filter((w) => w && !/bench|wall|lowbar/.test(w)).join(' ');
   if (rest) parts.push(figProp(rest, j));

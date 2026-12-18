@@ -89,3 +89,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 61 : tournoi du mois (jours actifs selon ton objectif hebdo), trophées dans Profil, un coffre par tournoi gagné
 - [x] Étape 62 : récap de la semaine passée façon planche de BD, montré une fois au premier passage de la semaine
 - [x] Étape 63 : camp de compétition, des missions sur les 6 semaines avant la compétition, un coffre par mission réussie
+- [x] Étape 64 : tenues no-gi (rashguard et short, sans ceinture) et kimono violet dans les coffres

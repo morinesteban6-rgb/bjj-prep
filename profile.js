@@ -278,7 +278,7 @@ function outfitCard() {
     }
     card.append(chips);
   };
-  row('Kimono', 'gi', 'Blanc');
+  row('Tenue', 'gi', 'Kimono blanc');
   row('Bandeau', 'band', 'Aucun');
   if (owned.some((u) => u.kind === 'bg')) row('Fond', 'bg', 'Classique');
   if (!owned.length) card.append(el('p', 'muted small', 'Ouvre des coffres pour débloquer des kimonos, des bandeaux et des fonds.'));
