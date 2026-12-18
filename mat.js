@@ -330,6 +330,7 @@ function initMatUI() {
       toast('Durée entre 1 et 600 minutes');
       return;
     }
+    const cardsBefore = typeof techniqueCards === 'function' ? techniqueCards(loadMats()) : null;
     if (matEditId) {
       try {
         updateMat(matEditId, { minutes, type: matDraft.type, ...readMatCounters(), medal: matDraft.medal, notes: document.getElementById('matNotes').value });
@@ -341,6 +342,7 @@ function initMatUI() {
       toast('Entraînement modifié');
       showView('historique');
       if (typeof checkAchievements === 'function') checkAchievements();
+      if (cardsBefore) announceCards(cardsBefore);
       return;
     }
     const day = new Date();
@@ -357,6 +359,7 @@ function initMatUI() {
     toast('Entraînement enregistré');
     showView('seance');
     if (typeof checkAchievements === 'function') checkAchievements();
+    if (cardsBefore) announceCards(cardsBefore);
   });
   renderMatForm();
   renderMatCounters();

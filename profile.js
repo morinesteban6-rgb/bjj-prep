@@ -89,7 +89,7 @@ function renderProfile() {
         ol.append(li);
       }
       tatamiCard.append(ol);
-      const all = el('button', 'btn btn-small', `Toutes mes techniques (${t.techniques.length})`);
+      const all = el('button', 'btn btn-small', `Mes cartes de techniques (${t.techniques.length})`);
       all.id = 'gotoTechniques';
       all.dataset.goto = 'techniques';
       tatamiCard.append(all);
@@ -163,7 +163,7 @@ function renderProfile() {
 /* ---------- Animations ---------- */
 
 let celebrateQueue = [];
-const CELEBRATE_ICONS = { belt: 'profil', level: 'force', medal: 'medaille', chest: 'coffre', recap: 'stats', bonus: 'fete' };
+const CELEBRATE_ICONS = { belt: 'profil', level: 'force', medal: 'medaille', chest: 'coffre', recap: 'stats', bonus: 'fete', card: 'bibliotheque' };
 
 // Récap de la semaine : quatre cases de BD.
 function recapPanels(r) {
@@ -544,24 +544,44 @@ function renderWeightCard(today) {
 
 const openTechniques = new Set(); // techniques dépliées, gardées d'un affichage à l'autre
 
+function techCollection(cards) {
+  const parts = [`${cards.length} carte${cards.length > 1 ? 's' : ''}`];
+  for (const r of CARD_RARITIES.slice(1)) {
+    const n = cards.filter((c) => c.rarity.id === r.id).length;
+    if (n) parts.push(`${n} ${r.label.toLowerCase()}${n > 1 ? 's' : ''}`);
+  }
+  return parts.join(', ');
+}
+
 function renderTechniques() {
   const mats = loadMats();
   const review = new Set(settings.toReview);
   // À revoir d'abord, puis le classement habituel (le tri est stable).
-  const techs = matStats(mats).techniques.sort((a, b) => review.has(b.key) - review.has(a.key));
-  document.getElementById('techEmpty').hidden = techs.length > 0;
-  document.getElementById('techList').replaceChildren(...techs.map((t) => {
-    const d = el('details', 'ex hist tech-item');
+  const cards = techniqueCards(mats).sort((a, b) => review.has(b.key) - review.has(a.key));
+  document.getElementById('techEmpty').hidden = cards.length > 0;
+  const head = document.getElementById('techCollection');
+  head.hidden = !cards.length;
+  head.textContent = techCollection(cards);
+  document.getElementById('techList').replaceChildren(...cards.map((t) => {
+    const d = el('details', `ex hist tech-item tech-card rarity-${t.rarity.id} fam-${t.family.id}`);
     d.dataset.key = t.key;
     d.open = openTechniques.has(t.key);
     d.addEventListener('toggle', () => (d.open ? openTechniques.add(t.key) : openTechniques.delete(t.key)));
     const sum = el('summary');
+    sum.append(iconEl('span', 'tech-fam', t.family.icon, t.family.label));
     sum.append(el('span', 'ex-name', t.name));
-    const meta = el('span', 'ex-meta', `${t.count} fois · dernière fois le ${shortDate(t.last)}`);
+    const rar = el('span', 'tech-rarity');
+    const pips = el('span', 'tech-pips');
+    pips.setAttribute('aria-hidden', 'true');
+    CARD_RARITIES.forEach((r, i) => pips.append(el('i', i <= CARD_RARITIES.indexOf(t.rarity) ? 'on' : null)));
+    rar.append(pips, el('span', null, t.rarity.label));
+    sum.append(rar);
+    const meta = el('span', 'ex-meta', `${t.count} fois` + (t.next ? ` · encore ${t.next.remaining} pour ${t.next.label}` : ''));
     sum.append(meta);
     if (review.has(t.key)) sum.append(el('span', 'pill tech-pill', 'À revoir'));
     d.append(sum);
     const body = el('div', 'ex-body');
+    body.append(el('p', 'muted small', `Dernière fois le ${shortDate(t.last)}`));
     const toggle = el('button', 'chip chip-toggle', 'À revoir');
     toggle.type = 'button';
     toggle.dataset.review = t.key;

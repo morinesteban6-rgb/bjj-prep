@@ -273,8 +273,9 @@
       <div id="profile" class="profile"></div>
     </section>
 
-    <section class="view" id="view-techniques" data-title="Techniques" data-parent="profil" hidden>
-      <p class="muted small">Tout ce que tu as noté dans tes entraînements. Marque « À revoir » ce que tu veux retravailler : ça t'attendra quand tu noteras ton prochain entraînement.</p>
+    <section class="view" id="view-techniques" data-title="Mes cartes" data-parent="profil" hidden>
+      <p class="muted small">Chaque technique notée dans tes entraînements devient une carte. Plus tu la travailles, plus elle monte : Rare à 3, Épique à 6, Légendaire à 10. Marque « À revoir » ce que tu veux retravailler.</p>
+      <p class="tech-collection" id="techCollection" hidden></p>
       <p class="muted" id="techEmpty" hidden>Pas encore de technique notée. Écris-les dans les détails d'un entraînement de JJB.</p>
       <div class="exlist" id="techList"></div>
     </section>
@@ -439,6 +440,7 @@
   <script src="rewards.js"></script>
   <script src="streak.js"></script>
   <script src="chests.js"></script>
+  <script src="cards.js"></script>
   <script src="recap.js"></script>
   <script src="ring.js"></script>
   <script src="profile.js"></script>

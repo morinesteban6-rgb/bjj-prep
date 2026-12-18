@@ -374,6 +374,12 @@ async function waitForServer(url) {
     assert.ok(await page.evaluate(() => sfxNotes('click').length === 2 && sfxNotes('tap').length === 0 && sfxNotes('exploit').length >= 4 && typeof liveExploits === 'function'));
     // Étape 72 : XP doublée surprise
     assert.ok(await page.evaluate(() => typeof isBonusDay === 'function' && isBonusDay('2026-12-20') && !isBonusDay('2026-12-17')));
+    // Cartes de techniques : l'écran « Mes cartes » montre la collection avec sa rareté.
+    await page.click('.navbtn[data-view=profil]');
+    await page.click('#gotoTechniques');
+    assert.strictEqual(await page.textContent('#viewTitle'), 'Mes cartes');
+    assert.match(await page.textContent('#techCollection'), /^\d+ cartes?/);
+    assert.ok(await page.locator('#techList .tech-card .tech-rarity').count() > 0, 'chaque carte affiche sa rareté');
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

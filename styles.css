@@ -1042,3 +1042,30 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
 .bonus-badge .ico { color: #1a1406; }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
 @media (prefers-reduced-motion: reduce) { .bonus-badge { animation: none; } }
+
+/* ---------- Cartes de techniques ---------- */
+.tech-collection { margin: 0 0 4px; font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; color: var(--text); }
+.tech-collection[hidden] { display: none; }
+#techList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tech-card { --frame: var(--line); position: relative; border: 2px solid var(--frame); min-width: 0; }
+.tech-card[open] { grid-column: 1 / -1; }
+.tech-card summary { padding: 12px 12px 14px; gap: 6px; min-height: 148px; }
+.tech-card .ex-name { font-size: 1.05rem; line-height: 1.2; overflow-wrap: anywhere; flex: 1; }
+.tech-card .ex-name::after { content: none; }
+.tech-card .ex-meta { font-size: .8rem; display: block; }
+.tech-fam { display: inline-flex; align-items: center; font-size: .78rem; font-weight: 600; color: var(--muted); }
+.tech-fam .ico { width: 26px; height: 26px; margin-right: 6px; border-radius: 8px; align-items: center; justify-content: center; background: var(--surface-2); color: var(--frame-ink, var(--text)); }
+.tech-fam .icon { width: 16px; height: 16px; }
+.tech-rarity { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: .85rem; color: var(--frame-ink, var(--muted)); }
+.tech-pips { display: inline-flex; gap: 3px; }
+.tech-pips i { width: 7px; height: 7px; border-radius: 50%; background: var(--surface-2); }
+.tech-pips i.on { background: var(--frame-ink, var(--muted)); }
+.tech-card .tech-pill { margin-top: 2px; }
+.rarity-rare { --frame: var(--ring); --frame-ink: var(--ring); }
+.rarity-epique { --frame: transparent; --frame-ink: #c9b8ff; border-color: transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box, linear-gradient(140deg, var(--ring), var(--accent) 50%, #ff8ad8) border-box; }
+.rarity-legendaire { --frame: transparent; --frame-ink: var(--gold); border-color: transparent;
+  background: linear-gradient(var(--surface), var(--surface)) padding-box,
+    linear-gradient(110deg, var(--gold) 0%, #fff0c8 45%, var(--gold) 60%) 0 0 / 250% 100% border-box;
+  box-shadow: 0 0 22px rgba(240, 196, 108, .22); animation: shimmer 3.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .rarity-legendaire { animation: none; } }

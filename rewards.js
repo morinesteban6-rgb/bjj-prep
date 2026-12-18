@@ -221,6 +221,7 @@ const JINGLES = {
   medal: [659, 784, 988, 1319],
   level: [587, 740, 880, 1175],
   bonus: [523, 784, 1047, 1319, 1568, 2093],
+  card: [880, 1109, 1319, 1760],
 };
 function jingleNotes(kind) {
   const f = JINGLES[kind] || JINGLES.xp;
