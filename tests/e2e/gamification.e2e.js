@@ -366,6 +366,10 @@ async function waitForServer(url) {
     assert.ok(await page.isVisible('#flameRing svg.ring'));
     await page.click('.navbtn[data-view=profil]');
     assert.strictEqual(await page.locator('.belt-ring svg.ring-belt').count(), 1);
+    // Étape 70 : écran Séance désencombré
+    await page.click('.navbtn[data-view=seance]');
+    assert.ok(await page.evaluate(() => !!document.querySelector('#todayCard #flameCard') && !!document.querySelector('#todayCard #questCard') && !!document.querySelector('.quick-grid #matBtn')));
+    assert.ok(await page.isHidden('#settingsSummary'));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

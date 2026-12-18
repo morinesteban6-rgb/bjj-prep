@@ -95,3 +95,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 67 : le coffre tremble de plus en plus fort sur un roulement de tambour avant de s'ouvrir, et la flamme du jour s'allume avec un petit souffle qui monte
 - [x] Étape 68 : nouveau design « sport premium » : nuit bleutée, cartes ardoise sans trait, violet pour agir, or pour les récompenses, boutons qui s'enfoncent doucement, fêtes en feuille qui monte, nouveau logo à anneau
 - [x] Étape 69 : anneaux de progression qui se remplissent : objectif de la semaine autour de la flamme, défi du jour, tournoi du mois, et l'anneau de ceinture (couleur de ta ceinture, barrettes au centre) dans Profil
+- [x] Étape 70 : écrans désencombrés : flamme, défi du jour et tournoi dans une seule carte, exercices en lignes dans une carte, raccourcis en tuiles, résumé des réglages et boutique verrouillée retirés

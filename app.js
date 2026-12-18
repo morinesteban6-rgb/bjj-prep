@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.69.0';
+const APP_VERSION = '0.70.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -213,6 +213,7 @@ function renderSummary() {
   renderSession();
   if (!settings.configured) {
     box.hidden = true;
+    btn.hidden = false;
     btn.textContent = 'Commencer par mes réglages';
     btn.classList.add('btn-primary');
     return;
@@ -233,9 +234,9 @@ function renderSummary() {
     p.append(strong, v);
     return p;
   }));
-  box.hidden = false;
-  btn.textContent = 'Modifier mes réglages';
-  btn.classList.remove('btn-primary');
+  // Une fois réglé, le résumé reste prêt mais n'encombre plus l'écran : l'onglet Réglages suffit.
+  box.hidden = true;
+  btn.hidden = true;
 }
 
 /* ---------- Bibliothèque d'exercices ---------- */
@@ -428,10 +429,10 @@ let currentSession = null;
 
 // Flamme du jour : dessin BD (encre, rouge, cœur jaune ; cœur bleu après 30 jours).
 const FLAME_TEXT = {
-  off: 'Allume ta flamme : une séance de prépa ou un entraînement de JJB aujourd\'hui.',
-  todo: 'Fais ta séance ou note ton JJB aujourd\'hui pour la garder.',
-  rest: 'Jour de repos prévu : ta flamme est à l\'abri.',
-  done: 'Flamme gardée aujourd\'hui. À demain !',
+  off: 'Allume-la : une séance ou du JJB aujourd\'hui.',
+  todo: 'Bouge aujourd\'hui pour la garder.',
+  rest: 'Jour de repos prévu : elle est à l\'abri.',
+  done: 'Flamme gardée aujourd\'hui.',
 };
 function flameSvg(tier) {
   const core = tier >= 4 ? '#b8a8ff' : '#ffd27a';
@@ -465,7 +466,7 @@ function renderFlame(now) {
   document.getElementById('flameWeek').textContent = `Semaine : ${Math.min(week, goal)} / ${goal} activité${goal > 1 ? 's' : ''}`;
   document.getElementById('flameFreeze').textContent = s.freezes
     ? `${s.freezes} gel${s.freezes > 1 ? 's' : ''} en réserve : un jour raté ne l'éteindra pas.`
-    : 'Plus de gel : 3 jours actifs en redonnent un.';
+    : 'Aucun gel en réserve : 3 jours actifs en redonnent un.';
 }
 
 // Le personnage parle dans la bulle du coach : en garde, ou bras levés une fois la journée validée.

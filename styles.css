@@ -989,3 +989,43 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
   .belt-card .belt-name { font-size: 1.6rem; }
 }
 @media (prefers-reduced-motion: reduce) { .ring-arc, .ring-edge { animation: none; } }
+
+/* ---------- Écran Séance désencombré ---------- */
+/* Aujourd'hui : la flamme et ses deux objectifs dans une seule carte */
+.today-card { display: flex; flex-direction: column; gap: 14px; }
+.today-card .flame-card { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: center; }
+.today-card .flame-count { color: var(--muted); }
+.today-card .flame-text { font-weight: 600; margin-top: 2px !important; }
+.today-card .flame-week { margin-top: 4px !important; font-size: .9rem; color: var(--muted); font-weight: 600; }
+.today-card .flame-freeze { margin: 0; font-size: .85rem; }
+.today-goals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.today-goals .goal { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border-radius: var(--radius-s); background: var(--surface-2); }
+.today-goals .goal[hidden] { display: none; }
+.today-goals .goal:only-child { grid-column: 1 / -1; }
+.today-goals .daily-ring { width: 52px; height: 52px; }
+.today-goals .daily-ico { font-size: 1.3rem; }
+.today-goals .daily-title { font-size: .95rem; }
+.today-goals .daily-text { font-size: .95rem; line-height: 1.25; margin: 2px 0 4px; }
+.today-goals p.small { font-size: .8rem; line-height: 1.3; }
+
+/* Les exercices : des lignes dans une seule carte, pas une carte chacun */
+.session-list { padding: 6px 0 4px; display: flex; flex-direction: column; }
+.session-list .block { gap: 0; }
+.session-list .block-title { margin: 12px 20px 2px; font-size: .95rem; color: var(--muted); }
+.session-list .ex { background: none; box-shadow: none; border-radius: 0; border-top: 1px solid var(--surface-2); }
+.session-list .block-title + .ex { border-top: 0; }
+.session-list .ex summary { padding: 10px 20px; }
+.session-list .ex-name { font-size: 1.02rem; }
+
+/* Raccourcis : des tuiles */
+.quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.quick-grid .btn {
+  min-height: 84px; flex-direction: column; gap: 6px; padding: 10px; border-radius: var(--radius);
+  background: var(--surface); box-shadow: var(--pop-s); font-size: .95rem; line-height: 1.2; text-align: center;
+}
+.quick-grid .btn .ico { margin: 0; font-size: 1.4rem; color: var(--ring); }
+.quick-grid .btn[hidden] { display: none; }
+.week-card .week li { padding: 6px 0; }
+.session-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.session-actions .btn { min-height: 52px; margin: 0; font-size: .95rem; }
+.session-actions .keep-today[hidden] + .btn { grid-column: 1 / -1; }

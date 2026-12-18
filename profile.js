@@ -40,7 +40,7 @@ function renderProfile() {
     : `${state.xp} points · encore ${b.xpToNext} avant ${next}`));
   beltCard.append(ring, info);
   nodes.push(beltCard);
-  nodes.push(chestCard(), trophyCard(), outfitCard(), shopCard());
+  nodes.push(...[chestCard(), trophyCard(), outfitCard(), shopCard()].filter(Boolean));
 
   // Série
   const s = state.streak;
@@ -250,12 +250,10 @@ function shopCard() {
   const s = loadChests();
   const earned = chestsEarned(settings, loadHistory(), loadMats(), new Date(), loadWeights());
   const coins = coinsOf(s, earned);
+  // Tant que la collection n'est pas complète, la boutique n'apparaît pas (rien à y faire).
+  if (s.opened < UNLOCKS.length) return null;
   const card = el('div', 'card shop-card');
   card.append(el('h2', null, 'Boutique'));
-  if (s.opened < UNLOCKS.length) {
-    card.append(el('p', 'muted small', `Elle ouvre quand ta collection est complète (${s.opened} / ${UNLOCKS.length} objets). Ensuite, chaque coffre devient une pièce.`));
-    return card;
-  }
   card.append(el('p', 'shop-coins', `${coins} pièce${coins > 1 ? 's' : ''}`));
   card.append(el('p', 'muted small', 'Chaque défi, tournoi ou mission réussi rapporte une pièce. Achète un titre, il s\'affiche sous ta ceinture.'));
   const list = el('ul', 'shop-list');
