@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.62.0';
+const APP_VERSION = '0.63.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -466,6 +466,25 @@ function renderDaily(now) {
     : `${s.count} / ${s.target} · un coffre à la clé`;
 }
 
+// Camp de compétition : missions sur les 6 semaines avant la compétition, un coffre chacune.
+function renderCamp(now) {
+  const c = campStatus(settings, loadHistory(), loadMats(), loadWeights(), now);
+  const card = document.getElementById('campCard');
+  card.hidden = !c || !c.active;
+  if (card.hidden) return;
+  const phase = competitionPhase(settings, now);
+  document.getElementById('campNote').textContent = phase && phase.phase !== 'prepa'
+    ? 'Dernière ligne droite : on récupère. Ce qui est fait est fait, garde tes forces pour le jour J.'
+    : `${c.done} / ${c.missions.length} missions · un coffre par mission réussie`;
+  const list = document.getElementById('campList');
+  list.replaceChildren(...c.missions.map((m) => {
+    const li = el('li', m.done ? 'done' : null);
+    li.append(iconEl('span', 'camp-check', m.done ? 'check' : 'cadenas', m.text));
+    li.append(el('span', 'camp-count', m.unit === 'min' ? `${fmtMinutes(m.count)} / ${fmtMinutes(m.target)}` : `${m.count} / ${m.target}`));
+    return li;
+  }));
+}
+
 // Tournoi du mois : des jours actifs, un trophée et un coffre à la clé.
 function renderMonthQuest(now) {
   const q = monthlyQuest(settings, loadHistory(), loadMats(), now);
@@ -558,6 +577,7 @@ function renderSession() {
   renderFlame(now);
   renderDaily(now);
   renderMonthQuest(now);
+  renderCamp(now);
   renderReviewCard(now);
   if (isRestDay(settings, now) && session.type !== 'legere') {
     session.reason = `Jour de repos prévu : récupère, ou fais la séance si tu en as envie. ${session.reason}`;

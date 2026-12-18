@@ -92,9 +92,45 @@ function monthsWon(settings, history, mats, today) {
   return [...per].filter(([, n]) => n >= target).map(([m]) => m).sort();
 }
 
-function chestsEarned(settings, history, mats, today) {
+/* ---------- Camp de compétition ---------- */
+
+// Les 42 jours avant une compétition : des missions sur toute la période (pas de pression jour par jour),
+// un coffre par mission réussie. Le camp finit le jour de la compétition ; ses coffres restent.
+const CAMP_MISSIONS = [
+  { id: 'camp_prepa', text: '8 séances de prépa', target: 8, count: (c) => c.history.length },
+  { id: 'camp_tatami', text: '10 h de tatami', target: 600, unit: 'min', count: (c) => c.mats.reduce((n, m) => n + (m.minutes || 0), 0) },
+  { id: 'camp_rounds', text: '30 rounds notés', target: 30, count: (c) => c.mats.reduce((n, m) => n + (m.rounds || 0), 0) },
+  { id: 'camp_pesee', text: 'Pèse-toi 4 fois', target: 4, weigh: true, count: (c) => c.weights.length },
+];
+
+function campStatus(settings, history, mats, weights, today) {
+  if (!isDateKey(settings.compDate)) return null;
+  const startD = toLocalDate(settings.compDate);
+  startD.setDate(startD.getDate() - COMP_PREPA_DAYS);
+  const start = dateKey(startD);
+  const end = settings.compDate;
+  const key = dateKey(today);
+  const limit = key < end ? key : end;
+  const inCamp = (d) => d >= start && d <= limit;
+  const c = { history: history.filter((h) => inCamp(h.date)), mats: mats.filter((m) => inCamp(m.date)), weights: (weights || []).filter((w) => inCamp(w.date)) };
+  const missions = CAMP_MISSIONS.filter((m) => !m.weigh || settings.targetWeight).map((m) => {
+    const n = m.count(c);
+    return { id: m.id, text: m.text, unit: m.unit || null, count: Math.min(n, m.target), target: m.target, done: n >= m.target };
+  });
+  return {
+    start,
+    end,
+    active: key >= start && key <= end,
+    daysLeft: daysUntil(end, today),
+    missions,
+    done: key >= start ? missions.filter((m) => m.done).length : 0,
+  };
+}
+
+function chestsEarned(settings, history, mats, today, weights = []) {
+  const camp = campStatus(settings, history, mats, weights, today);
   return challengesDoneCount(history, mats, today) + dailyDoneCount(settings, history, mats, today)
-    + monthsWon(settings, history, mats, today).length;
+    + monthsWon(settings, history, mats, today).length + (camp ? camp.done : 0);
 }
 
 /* ---------- Objets ---------- */
@@ -145,5 +181,5 @@ function chestsToOpen(now = new Date()) {
   const s = loadChests();
   const left = UNLOCKS.length - s.opened;
   if (left <= 0) return 0;
-  return Math.max(0, Math.min(left, chestsEarned(settings, loadHistory(), loadMats(), now) - s.opened));
+  return Math.max(0, Math.min(left, chestsEarned(settings, loadHistory(), loadMats(), now, loadWeights()) - s.opened));
 }

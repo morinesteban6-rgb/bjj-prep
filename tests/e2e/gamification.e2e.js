@@ -348,6 +348,8 @@ async function waitForServer(url) {
     assert.match(await page.textContent('#questTitle'), /^Tournoi d/);
     // Étape 62 : récap de la semaine passée
     assert.ok(await page.evaluate(() => typeof recapToShow === 'function' && !!document.getElementById('celebrateRecap')));
+    // Étape 63 : camp de compétition
+    assert.ok(await page.evaluate(() => typeof campStatus === 'function' && !!document.getElementById('campCard')));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

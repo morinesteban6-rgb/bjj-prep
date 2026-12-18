@@ -220,7 +220,7 @@ function chestCard() {
   body.append(el('p', 'chest-title', all ? 'Collection complète !' : n ? `${n} coffre${n > 1 ? 's' : ''} à ouvrir` : 'Aucun coffre à ouvrir'));
   body.append(el('p', 'muted small', all
     ? 'Tous les objets sont débloqués. Bravo !'
-    : `Un coffre par défi réussi et par tournoi gagné. ${s.opened} / ${UNLOCKS.length} objets.`));
+    : `Un coffre par défi, tournoi ou mission réussi. ${s.opened} / ${UNLOCKS.length} objets.`));
   card.append(body);
   if (n) {
     const btn = iconEl('button', 'btn btn-primary chest-btn', 'coffre', 'Ouvrir un coffre');

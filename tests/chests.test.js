@@ -103,3 +103,28 @@ test('tournoi du mois : jours actifs distincts, objectif calé sur l\'objectif d
   // un tournoi gagné rapporte un coffre de plus
   assert.ok(chestsEarned(s, [], nov, today) > chestsEarned(s, [], nov.slice(1), today));
 });
+
+test('camp de compétition : missions sur les 42 jours avant la compétition, un coffre par mission', () => {
+  const { campStatus, chestsEarned } = loadScripts(FILES, ['campStatus', 'chestsEarned']);
+  const s = { ...plan, weeklyGoal: 2, compDate: '2027-01-30' };
+  const today = new Date(2026, 11, 28);
+  assert.strictEqual(campStatus({ ...plan }, [], [], [], today), null, 'pas de compétition');
+  assert.strictEqual(campStatus({ ...plan, compDate: '2027-06-01' }, [], [], [], today).active, false, 'trop loin');
+  const c = campStatus(s, [], [], [], today);
+  assert.strictEqual(c.active, true);
+  assert.strictEqual(c.start, '2026-12-19');
+  assert.strictEqual(c.missions.length, 3, 'pas de pesée sans poids visé');
+  assert.strictEqual(campStatus({ ...s, targetWeight: 76 }, [], [], [], today).missions.length, 4);
+  // le tatami avant le camp ne compte pas
+  const mats = [{ ...mat('2026-12-10'), minutes: 600 }, { ...mat('2026-12-20'), minutes: 600, rounds: 30 }];
+  const c2 = campStatus(s, [], mats, [], today);
+  const tatami = c2.missions.find((m) => m.id === 'camp_tatami');
+  assert.strictEqual(tatami.done, true);
+  assert.strictEqual(c2.missions.find((m) => m.id === 'camp_rounds').done, true);
+  assert.strictEqual(c2.done, 2);
+  assert.ok(chestsEarned(s, [], mats, today) >= chestsEarned(s, [], [], today) + 2);
+  // après la compétition, le camp est fini mais ses coffres restent
+  const after = campStatus(s, [], mats, [], new Date(2027, 1, 5));
+  assert.strictEqual(after.active, false);
+  assert.strictEqual(after.done, 2);
+});

@@ -202,7 +202,7 @@ function saveToHistory() {
   };
   const h = loadHistory();
   const xpBefore = gameState(settings, h, loadMats(), new Date(), loadWeights()).xp;
-  const chestsBefore = chestsEarned(settings, h, loadMats(), new Date());
+  const chestsBefore = chestsEarned(settings, h, loadMats(), new Date(), loadWeights());
   const monthBefore = monthlyQuest(settings, h, loadMats(), new Date()).done;
   h.push(entry);
   try {
@@ -218,7 +218,7 @@ function saveToHistory() {
   // D'abord la récompense de la séance, puis ce qu'elle a débloqué.
   const xpAfter = gameState(settings, h, loadMats(), new Date(), loadWeights()).xp;
   const days = dayStreak(h, loadMats(), settings, new Date()).current;
-  const chests = chestsEarned(settings, h, loadMats(), new Date()) - chestsBefore;
+  const chests = chestsEarned(settings, h, loadMats(), new Date(), loadWeights()) - chestsBefore;
   const month = monthlyQuest(settings, h, loadMats(), new Date());
   const monthText = month.done && !monthBefore ? ` ${month.label} gagné !` : '';
   const chestText = monthText + (chests > 0 ? ` ${chests > 1 ? `${chests} coffres gagnés` : 'Un coffre gagné'} : ouvre-le dans Profil.` : '');
