@@ -87,3 +87,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 59 : nouvelle barrette ou ceinture fêtée avec le personnage bras levés ; célébrations compactes sur petits écrans
 - [x] Étape 60 : 4 fonds de case manga à débloquer dans les coffres (soleil levant, éclairs, tatami, trame bleue)
 - [x] Étape 61 : tournoi du mois (jours actifs selon ton objectif hebdo), trophées dans Profil, un coffre par tournoi gagné
+- [x] Étape 62 : récap de la semaine passée façon planche de BD, montré une fois au premier passage de la semaine

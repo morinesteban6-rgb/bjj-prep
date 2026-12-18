@@ -972,3 +972,17 @@ h2 { font-size: 1.75rem; line-height: 1.05; }
 .trophies { display: flex; flex-wrap: wrap; gap: 8px; }
 .trophy { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: var(--yellow); border: 2.5px solid var(--ink); border-radius: 999px; font-weight: 700; box-shadow: var(--pop-s); }
 .trophy .ico { margin: 0; }
+
+/* Récap de la semaine : une planche de quatre cases */
+.celebrate-recap { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 16px; }
+.recap-panel { display: flex; flex-direction: column; align-items: center; padding: 8px 4px; border: var(--stroke) solid var(--ink); background: var(--tone), #ffffff; box-shadow: var(--pop-s); }
+.recap-panel:nth-child(2) { transform: rotate(1deg); }
+.recap-panel:nth-child(3) { transform: rotate(-1deg); }
+.recap-panel b { font-family: var(--font-num); font-weight: 800; font-size: 2rem; line-height: 1; }
+.recap-panel span { font-size: .9rem; font-weight: 600; }
+.celebrate.is-recap .celebrate-ico { display: none !important; }
+.celebrate.is-recap .celebrate-figure { margin-bottom: 8px; }
+.celebrate.is-recap .celebrate-figure .figure { height: min(120px, 15vh); }
+.celebrate.is-recap .celebrate-title { font-size: 2.2rem; }
+.celebrate.is-recap .recap-panel { padding: 4px; }
+.celebrate.is-recap .recap-panel b { font-size: 1.7rem; }

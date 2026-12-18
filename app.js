@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.61.0';
+const APP_VERSION = '0.62.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -778,6 +778,7 @@ initProfileUI();
 renderSettings();
 showView(location.hash.slice(1));
 checkAchievements(); // au tout premier lancement : mémorise l'état sans rien fêter
+if (!wo) showWeekRecap();
 window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
 
 /* ---------- Mode hors connexion (service worker) ---------- */

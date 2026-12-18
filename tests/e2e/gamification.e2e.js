@@ -346,6 +346,8 @@ async function waitForServer(url) {
     assert.ok(await page.evaluate(() => UNLOCKS.filter((u) => u.kind === 'bg').length >= 4 && chestOutfit(sanitizeChests(null)).bg === null));
     // Étape 61 : tournoi du mois
     assert.match(await page.textContent('#questTitle'), /^Tournoi d/);
+    // Étape 62 : récap de la semaine passée
+    assert.ok(await page.evaluate(() => typeof recapToShow === 'function' && !!document.getElementById('celebrateRecap')));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

@@ -171,12 +171,33 @@ function renderProfile() {
 /* ---------- Animations ---------- */
 
 let celebrateQueue = [];
-const CELEBRATE_ICONS = { belt: 'profil', level: 'force', medal: 'medaille', chest: 'coffre' };
+const CELEBRATE_ICONS = { belt: 'profil', level: 'force', medal: 'medaille', chest: 'coffre', recap: 'stats' };
+
+// Récap de la semaine : quatre cases de BD.
+function recapPanels(r) {
+  const cases = [
+    [r.activities, r.activities > 1 ? 'activités' : 'activité'],
+    [r.matMinutes ? fmtMinutes(r.matMinutes) : '0', 'de tatami'],
+    [r.sets, r.sets > 1 ? 'séries' : 'série'],
+    [r.challengesDone, r.challengesDone > 1 ? 'défis réussis' : 'défi réussi'],
+  ];
+  return cases.map(([v, l]) => `<div class="recap-panel"><b>${v}</b><span>${l}</span></div>`).join('');
+}
+
+// Au premier passage de la semaine : le récap de la semaine passée (une seule fois).
+function showWeekRecap(now = new Date()) {
+  const r = recapToShow(settings, loadHistory(), loadMats(), now, loadRecapSeen());
+  if (!r) return;
+  saveRecapSeen(r.week);
+  const start = toLocalDate(r.week);
+  celebrateQueue.push({ kind: 'recap', title: `Semaine du ${start.getDate()} ${MONTHS[start.getMonth()]}`, text: r.verdict, recap: r });
+  if (document.getElementById('celebrate').hidden) showNextCelebration();
+}
 
 /* ---------- Coffres et tenue ---------- */
 
-function outfitSvg(outfit) {
-  return `<svg viewBox="0 -28 200 188" class="figure" role="img" aria-label="Ton personnage">${figureMarkup(FIGURE_VICTORY, figureBelt(), outfit)}</svg>`;
+function outfitSvg(outfit, pose = FIGURE_VICTORY) {
+  return `<svg viewBox="0 -28 200 188" class="figure" role="img" aria-label="Ton personnage">${figureMarkup(pose, figureBelt(), outfit)}</svg>`;
 }
 function chestSvg() {
   return '<svg viewBox="0 0 96 80" class="chest-svg" aria-hidden="true">'
@@ -315,19 +336,26 @@ function showNextCelebration() {
   if (item.kind === 'xp') animateXp(item.reward);
   const figBox = document.getElementById('celebrateFigure');
   // Coffre : la nouvelle tenue ; ceinture : le personnage avec sa nouvelle ceinture.
-  const withFigure = item.kind === 'chest' || item.kind === 'belt';
+  const recapBox = document.getElementById('celebrateRecap');
+  recapBox.hidden = item.kind !== 'recap';
+  box.classList.toggle('is-recap', item.kind === 'recap');
+  if (item.kind === 'recap') recapBox.innerHTML = recapPanels(item.recap);
+  const withFigure = item.kind === 'chest' || item.kind === 'belt' || item.kind === 'recap';
   figBox.hidden = !withFigure;
   if (withFigure) {
     const outfit = item.outfit || figureOutfit();
-    figBox.innerHTML = outfitSvg(outfit);
+    const happy = item.kind !== 'recap' || item.recap.goalMet;
+    figBox.innerHTML = outfitSvg(outfit, happy ? FIGURE_VICTORY : FIGURE_COACH[0]);
     setFigureBg(figBox, outfit);
-    if (!reducedMotion()) confetti();
+    if (happy && !reducedMotion()) confetti();
   }
   box.hidden = false;
   box.classList.remove('pop');
   void box.offsetWidth; // relance l'animation
   box.classList.add('pop');
-  if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+  // Le navigateur refuse de vibrer avant le premier appui (récap affiché à l'ouverture).
+  const touched = !navigator.userActivation || navigator.userActivation.hasBeenActive;
+  if (navigator.vibrate && touched) navigator.vibrate([60, 40, 120]);
   playJingle(item.kind);
   document.getElementById('celebrateNext').focus();
 }
