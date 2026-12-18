@@ -124,10 +124,26 @@ const MEDALS = [
 
 /* ---------- État du jeu ---------- */
 
+/* ---------- XP doublée surprise ---------- */
+
+// Certains jours, tirés au hasard mais toujours les mêmes pour une date (environ un sur six),
+// tout ce qu'on fait compte double. Seulement à partir du lancement : les points déjà gagnés ne bougent pas.
+// La date seule décide (pas les réglages) : changer ses réglages ne change pas les points passés.
+const BONUS_FROM = '2026-12-18';
+const BONUS_KEY = 'bjjprep.bonusSeen';
+const isBonusDay = (key) => typeof key === 'string' && key >= BONUS_FROM && seededRandom('xp2#' + key)() < 1 / 6;
+const bonusMult = (key) => (isBonusDay(key) ? 2 : 1);
+
+// Annoncer la surprise à l'ouverture : un jour doublé, pas encore annoncé, et jamais un jour de repos prévu.
+function bonusToShow(settings, today, seen) {
+  const key = dateKey(today);
+  return isBonusDay(key) && seen !== key && !isRestDay(settings, today);
+}
+
 function gameState(settings, history, mats, today = new Date(), weights = []) {
   const records = recordsIn(history);
-  const xp = history.reduce((n, h) => n + sessionXP(h), 0)
-    + mats.reduce((n, m) => n + matXP(m), 0)
+  const xp = history.reduce((n, h) => n + sessionXP(h) * bonusMult(h.date), 0)
+    + mats.reduce((n, m) => n + matXP(m) * bonusMult(m.date), 0)
     + CHALLENGE_XP * challengesDoneCount(history, mats, today, records);
   const belt = beltFromXP(xp);
   const streak = weeklyStreak(history, mats, settings.weeklyGoal || 2, today);
@@ -204,6 +220,7 @@ const JINGLES = {
   belt: [523, 659, 784, 1047, 1319],
   medal: [659, 784, 988, 1319],
   level: [587, 740, 880, 1175],
+  bonus: [523, 784, 1047, 1319, 1568, 2093],
 };
 function jingleNotes(kind) {
   const f = JINGLES[kind] || JINGLES.xp;

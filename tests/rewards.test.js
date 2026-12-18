@@ -251,3 +251,44 @@ test('boutons : un seul clic sec, très court ; les exploits ont leur fanfare', 
   assert.ok(e.length >= 4);
   for (let i = 1; i < e.length; i++) assert.ok(e[i].f > e[i - 1].f, 'fanfare qui monte');
 });
+
+test('XP doublée surprise : environ un jour sur six, toujours le même pour une date, à partir du 18/12/2026', () => {
+  const { isBonusDay, BONUS_FROM } = loadScripts(FILES, ['isBonusDay', 'BONUS_FROM']);
+  assert.strictEqual(BONUS_FROM, '2026-12-18');
+  let n = 0;
+  for (let d = new Date(2027, 0, 1); d.getFullYear() === 2027; d.setDate(d.getDate() + 1)) {
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (isBonusDay(key)) n++;
+    assert.strictEqual(isBonusDay(key), isBonusDay(key));
+  }
+  assert.ok(n >= 365 * 0.1 && n <= 365 * 0.25, 'jours doublés en 2027 : ' + n);
+  for (let d = 1; d <= 17; d++) assert.strictEqual(isBonusDay(`2026-12-${String(d).padStart(2, '0')}`), false, 'rien avant le lancement');
+});
+
+test('XP doublée : une séance un jour doublé rapporte deux fois plus, et la surprise n\'est annoncée qu\'une fois, jamais un jour de repos', () => {
+  const { gameState, isBonusDay, bonusToShow, sanitizeSettings } = loadScripts(FILES, ['gameState', 'isBonusDay', 'bonusToShow', 'sanitizeSettings']);
+  const days = [];
+  for (let d = new Date(2027, 0, 1); days.length < 2 || !days.some((k) => isBonusDay(k)) || !days.some((k) => !isBonusDay(k)); d.setDate(d.getDate() + 1)) {
+    days.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  }
+  const bonus = days.find((k) => isBonusDay(k));
+  const plain = days.find((k) => !isBonusDay(k));
+  const s = sanitizeSettings({ configured: true });
+  const entry = (date) => ({ id: date, date, startedAt: Date.parse(date), unit: 'kg', exercises: [{ id: 'pompes', name: 'Pompes', cat: 'poussee', mode: 'reps', log: [{ reps: 10 }, { reps: 10 }] }] });
+  const far = new Date(2027, 5, 1);
+  const xpB = gameState(s, [entry(bonus)], [], far).xp;
+  const xpP = gameState(s, [entry(plain)], [], far).xp;
+  assert.ok(xpP > 0);
+  assert.strictEqual(xpB, xpP * 2);
+  const mat = (date) => ({ id: 'm' + date, date, startedAt: 1, minutes: 60, type: 'cours' });
+  assert.strictEqual(gameState(s, [], [mat(bonus)], far).xp, 2 * gameState(s, [], [mat(plain)], far).xp);
+  const at = (k) => new Date(k + 'T09:00:00');
+  assert.strictEqual(bonusToShow(s, at(bonus), null), true);
+  assert.strictEqual(bonusToShow(s, at(bonus), bonus), false, 'déjà annoncée');
+  assert.strictEqual(bonusToShow(s, at(plain), null), false);
+  // Jour de repos prévu (prépa seulement un autre jour, pas de JJB) : pas d'annonce, rien ne pousse à s'entraîner.
+  const keys = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+  const other = keys[(at(bonus).getDay() + 1) % 7];
+  const rest = sanitizeSettings({ configured: true, prepDays: [other] });
+  assert.strictEqual(bonusToShow(rest, at(bonus), null), false);
+});

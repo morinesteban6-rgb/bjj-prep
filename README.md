@@ -97,3 +97,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 69 : anneaux de progression qui se remplissent : objectif de la semaine autour de la flamme, défi du jour, tournoi du mois, et l'anneau de ceinture (couleur de ta ceinture, barrettes au centre) dans Profil
 - [x] Étape 70 : écrans désencombrés : flamme, défi du jour et tournoi dans une seule carte, exercices en lignes dans une carte, raccourcis en tuiles, résumé des réglages et boutique verrouillée retirés
 - [x] Étape 71 : boutons de l'interface avec un seul clic sec ; fanfare, vibration et message en pleine séance quand tu bats un record ou réussis le défi du jour
+- [x] Étape 72 : XP doublée surprise : certains jours tirés au hasard (environ un sur six), tout compte double ; révélée à l'ouverture, pastille dorée sur la carte Aujourd'hui, jamais annoncée un jour de repos

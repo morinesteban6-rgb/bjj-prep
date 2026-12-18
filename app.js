@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.71.0';
+const APP_VERSION = '0.72.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -459,6 +459,7 @@ function renderFlame(now) {
   document.getElementById('flameUnit').textContent = s.current > 1 ? 'jours d\'affilée' : 'jour';
   const key = !s.current && !s.todayDone ? 'off' : s.todayDone ? 'done' : isRestDay(settings, now) ? 'rest' : 'todo';
   document.getElementById('flameText').textContent = FLAME_TEXT[key];
+  document.getElementById('bonusBadge').hidden = !isBonusDay(dateKey(now)) || isRestDay(settings, now);
   // L'anneau autour de la flamme : l'objectif de la semaine (prépa + JJB).
   const goal = settings.weeklyGoal || 2;
   const week = weeklyStreak(loadHistory(), loadMats(), goal, now).thisWeek;
@@ -488,7 +489,7 @@ function renderDaily(now) {
   if (!s) return;
   card.classList.toggle('done', s.done);
   document.getElementById('dailyText').textContent = s.text;
-  setRing('dailyRing', s.count / s.target, { size: 64, width: 6, color: s.done ? 'var(--ok)' : 'var(--ring)' });
+  setRing('dailyRing', s.count / s.target, { size: 64, width: 6, track: 'var(--line)', color: s.done ? 'var(--ok)' : 'var(--ring)' });
   document.getElementById('dailyNote').textContent = s.done
     ? 'Réussi ! Un coffre t\'attend dans Profil.'
     : `${s.count} / ${s.target} · un coffre à la clé`;
@@ -520,7 +521,7 @@ function renderMonthQuest(now) {
   card.classList.toggle('done', q.done);
   document.getElementById('questTitle').textContent = q.label;
   document.getElementById('questText').textContent = `${q.target} jours actifs dans le mois`;
-  setRing('questRing', q.count / q.target, { size: 64, width: 6, color: q.done ? 'var(--ok)' : 'var(--gold)' });
+  setRing('questRing', q.count / q.target, { size: 64, width: 6, track: 'var(--line)', color: q.done ? 'var(--ok)' : 'var(--gold)' });
   document.getElementById('questNote').textContent = q.done
     ? 'Tournoi gagné ! Trophée et coffre dans Profil.'
     : `${q.count} / ${q.target} · encore ${q.daysLeft} jour${q.daysLeft > 1 ? 's' : ''}`;
@@ -826,7 +827,10 @@ initProfileUI();
 renderSettings();
 showView(location.hash.slice(1));
 checkAchievements(); // au tout premier lancement : mémorise l'état sans rien fêter
-if (!wo) showWeekRecap();
+if (!wo) {
+  showWeekRecap();
+  showBonus();
+}
 window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
 
 /* ---------- Mode hors connexion (service worker) ---------- */

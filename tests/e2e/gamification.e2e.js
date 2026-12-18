@@ -372,6 +372,8 @@ async function waitForServer(url) {
     assert.ok(await page.isHidden('#settingsSummary'));
     // Étape 71 : clic sec pour l'interface, fanfare pour les exploits
     assert.ok(await page.evaluate(() => sfxNotes('click').length === 2 && sfxNotes('tap').length === 0 && sfxNotes('exploit').length >= 4 && typeof liveExploits === 'function'));
+    // Étape 72 : XP doublée surprise
+    assert.ok(await page.evaluate(() => typeof isBonusDay === 'function' && isBonusDay('2026-12-20') && !isBonusDay('2026-12-17')));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

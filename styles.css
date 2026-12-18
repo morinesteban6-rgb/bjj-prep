@@ -1029,3 +1029,16 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
 .session-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .session-actions .btn { min-height: 52px; margin: 0; font-size: .95rem; }
 .session-actions .keep-today[hidden] + .btn { grid-column: 1 / -1; }
+
+/* XP doublée surprise : une pastille dorée qui scintille sur la carte Aujourd'hui */
+.bonus-badge {
+  align-self: flex-start; display: inline-flex; align-items: center; margin: 0;
+  padding: 4px 14px; border-radius: 999px; font-weight: 700; font-size: .95rem; color: #1a1406;
+  background: linear-gradient(110deg, var(--gold) 0%, #ffe3a6 45%, var(--gold) 60%) 0 0 / 250% 100%;
+  box-shadow: 0 0 18px rgba(240, 196, 108, .35);
+  animation: shimmer 2.8s linear infinite;
+}
+.bonus-badge[hidden] { display: none; }
+.bonus-badge .ico { color: #1a1406; }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) { .bonus-badge { animation: none; } }

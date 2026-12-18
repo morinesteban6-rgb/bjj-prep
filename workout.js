@@ -245,7 +245,8 @@ function saveToHistory() {
   const month = monthlyQuest(settings, h, loadMats(), new Date());
   const monthText = month.done && !monthBefore ? ` ${month.label} gagné !` : '';
   const chestText = monthText + (chests > 0 ? ` ${chests > 1 ? `${chests} coffres gagnés` : 'Un coffre gagné'} : ouvre-le dans Profil.` : '');
-  celebrateQueue.push({ kind: 'xp', title: 'Séance validée !', text: `Flamme : ${days} jour${days > 1 ? 's' : ''} d'affilée.${chestText}`, reward: xpReward(xpBefore, xpAfter), flame: days > daysBefore });
+  const bonusText = isBonusDay(entry.date) ? ' XP doublée aujourd\'hui !' : '';
+  celebrateQueue.push({ kind: 'xp', title: 'Séance validée !', text: `Flamme : ${days} jour${days > 1 ? 's' : ''} d'affilée.${bonusText}${chestText}`, reward: xpReward(xpBefore, xpAfter), flame: days > daysBefore });
   checkAchievements();
   if (document.getElementById('celebrate').hidden) showNextCelebration();
 }

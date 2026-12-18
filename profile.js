@@ -163,7 +163,7 @@ function renderProfile() {
 /* ---------- Animations ---------- */
 
 let celebrateQueue = [];
-const CELEBRATE_ICONS = { belt: 'profil', level: 'force', medal: 'medaille', chest: 'coffre', recap: 'stats' };
+const CELEBRATE_ICONS = { belt: 'profil', level: 'force', medal: 'medaille', chest: 'coffre', recap: 'stats', bonus: 'fete' };
 
 // Récap de la semaine : quatre cases de BD.
 function recapPanels(r) {
@@ -183,6 +183,17 @@ function showWeekRecap(now = new Date()) {
   saveRecapSeen(r.week);
   const start = toLocalDate(r.week);
   celebrateQueue.push({ kind: 'recap', title: `Semaine du ${start.getDate()} ${MONTHS[start.getMonth()]}`, text: r.verdict, recap: r });
+  if (document.getElementById('celebrate').hidden) showNextCelebration();
+}
+
+// XP doublée surprise : révélée à la première ouverture de la journée.
+function loadBonusSeen() {
+  try { return localStorage.getItem(BONUS_KEY); } catch { return null; }
+}
+function showBonus(now = new Date()) {
+  if (!bonusToShow(settings, now, loadBonusSeen())) return;
+  try { localStorage.setItem(BONUS_KEY, dateKey(now)); } catch { /* tant pis : elle sera réannoncée */ }
+  celebrateQueue.push({ kind: 'bonus', title: 'Surprise\u00a0: XP doublée\u00a0!', text: 'Aujourd\'hui, chaque séance et chaque entraînement de JJB comptent double. Pas d\'obligation : profites-en si c\'était prévu.' });
   if (document.getElementById('celebrate').hidden) showNextCelebration();
 }
 
