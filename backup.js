@@ -332,6 +332,7 @@ function initBackupUI() {
   input.addEventListener('change', async () => {
     await importFile(input.files[0]);
     input.value = '';
+    if (typeof onboardAfterImport === 'function') onboardAfterImport();
   });
   document.getElementById('wipeBtn').addEventListener('click', wipeAll);
 

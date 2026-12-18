@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.73.0';
+const APP_VERSION = '0.74.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -101,6 +101,8 @@ function renderSettings() {
   const tw = document.getElementById('targetWeight');
   if (document.activeElement !== tw) tw.value = settings.targetWeight == null ? '' : settings.targetWeight;
   document.getElementById('targetWeightUnit').textContent = settings.unit;
+  const height = document.getElementById('height');
+  if (document.activeElement !== height) height.value = settings.height == null ? '' : settings.height;
   const comp = document.getElementById('compDate');
   if (document.activeElement !== comp) comp.value = settings.compDate || '';
   document.getElementById('compClear').hidden = !settings.compDate;
@@ -150,6 +152,15 @@ document.getElementById('targetWeight').addEventListener('change', (e) => {
   const clean = sanitizeSettings({ targetWeight: v }).targetWeight;
   if (e.target.value !== '' && clean == null) toast('Poids entre 20 et 400');
   settings.targetWeight = e.target.value === '' ? null : clean;
+  settings.configured = true;
+  saveSettings();
+  renderSettings();
+});
+
+document.getElementById('height').addEventListener('change', (e) => {
+  const clean = sanitizeSettings({ height: parseFloat(String(e.target.value).replace(',', '.')) }).height;
+  if (e.target.value !== '' && clean == null) toast('Taille entre 100 et 250 cm');
+  settings.height = e.target.value === '' ? null : clean;
   settings.configured = true;
   saveSettings();
   renderSettings();
@@ -826,11 +837,14 @@ hydrateIcons(document);
 initProfileUI();
 renderSettings();
 showView(location.hash.slice(1));
+initOnboardUI();
 checkAchievements(); // au tout premier lancement : mémorise l'état sans rien fêter
-if (!wo) {
+if (onboardNeeded(settings, loadHistory(), loadMats())) openOnboarding();
+else if (!wo) {
   showWeekRecap();
   showBonus();
 }
+hideSplash();
 window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
 
 /* ---------- Mode hors connexion (service worker) ---------- */

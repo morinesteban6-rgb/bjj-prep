@@ -380,6 +380,20 @@ async function waitForServer(url) {
     assert.strictEqual(await page.textContent('#viewTitle'), 'Mes cartes');
     assert.match(await page.textContent('#techCollection'), /^\d+ cartes?/);
     assert.ok(await page.locator('#techList .tech-card .tech-rarity').count() > 0, 'chaque carte affiche sa rareté');
+    // Premier lancement sur un téléphone neuf : logo, accueil, puis questions de départ.
+    const fresh = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+    fresh.on('pageerror', (e) => errors.push(e.message));
+    await fresh.goto(url);
+    await fresh.waitForSelector('#splash', { state: 'detached', timeout: 3000 });
+    assert.strictEqual(await fresh.textContent('#onboardNext'), 'Commencer');
+    await fresh.click('#onboardNext');
+    await fresh.click('.onboard-option[data-value="lt6m"]');
+    await fresh.click('#onboardNext');
+    await fresh.click('.onboard-option[data-value="f"]');
+    await fresh.click('#onboardNext');
+    while (await fresh.isVisible('#onboardSkip')) await fresh.click('#onboardSkip').then(() => null);
+    for (let i = 0; i < 10 && !(await fresh.isHidden('#onboard')); i++) await fresh.click('#onboardNext');
+    assert.strictEqual(await fresh.evaluate(() => [settings.configured, settings.level, settings.standard].join()), 'true,debutant,f');
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

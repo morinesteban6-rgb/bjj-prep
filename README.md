@@ -99,3 +99,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 71 : boutons de l'interface avec un seul clic sec ; fanfare, vibration et message en pleine séance quand tu bats un record ou réussis le défi du jour
 - [x] Étape 72 : XP doublée surprise : certains jours tirés au hasard (environ un sur six), tout compte double ; révélée à l'ouverture, pastille dorée sur la carte Aujourd'hui, jamais annoncée un jour de repos
 - [x] Étape 73 : cartes de techniques à collectionner (Commune, Rare, Épique, Légendaire selon le nombre d'entraînements où la technique est notée, familles devinées d'après le nom, fête quand une carte arrive ou monte)
+- [x] Étape 74 : écran de chargement avec le logo, accueil « Commencer » / « J'ai un compte », questions de départ (ancienneté en JJB, sexe, âge, taille, poids, jours de JJB, matériel, zones à ménager), retrouvées dans Réglages

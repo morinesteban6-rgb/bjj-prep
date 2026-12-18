@@ -42,6 +42,8 @@ const OPTIONS = {
   standard: [['h', 'Hommes'], ['f', 'Femmes']],
   restPace: [['court', 'Court'], ['normal', 'Normal'], ['long', 'Long']],
   sound: [['on', 'Activés'], ['off', 'Coupés']],
+  bjjSince: [['lt6m', 'Moins de 6 mois'], ['6m2a', '6 mois à 2 ans'], ['2a5a', '2 à 5 ans'], ['gt5a', 'Plus de 5 ans']],
+  ageGroup: [['lt18', 'Moins de 18 ans'], ['18_29', '18 à 29 ans'], ['30_39', '30 à 39 ans'], ['40p', '40 ans et plus']],
   weeklyGoal: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7']],
 };
 
@@ -65,6 +67,9 @@ const DEFAULT_SETTINGS = {
   compDate: null,      // prochaine compétition, 'YYYY-MM-DD'
   excluded: [],        // exercices que tu ne veux plus voir proposés (ids)
   toReview: [],        // techniques à revoir (clés sans accents ni majuscules, voir techniqueKey)
+  bjjSince: null,      // depuis combien de temps tu fais du JJB (questions de départ)
+  ageGroup: null,      // tranche d'âge (questions de départ)
+  height: null,        // taille en cm
   configured: false,   // passe à true dès le premier réglage touché
 };
 
@@ -100,6 +105,7 @@ function sanitizeSettings(saved) {
   if (okWeight(bw)) s.bodyweight = bw;
   if (okWeight(saved.targetWeight)) s.targetWeight = saved.targetWeight;
   if (isDateKey(saved.compDate)) s.compDate = saved.compDate;
+  if (typeof saved.height === 'number' && Number.isFinite(saved.height) && saved.height >= 100 && saved.height <= 250) s.height = Math.round(saved.height);
   if (Array.isArray(saved.toReview)) {
     const keys = saved.toReview.filter((k) => typeof k === 'string').map((k) => k.trim()).filter((k) => k && k.length <= 80);
     s.toReview = [...new Set(keys)].slice(0, TO_REVIEW_MAX);

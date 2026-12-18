@@ -9,9 +9,19 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    .splash { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      background: radial-gradient(60% 40% at 50% 45%, #1d1a44 0%, #0f1022 70%); pointer-events: none; transition: opacity .35s ease; }
+    .splash img { width: 112px; height: 112px; border-radius: 28px; animation: splash-pulse 1.4s ease-in-out infinite; }
+    .splash p { margin: 0; color: #f2f2fb; font: 800 2rem/1 "Barlow Condensed", "Arial Narrow", system-ui, sans-serif; letter-spacing: .02em; }
+    .splash.splash-out { opacity: 0; }
+    @keyframes splash-pulse { 50% { transform: scale(1.06); } }
+    @media (prefers-reduced-motion: reduce) { .splash img { animation: none; } }
+  </style>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="splash" id="splash" aria-hidden="true"><img src="icons/icon.svg" alt=""><p>BJJ Prep</p></div>
   <header class="topbar">
     <button class="back" id="backBtn" hidden aria-label="Retour"><span class="ico" data-icon="retour"></span></button>
     <h1 id="viewTitle">Séance</h1>
@@ -362,6 +372,22 @@
       </div>
 
       <div class="card">
+        <h2>Mon JJB</h2>
+        <p class="muted small">Depuis combien de temps tu pratiques.</p>
+        <div class="chips" data-setting="bjjSince"></div>
+      </div>
+
+      <div class="card">
+        <h2>Âge et taille</h2>
+        <div class="chips" data-setting="ageGroup"></div>
+        <label class="stepper-label target-label" for="height">Taille, facultatif</label>
+        <div class="bw-row">
+          <input class="stepval bw-input" id="height" type="number" inputmode="numeric" min="100" max="250" step="1" placeholder="—">
+          <span class="bw-unit">cm</span>
+        </div>
+      </div>
+
+      <div class="card">
         <h2>Objectif par semaine</h2>
         <p class="muted small">Séances de prépa + entraînements de JJB. Atteins-le chaque semaine pour faire grimper ta série.</p>
         <div class="chips chips-days" data-setting="weeklyGoal"></div>
@@ -425,6 +451,18 @@
 
   <canvas class="confetti" id="confetti" aria-hidden="true" hidden></canvas>
 
+  <div class="onboard" id="onboard" hidden>
+    <div class="onboard-top">
+      <button class="back" id="onboardBack" type="button" aria-label="Retour"><span class="ico" data-icon="retour"></span></button>
+      <div class="onboard-progress"><i id="onboardBar"></i></div>
+    </div>
+    <div class="onboard-body" id="onboardBody"></div>
+    <div class="onboard-foot">
+      <button class="btn btn-primary onboard-next" id="onboardNext" type="button">Commencer</button>
+      <button class="onboard-skip" id="onboardSkip" type="button">J'ai un compte</button>
+    </div>
+  </div>
+
   <script src="icons.js"></script>
   <script src="settings.js"></script>
   <script src="exercises.js"></script>
@@ -451,6 +489,7 @@
   <script src="share.js"></script>
   <script src="backup.js"></script>
   <script src="install.js"></script>
+  <script src="onboard.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
