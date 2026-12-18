@@ -37,6 +37,8 @@ function renderProfile() {
   const beltCard = el('div', 'card');
   beltCard.append(el('p', 'muted small', 'Ta ceinture BJJ Prep'));
   beltCard.append(el('p', 'belt-name', `${b.beltLabel}${b.stripes ? ` · ${b.stripes} barrette${b.stripes > 1 ? 's' : ''}` : ''}`));
+  const titleId = loadChests().title;
+  if (titleId) beltCard.append(el('p', 'belt-title', `« ${TITLES.find((t) => t.id === titleId).name} »`));
   beltCard.append(beltVisual(b));
   const bar = el('div', 'progress');
   const fill = el('div', 'progress-bar');
@@ -48,7 +50,7 @@ function renderProfile() {
     ? `${state.xp} points · palier maximum atteint`
     : `${state.xp} points · encore ${b.xpToNext} avant ${next}`));
   nodes.push(beltCard);
-  nodes.push(chestCard(), trophyCard(), outfitCard());
+  nodes.push(chestCard(), trophyCard(), outfitCard(), shopCard());
 
   // Série
   const s = state.streak;
@@ -246,6 +248,52 @@ function trophyCard() {
   for (const m of won.slice().reverse()) {
     const [y, mo] = m.split('-').map(Number);
     list.append(iconEl('span', 'trophy', 'record', `${MONTH_NAMES[mo - 1]} ${y}`));
+  }
+  card.append(list);
+  return card;
+}
+
+// Boutique : les pièces (coffres en plus une fois la collection complète) achètent des titres.
+function shopCard() {
+  const s = loadChests();
+  const earned = chestsEarned(settings, loadHistory(), loadMats(), new Date(), loadWeights());
+  const coins = coinsOf(s, earned);
+  const card = el('div', 'card shop-card');
+  card.append(el('h2', null, 'Boutique'));
+  if (s.opened < UNLOCKS.length) {
+    card.append(el('p', 'muted small', `Elle ouvre quand ta collection est complète (${s.opened} / ${UNLOCKS.length} objets). Ensuite, chaque coffre devient une pièce.`));
+    return card;
+  }
+  card.append(el('p', 'shop-coins', `${coins} pièce${coins > 1 ? 's' : ''}`));
+  card.append(el('p', 'muted small', 'Chaque défi, tournoi ou mission réussi rapporte une pièce. Achète un titre, il s\'affiche sous ta ceinture.'));
+  const list = el('ul', 'shop-list');
+  for (const t of TITLES) {
+    const li = el('li');
+    li.append(el('span', 'shop-name', t.name));
+    const owned = s.titles.includes(t.id);
+    const worn = s.title === t.id;
+    const btn = el('button', 'chip shop-btn', worn ? 'Porté' : owned ? 'Porter' : `${t.price} pièce${t.price > 1 ? 's' : ''}`);
+    btn.type = 'button';
+    btn.dataset.title = t.id;
+    btn.setAttribute('aria-pressed', String(worn));
+    btn.disabled = !owned && coins < t.price;
+    btn.addEventListener('click', () => {
+      const cur = loadChests();
+      if (cur.titles.includes(t.id)) {
+        cur.title = cur.title === t.id ? null : t.id;
+        saveChests(cur);
+      } else {
+        const next = buyTitle(cur, chestsEarned(settings, loadHistory(), loadMats(), new Date(), loadWeights()), t.id);
+        if (!next) return;
+        saveChests(next);
+        unlockSound();
+        playJingle('chest');
+        toast(`Titre acheté : ${t.name}`);
+      }
+      renderProfile();
+    });
+    li.append(btn);
+    list.append(li);
   }
   card.append(list);
   return card;

@@ -159,12 +159,42 @@ const UNLOCKS = [
 const OUTFIT_KINDS = ['gi', 'band', 'bg'];
 
 function sanitizeChests(v) {
-  const s = { opened: 0, gi: null, band: null, bg: null };
+  const s = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null };
   if (!v || typeof v !== 'object') return s;
   if (Number.isInteger(v.opened) && v.opened > 0) s.opened = Math.min(v.opened, UNLOCKS.length);
   const owned = UNLOCKS.slice(0, s.opened);
   for (const k of OUTFIT_KINDS) if (owned.some((u) => u.kind === k && u.id === v[k])) s[k] = v[k];
+  if (Array.isArray(v.titles)) s.titles = TITLES.map((t) => t.id).filter((id) => v.titles.includes(id));
+  s.spent = TITLES.filter((t) => s.titles.includes(t.id)).reduce((n, t) => n + t.price, 0);
+  if (s.titles.includes(v.title)) s.title = v.title;
   return s;
+}
+
+/* ---------- Boutique ---------- */
+
+// Une fois les objets tous sortis, chaque coffre gagné en plus devient une pièce.
+// Les pièces achètent des titres affichés sous la ceinture.
+const TITLES = [
+  { id: 'machine_rounds', name: 'Machine à rounds', price: 2 },
+  { id: 'roi_garde', name: 'Roi de la garde', price: 2 },
+  { id: 'bulldozer', name: 'Bulldozer du tatami', price: 3 },
+  { id: 'chasseur_dos', name: 'Chasseur de dos', price: 3 },
+  { id: 'grip_acier', name: 'Grip d\'acier', price: 4 },
+  { id: 'cardio_infini', name: 'Cardio infini', price: 4 },
+  { id: 'samourai', name: 'Samouraï du dimanche', price: 5 },
+  { id: 'legende', name: 'Légende du club', price: 8 },
+];
+
+function coinsOf(s, earned) {
+  return Math.max(0, earned - UNLOCKS.length - s.spent);
+}
+
+// Nouvel état après achat (titre porté tout de suite), ou null si impossible.
+function buyTitle(s, earned, id) {
+  const t = TITLES.find((x) => x.id === id);
+  if (!t || s.titles.includes(id) || coinsOf(s, earned) < t.price) return null;
+  const titles = TITLES.map((x) => x.id).filter((x) => x === id || s.titles.includes(x));
+  return { ...s, titles, spent: s.spent + t.price, title: id };
 }
 
 function loadChests() {

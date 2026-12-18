@@ -352,6 +352,8 @@ async function waitForServer(url) {
     assert.ok(await page.evaluate(() => typeof campStatus === 'function' && !!document.getElementById('campCard')));
     // Étape 64 : tenues no-gi
     assert.ok(await page.evaluate(() => UNLOCKS.filter((u) => u.nogi).length >= 3));
+    // Étape 65 : boutique de titres
+    assert.ok(await page.evaluate(() => TITLES.length >= 6 && typeof buyTitle === 'function' && typeof coinsOf === 'function'));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

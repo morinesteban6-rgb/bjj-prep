@@ -46,8 +46,9 @@ test('objets à débloquer dans un ordre fixe, tenue sûre même abîmée', () =
   const { UNLOCKS, sanitizeChests, chestOutfit } = C();
   assert.ok(UNLOCKS.length >= 6);
   assert.strictEqual(new Set(UNLOCKS.map((u) => u.id)).size, UNLOCKS.length);
-  assert.deepStrictEqual({ ...sanitizeChests(null) }, { opened: 0, gi: null, band: null, bg: null });
-  assert.deepStrictEqual({ ...sanitizeChests({ opened: -3, gi: 'nimporte', band: 5 }) }, { opened: 0, gi: null, band: null, bg: null });
+  const empty = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null };
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(sanitizeChests(null))), empty);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(sanitizeChests({ opened: -3, gi: 'nimporte', band: 5 }))), empty);
   const gi = UNLOCKS.find((u) => u.kind === 'gi');
   const idx = UNLOCKS.indexOf(gi);
   // pas encore débloqué : refusé
@@ -145,4 +146,25 @@ test('tenues no-gi : rashguard et short, sans ceinture', () => {
   const svg = figureMarkup(p, 'violette', { gi: { front: '#e4002b', back: '#a3001f', nogi: true, shorts: '#111111' } });
   assert.ok(!svg.includes('#6b2fbf'), 'pas de ceinture en no-gi');
   assert.ok(svg.includes('#111111'), 'short');
+});
+
+test('boutique : pièces après la collection complète, titres achetés et portés', () => {
+  const { UNLOCKS, TITLES, sanitizeChests, coinsOf, buyTitle } = loadScripts(FILES, ['UNLOCKS', 'TITLES', 'sanitizeChests', 'coinsOf', 'buyTitle']);
+  const n = UNLOCKS.length;
+  assert.ok(TITLES.length >= 6);
+  const full = sanitizeChests({ opened: n });
+  assert.strictEqual(coinsOf(full, n - 1), 0);
+  assert.strictEqual(coinsOf(full, n + 5), 5, 'un coffre au-delà de la collection = une pièce');
+  assert.strictEqual(coinsOf(sanitizeChests({ opened: 3 }), n + 5), 5, 'même si des coffres restent à ouvrir');
+  const t = TITLES[0];
+  assert.strictEqual(buyTitle(full, n + t.price - 1, t.id), null, 'pas assez de pièces');
+  const after = buyTitle(full, n + t.price, t.id);
+  assert.strictEqual(after.spent, t.price);
+  assert.strictEqual(after.title, t.id, 'porté tout de suite');
+  assert.strictEqual(coinsOf(after, n + t.price), 0);
+  assert.strictEqual(buyTitle(after, n + 99, t.id), null, 'déjà acheté');
+  // relu depuis le stockage : seuls les titres achetés restent
+  const again = sanitizeChests({ ...after, titles: [...after.titles, 'inconnu'], title: 'inconnu' });
+  assert.strictEqual(again.titles.join(), t.id);
+  assert.strictEqual(again.title, null);
 });

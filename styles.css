@@ -994,3 +994,12 @@ h2 { font-size: 1.75rem; line-height: 1.05; }
 .camp-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 2px solid var(--surface-2); font-weight: 600; }
 .camp-list li.done .camp-check .ico { color: var(--ok); }
 .camp-count { font-family: var(--font-num); font-weight: 800; font-size: 1.2rem; white-space: nowrap; }
+
+/* Boutique et titre sous la ceinture */
+.belt-title { margin: -4px 0 10px; font-family: var(--font-display); font-size: 1.3rem; letter-spacing: .03em; color: var(--blue); }
+.shop-coins { margin: 0 0 4px; font-family: var(--font-num); font-weight: 800; font-size: 2rem; }
+.shop-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.shop-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 2px solid var(--surface-2); }
+.shop-name { font-weight: 700; }
+.shop-btn { white-space: nowrap; }
+.shop-btn:disabled { opacity: .45; }
