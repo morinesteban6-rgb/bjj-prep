@@ -912,6 +912,18 @@ h2 { font-size: 1.75rem; line-height: 1.05; }
   92% { transform: rotate(-4deg); }
   96% { transform: rotate(2deg); }
 }
+/* Ouverture : il tremble de plus en plus fort, puis grossit juste avant de s'ouvrir */
+.chest-card .chest-svg.opening { animation: chest-open .95s ease-in forwards; transform-origin: 50% 90%; }
+@keyframes chest-open {
+  0% { transform: rotate(0) scale(1); }
+  15% { transform: rotate(-3deg) scale(1); }
+  30% { transform: rotate(4deg) scale(1.02); }
+  45% { transform: rotate(-6deg) scale(1.04); }
+  60% { transform: rotate(8deg) scale(1.07); }
+  72% { transform: rotate(-10deg) scale(1.1); }
+  84% { transform: rotate(10deg) scale(1.14); }
+  100% { transform: rotate(0) scale(1.25); }
+}
 .chest-body p { margin: 0; }
 .chest-title { font-family: var(--font-display); font-size: 1.6rem; line-height: 1.05; letter-spacing: .03em; margin-bottom: 4px !important; }
 .chest-btn { grid-column: 1 / -1; width: 100%; white-space: nowrap; gap: 10px; }

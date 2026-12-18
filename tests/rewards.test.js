@@ -227,3 +227,16 @@ test('sons des boutons : courts, et la série validée monte en combo', () => {
   const coin = sfxNotes('coin');
   assert.ok(coin.length === 2 && coin[1].f > coin[0].f);
 });
+
+test('roulement de tambour qui accélère, flamme qui monte', () => {
+  const { sfxNotes } = loadScripts(FILES, ['sfxNotes']);
+  const d = sfxNotes('drum');
+  assert.ok(d.length >= 8);
+  const gaps = d.slice(1).map((n, i) => n.at - d[i].at);
+  for (let i = 1; i < gaps.length; i++) assert.ok(gaps[i] <= gaps[i - 1] + 1e-9, 'accélère');
+  assert.ok(gaps[gaps.length - 1] < gaps[0]);
+  assert.ok(d[d.length - 1].at + d[d.length - 1].dur < 1);
+  const f = sfxNotes('flame');
+  assert.ok(f.length >= 4);
+  for (let i = 1; i < f.length; i++) assert.ok(f[i].f > f[i - 1].f && f[i].at > f[i - 1].at);
+});

@@ -334,9 +334,27 @@ function outfitCard() {
   return card;
 }
 
+// Ouverture d'un coffre : il tremble de plus en plus fort sur un roulement de tambour, puis s'ouvre.
+let chestOpening = false;
 function openChest() {
-  if (!chestsToOpen()) return;
+  if (!chestsToOpen() || chestOpening) return;
   unlockSound(); // l'appui sur le bouton autorise le son
+  const svg = document.querySelector('.chest-card .chest-svg');
+  if (reducedMotion() || !svg) {
+    revealChest();
+    return;
+  }
+  chestOpening = true;
+  document.getElementById('openChestBtn').disabled = true;
+  svg.classList.add('opening');
+  playSfx('drum');
+  setTimeout(() => {
+    chestOpening = false;
+    revealChest();
+  }, 950);
+}
+
+function revealChest() {
   const s = loadChests();
   const item = UNLOCKS[s.opened];
   s.opened++;
@@ -406,6 +424,8 @@ function showNextCelebration() {
   const touched = !navigator.userActivation || navigator.userActivation.hasBeenActive;
   if (navigator.vibrate && touched) navigator.vibrate([60, 40, 120]);
   playJingle(item.kind);
+  // La flamme du jour vient de s'allumer ou de grandir.
+  if (item.flame) setTimeout(() => playSfx('flame'), 650);
   document.getElementById('celebrateNext').focus();
 }
 

@@ -225,5 +225,19 @@ function sfxNotes(name, combo = 0) {
     const f = 523.25 * 2 ** (k / 12);
     return [{ f, at: 0, dur: 0.06 }, { f: f * 1.5, at: 0.06, dur: 0.1 }];
   }
+  if (name === 'drum') {
+    // Roulement de tambour avant l'ouverture d'un coffre : les coups se rapprochent.
+    const notes = [];
+    let at = 0;
+    for (let i = 0; i < 12; i++) {
+      notes.push({ f: i % 2 ? 150 : 130, at: Math.round(at * 1000) / 1000, dur: 0.04 });
+      at += Math.max(0.035, 0.11 - i * 0.008);
+    }
+    return notes;
+  }
+  if (name === 'flame') {
+    // La flamme du jour qui s'allume : un souffle qui monte.
+    return [330, 440, 587, 784, 1047].map((f, i) => ({ f, at: i * 0.05, dur: i === 4 ? 0.18 : 0.06 }));
+  }
   return SFX[name] ? SFX[name].map((n) => ({ ...n })) : [];
 }

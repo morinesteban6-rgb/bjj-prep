@@ -357,6 +357,8 @@ async function waitForServer(url) {
     // Étape 66 : sons d'interface, réglage du son
     assert.ok(await page.evaluate(() => typeof playSfx === 'function' && sfxNotes('check', 1)[0].f > sfxNotes('check', 0)[0].f && settings.sound === 'on'));
     assert.strictEqual(await page.locator('[data-setting=sound] .chip').count(), 2);
+    // Étape 67 : roulement de tambour et flamme
+    assert.ok(await page.evaluate(() => sfxNotes('drum').length >= 8 && sfxNotes('flame').length >= 4 && typeof revealChest === 'function'));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
