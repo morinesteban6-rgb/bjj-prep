@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.74.0';
+const APP_VERSION = '0.75.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -66,6 +66,7 @@ let settings = loadSettings();
 function saveSettings() {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    localStorage.setItem(SETTINGS_AT_KEY, String(Date.now()));
     toast('Enregistré ✓');
   } catch {
     toast('Impossible d\'enregistrer');
@@ -835,11 +836,14 @@ initInstallUI();
 initRoundsUI();
 hydrateIcons(document);
 initProfileUI();
+const authLink = handleAuthRedirect(); // avant showView : l'adresse peut porter une session
 renderSettings();
 showView(location.hash.slice(1));
 initOnboardUI();
+initAccountUI();
 checkAchievements(); // au tout premier lancement : mémorise l'état sans rien fêter
-if (onboardNeeded(settings, loadHistory(), loadMats())) openOnboarding();
+if (authLink === 'recovery') openAccountPage('newpass');
+else if (!authLink && onboardNeeded(settings, loadHistory(), loadMats())) openOnboarding();
 else if (!wo) {
   showWeekRecap();
   showBonus();

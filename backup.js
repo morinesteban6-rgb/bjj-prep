@@ -278,13 +278,14 @@ async function importFile(file) {
 /* ---------- Tout effacer ---------- */
 
 function wipeAll() {
-  if (!confirm('Effacer TOUTES tes données (réglages, historique, entraînements de JJB, séance en cours) de ce téléphone ?')) return;
+  if (!confirm('Effacer TOUTES tes données (réglages, historique, entraînements de JJB, séance en cours) de ce téléphone ? Si tu es connecté, tu seras aussi déconnecté (ton compte garde sa sauvegarde).')) return;
   if (!confirm('Vraiment ? C\'est définitif. Pense à exporter une sauvegarde avant.')) return;
-  for (const k of [SETTINGS_KEY, HISTORY_KEY, CURRENT_KEY, TODAY_KEY, LAST_EXPORT_KEY, MAT_KEY, SEEN_KEY, ROUNDS_KEY, ROUNDS_RUN_KEY, WEIGHTS_KEY, EXNOTES_KEY, TEMPLATES_KEY, DELOAD_KEY, CHESTS_KEY, RECAP_KEY, BONUS_KEY]) {
+  for (const k of [SETTINGS_KEY, HISTORY_KEY, CURRENT_KEY, TODAY_KEY, LAST_EXPORT_KEY, MAT_KEY, SEEN_KEY, ROUNDS_KEY, ROUNDS_RUN_KEY, WEIGHTS_KEY, EXNOTES_KEY, TEMPLATES_KEY, DELOAD_KEY, CHESTS_KEY, RECAP_KEY, BONUS_KEY, SESSION_KEY, SYNC_KEY, SETTINGS_AT_KEY]) {
     try { localStorage.removeItem(k); } catch { /* rien */ }
   }
   settings = loadSettings();
   wo = null;
+  if (typeof renderAccount === 'function') renderAccount();
   checkAchievements(); // repart de zéro : les prochaines médailles seront fêtées
   renderSettings();
   renderBackup();

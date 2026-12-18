@@ -299,6 +299,13 @@
     <section class="view" id="view-reglages" data-title="Réglages" hidden>
       <p class="muted small">Touche pour choisir. Tout est enregistré tout seul, dans ton téléphone.</p>
 
+      <div class="card account-card" id="accountCard">
+        <h2>Mon compte</h2>
+        <p class="muted small" id="accountText"></p>
+        <p class="small sync-status" id="syncStatus" hidden></p>
+        <div class="account-actions" id="accountActions"></div>
+      </div>
+
       <div class="card install-card" id="installCard" hidden>
         <h2>Installer l'appli</h2>
         <p id="installText"></p>
@@ -489,6 +496,7 @@
   <script src="share.js"></script>
   <script src="backup.js"></script>
   <script src="install.js"></script>
+  <script src="account.js"></script>
   <script src="onboard.js"></script>
   <script src="app.js"></script>
 </body>

@@ -38,7 +38,7 @@ function finishOnboarding(s, answers) {
 
 /* ---------- Écrans ---------- */
 
-const onboard = { page: 'welcome', answers: {} };
+const onboard = { page: 'welcome', from: 'start', answers: {}, email: '' };
 
 function onboardOptions(step) {
   const box = el('div', `onboard-options${step.type === 'multi' && step.options.length > 4 ? ' onboard-grid' : ''}`);
@@ -82,6 +82,33 @@ function onboardInput(step) {
   return wrap;
 }
 
+function onboardLogo(cls) {
+  const logo = document.createElement('img');
+  logo.src = 'icons/icon.svg';
+  logo.alt = '';
+  logo.className = 'onboard-logo' + (cls ? ' ' + cls : '');
+  return logo;
+}
+
+function onboardField(id, type, label, autocomplete) {
+  const wrap = el('label', 'onboard-field');
+  wrap.htmlFor = id;
+  const input = document.createElement('input');
+  input.id = id;
+  input.type = type;
+  input.autocomplete = autocomplete;
+  if (type === 'email') { input.inputMode = 'email'; input.autocapitalize = 'off'; input.spellcheck = false; }
+  wrap.append(el('span', 'onboard-field-label', label), input);
+  return wrap;
+}
+
+// Pages de compte : connexion, création, nouveau mot de passe.
+const ACCOUNT_PAGES = {
+  login: { title: 'Connexion', note: 'Retrouve ta progression et tes réglages.', next: 'Se connecter', pw: 'current-password' },
+  signup: { title: 'Sauvegarde ta progression', note: 'Crée ton compte : tu retrouveras tout sur n\'importe quel téléphone.', next: 'Créer mon compte', pw: 'new-password' },
+  newpass: { title: 'Nouveau mot de passe', note: 'Choisis ton nouveau mot de passe (6 caractères minimum).', next: 'Enregistrer', pw: 'new-password' },
+};
+
 function renderOnboarding() {
   const box = document.getElementById('onboard');
   const body = document.getElementById('onboardBody');
@@ -91,37 +118,52 @@ function renderOnboarding() {
   const bar = document.getElementById('onboardBar');
   const page = onboard.page;
   box.dataset.page = typeof page === 'number' ? 'question' : page;
-  back.hidden = page === 'welcome';
+  back.hidden = page === 'welcome' || page === 'checkmail' || (page === 'newpass');
   bar.parentElement.hidden = typeof page !== 'number';
   skip.hidden = false;
   next.disabled = false;
   if (page === 'welcome') {
     const hero = el('div', 'onboard-hero');
-    const logo = document.createElement('img');
-    logo.src = 'icons/icon.svg';
-    logo.alt = '';
-    logo.className = 'onboard-logo';
-    hero.append(logo, el('h2', 'onboard-brand', 'BJJ Prep'), el('p', 'onboard-tagline', 'La prépa physique qui suit ton jiu-jitsu. Gagne ta ceinture, garde ta flamme.'));
+    hero.append(onboardLogo(), el('h2', 'onboard-brand', 'BJJ Prep'), el('p', 'onboard-tagline', 'La prépa physique qui suit ton jiu-jitsu. Gagne ta ceinture, garde ta flamme.'));
     body.replaceChildren(hero);
     next.textContent = 'Commencer';
     skip.textContent = 'J\'ai un compte';
-  } else if (page === 'account') {
-    const p = el('div', 'onboard-account');
-    p.append(
-      el('h2', 'onboard-title', 'Connexion'),
-      el('p', 'onboard-note', 'Les comptes arrivent bientôt : tu retrouveras ta progression sur n\'importe quel téléphone.'),
-      el('p', 'onboard-note', 'En attendant, si tu as un fichier de sauvegarde BJJ Prep, tu peux le recharger ici.'),
-    );
+  } else if (ACCOUNT_PAGES[page]) {
+    const cfg = ACCOUNT_PAGES[page];
+    const form = el('form', 'onboard-account');
+    form.id = 'accountForm';
+    form.noValidate = true;
+    form.append(el('h2', 'onboard-title', cfg.title), el('p', 'onboard-note', page === 'signup' && onboard.from !== 'settings' ? 'Ta prépa est prête. Crée ton compte pour la retrouver sur n\'importe quel téléphone.' : cfg.note));
+    if (page !== 'newpass') form.append(onboardField('accountEmail', 'email', 'E-mail', 'email'));
+    form.append(onboardField('accountPassword', 'password', 'Mot de passe', cfg.pw));
+    const err = el('p', 'onboard-error');
+    err.id = 'accountError';
+    err.setAttribute('role', 'alert');
+    form.append(err);
+    if (page === 'login') {
+      const forgot = el('button', 'onboard-link', 'Mot de passe oublié ?');
+      forgot.type = 'button';
+      forgot.id = 'forgotBtn';
+      const imp = el('button', 'onboard-link', 'Recharger un fichier de sauvegarde');
+      imp.type = 'button';
+      imp.id = 'onboardImport';
+      form.append(forgot, imp);
+    }
+    body.replaceChildren(form);
+    next.textContent = cfg.next;
+    if (page === 'login') skip.textContent = onboard.from === 'settings' ? 'Pas de compte ? En créer un' : 'Pas de compte ? Commencer';
+    else if (page === 'signup') skip.textContent = onboard.from === 'settings' ? 'J\'ai déjà un compte' : 'Plus tard';
+    else skip.hidden = true;
+  } else if (page === 'checkmail') {
+    const p = el('div', 'onboard-hero');
+    p.append(onboardLogo('onboard-logo-small'), el('h2', 'onboard-title', 'Vérifie tes e-mails'),
+      el('p', 'onboard-note', `On t'a envoyé un lien à ${onboard.email || 'ton adresse'}. Ouvre-le pour activer ton compte : ta progression sera alors sauvegardée.`));
     body.replaceChildren(p);
-    next.textContent = 'Importer une sauvegarde';
-    skip.textContent = 'Commencer sans compte';
+    next.textContent = 'C\'est parti';
+    skip.hidden = true;
   } else if (page === 'done') {
     const p = el('div', 'onboard-hero');
-    const logo = document.createElement('img');
-    logo.src = 'icons/icon.svg';
-    logo.alt = '';
-    logo.className = 'onboard-logo onboard-logo-small';
-    p.append(logo, el('h2', 'onboard-title', 'Ta prépa est prête'), el('p', 'onboard-note', 'Une séance du jour adaptée à tes jours de JJB et à ton matériel. Tu pourras tout changer dans Réglages.'));
+    p.append(onboardLogo('onboard-logo-small'), el('h2', 'onboard-title', 'Ta prépa est prête'), el('p', 'onboard-note', 'Une séance du jour adaptée à tes jours de JJB et à ton matériel. Tu pourras tout changer dans Réglages.'));
     body.replaceChildren(p);
     next.textContent = 'C\'est parti';
     skip.hidden = true;
@@ -143,12 +185,24 @@ function renderOnboarding() {
   body.classList.add('onboard-in');
 }
 
-function openOnboarding() {
-  onboard.page = 'welcome';
-  onboard.answers = {};
+function showOverlay() {
   document.getElementById('onboard').hidden = false;
   document.body.classList.add('onboarding');
   renderOnboarding();
+}
+
+function openOnboarding() {
+  onboard.page = 'welcome';
+  onboard.from = 'start';
+  onboard.answers = {};
+  showOverlay();
+}
+
+// Depuis Réglages (ou un lien reçu par e-mail) : seulement les pages de compte.
+function openAccountPage(page) {
+  onboard.page = page;
+  onboard.from = 'settings';
+  showOverlay();
 }
 
 function closeOnboarding() {
@@ -161,15 +215,27 @@ function goOnboard(page) {
   renderOnboarding();
 }
 
-function endOnboarding() {
+// Réponses enregistrées dans les réglages (avant la création du compte, pour qu'elles partent avec).
+function saveOnboardAnswers() {
   settings = finishOnboarding(settings, onboard.answers);
   saveSettings();
   if (settings.bodyweight != null) {
     try { saveWeights(recordWeight(loadWeights(), dateKey(new Date()), toKg(settings.bodyweight, settings.unit))); } catch { /* pas grave */ }
   }
+  onboard.answers = {};
+}
+
+function endOnboarding() {
+  if (!settings.configured) saveOnboardAnswers();
   closeOnboarding();
   renderSettings();
-  showView('seance');
+  if (typeof renderAccount === 'function') renderAccount();
+  showView(onboard.from === 'settings' ? location.hash.slice(1) : 'seance');
+}
+
+// Après les questions : créer un compte, sauf si on est déjà connecté.
+function afterQuestions() {
+  goOnboard(typeof loadSession === 'function' && loadSession() ? 'done' : 'signup');
 }
 
 // Après un import lancé depuis l'accueil : l'appli est réglée, on ferme.
@@ -180,31 +246,104 @@ function onboardAfterImport() {
   }
 }
 
+async function submitAccount() {
+  const page = onboard.page;
+  const err = document.getElementById('accountError');
+  const next = document.getElementById('onboardNext');
+  const emailInput = document.getElementById('accountEmail');
+  const email = emailInput ? emailInput.value.trim() : '';
+  const password = document.getElementById('accountPassword').value;
+  err.textContent = '';
+  if (page !== 'newpass' && !emailOk(email)) { err.textContent = 'Entre une adresse e-mail valide.'; return; }
+  if (password.length < 6) { err.textContent = 'Mot de passe : au moins 6 caractères.'; return; }
+  const label = next.textContent;
+  next.disabled = true;
+  next.textContent = 'Un instant…';
+  try {
+    if (page === 'login') {
+      await accountSignIn(email, password);
+      await syncNow();
+      if (onboard.from === 'settings' || settings.configured) {
+        endOnboarding();
+        toast('Connecté ✓');
+      } else {
+        goOnboard(0); // compte encore vide : on fait les questions
+      }
+    } else if (page === 'signup') {
+      if (onboard.from !== 'settings' && !settings.configured) saveOnboardAnswers();
+      const { session } = await accountSignUp(email, password);
+      if (session) {
+        await syncNow();
+        endOnboarding();
+        toast('Compte créé : ta progression est sauvegardée ✓');
+      } else {
+        onboard.email = email;
+        goOnboard('checkmail');
+      }
+    } else if (page === 'newpass') {
+      await accountSetPassword(password);
+      endOnboarding();
+      toast('Mot de passe changé ✓');
+    }
+  } catch (e) {
+    err.textContent = authErrorText(e.info);
+  } finally {
+    if (document.getElementById('accountError') === err) {
+      next.disabled = false;
+      next.textContent = label;
+    }
+  }
+}
+
 function initOnboardUI() {
   const box = document.getElementById('onboard');
   document.getElementById('onboardNext').addEventListener('click', () => {
     const page = onboard.page;
     if (page === 'welcome') goOnboard(0);
-    else if (page === 'account') document.getElementById('importInput').click();
-    else if (page === 'done') endOnboarding();
-    else goOnboard(page + 1 < ONBOARD_STEPS.length ? page + 1 : 'done');
+    else if (ACCOUNT_PAGES[page]) submitAccount();
+    else if (page === 'done' || page === 'checkmail') endOnboarding();
+    else if (page + 1 < ONBOARD_STEPS.length) goOnboard(page + 1);
+    else afterQuestions();
   });
   document.getElementById('onboardSkip').addEventListener('click', () => {
     const page = onboard.page;
-    if (page === 'welcome') goOnboard('account');
-    else if (page === 'account') goOnboard(0);
-    else if (typeof page === 'number') {
+    if (page === 'welcome') goOnboard('login');
+    else if (page === 'login') goOnboard(onboard.from === 'settings' ? 'signup' : 0);
+    else if (page === 'signup') {
+      if (onboard.from === 'settings') goOnboard('login');
+      else endOnboarding();
+    } else if (typeof page === 'number') {
       delete onboard.answers[ONBOARD_STEPS[page].key];
-      goOnboard(page + 1 < ONBOARD_STEPS.length ? page + 1 : 'done');
+      if (page + 1 < ONBOARD_STEPS.length) goOnboard(page + 1);
+      else afterQuestions();
     }
   });
   document.getElementById('onboardBack').addEventListener('click', () => {
     const page = onboard.page;
-    if (page === 'account' || page === 0) goOnboard('welcome');
-    else if (page === 'done') goOnboard(ONBOARD_STEPS.length - 1);
+    if (onboard.from === 'settings' && ACCOUNT_PAGES[page]) closeOnboarding();
+    else if (page === 'login' || page === 0) goOnboard('welcome');
+    else if (page === 'signup' || page === 'done') goOnboard(ONBOARD_STEPS.length - 1);
     else goOnboard(page - 1);
   });
-  box.addEventListener('click', (e) => {
+  box.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!document.getElementById('onboardNext').disabled) submitAccount();
+  });
+  box.addEventListener('click', async (e) => {
+    if (e.target.closest('#onboardImport')) { document.getElementById('importInput').click(); return; }
+    if (e.target.closest('#forgotBtn')) {
+      const email = document.getElementById('accountEmail').value.trim();
+      const err = document.getElementById('accountError');
+      if (!emailOk(email)) { err.textContent = 'Entre ton e-mail au-dessus, puis touche « Mot de passe oublié ? ».'; return; }
+      try {
+        await accountRecover(email);
+        err.textContent = '';
+        toast('E-mail envoyé : ouvre le lien pour choisir un nouveau mot de passe.');
+      } catch (ex) {
+        err.textContent = authErrorText(ex.info);
+      }
+      return;
+    }
     const step = ONBOARD_STEPS[onboard.page];
     if (!step) return;
     const opt = e.target.closest('.onboard-option');
@@ -232,7 +371,11 @@ function initOnboardUI() {
     document.getElementById('onboardNext').disabled = !onboardCanContinue(step, onboard.answers);
   });
   box.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && e.target.id === 'onboardValue' && !document.getElementById('onboardNext').disabled) document.getElementById('onboardNext').click();
+    const field = e.target.id === 'onboardValue' || e.target.id === 'accountEmail' || e.target.id === 'accountPassword';
+    if (e.key === 'Enter' && field && !document.getElementById('onboardNext').disabled) {
+      e.preventDefault();
+      document.getElementById('onboardNext').click();
+    }
   });
 }
 

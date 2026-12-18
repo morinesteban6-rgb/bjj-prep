@@ -1,6 +1,6 @@
 // Garde une copie de l'appli dans le téléphone pour qu'elle marche sans internet.
 // À chaque nouvelle version de l'appli, changer CACHE pour forcer la mise à jour.
-const CACHE = 'bjj-prep-v0.74.0';
+const CACHE = 'bjj-prep-v0.75.0';
 
 const FILES = [
   './',
@@ -36,6 +36,7 @@ const FILES = [
   'share.js',
   'backup.js',
   'install.js',
+  'account.js',
   'onboard.js',
   'app.js',
   'manifest.webmanifest',
@@ -61,6 +62,8 @@ self.addEventListener('activate', (event) => {
 // Réseau d'abord (pour avoir la dernière version), copie locale si pas de connexion.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // Le serveur des comptes (Supabase) n'est jamais mis en cache : toujours la donnée du moment.
+  if (new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(
     fetch(event.request)
       .then((res) => {

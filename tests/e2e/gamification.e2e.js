@@ -391,8 +391,9 @@ async function waitForServer(url) {
     await fresh.click('#onboardNext');
     await fresh.click('.onboard-option[data-value="f"]');
     await fresh.click('#onboardNext');
-    while (await fresh.isVisible('#onboardSkip')) await fresh.click('#onboardSkip').then(() => null);
-    for (let i = 0; i < 10 && !(await fresh.isHidden('#onboard')); i++) await fresh.click('#onboardNext');
+    for (let i = 0; i < 15 && !(await fresh.isHidden('#onboard')); i++) {
+      await fresh.click((await fresh.isVisible('#onboardSkip')) ? '#onboardSkip' : '#onboardNext');
+    }
     assert.strictEqual(await fresh.evaluate(() => [settings.configured, settings.level, settings.standard].join()), 'true,debutant,f');
     assert.deepStrictEqual(errors, []);
     console.log('OK');
