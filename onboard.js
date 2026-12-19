@@ -257,6 +257,7 @@ async function submitAccount() {
   const email = emailInput ? emailInput.value.trim() : '';
   const password = document.getElementById('accountPassword').value;
   err.textContent = '';
+  err.classList.remove('is-ok');
   if (page !== 'newpass' && !emailOk(email)) { err.textContent = 'Entre une adresse e-mail valide.'; return; }
   if (password.length < 6) { err.textContent = 'Mot de passe : au moins 6 caractères.'; return; }
   const label = next.textContent;
@@ -338,12 +339,13 @@ function initOnboardUI() {
     if (e.target.closest('#forgotBtn')) {
       const email = document.getElementById('accountEmail').value.trim();
       const err = document.getElementById('accountError');
-      if (!emailOk(email)) { err.textContent = 'Entre ton e-mail au-dessus, puis touche « Mot de passe oublié ? ».'; return; }
+      if (!emailOk(email)) { err.classList.remove('is-ok'); err.textContent = 'Entre ton e-mail au-dessus, puis touche « Mot de passe oublié ? ».'; return; }
       try {
         await accountRecover(email);
-        err.textContent = '';
-        toast('E-mail envoyé : ouvre le lien pour choisir un nouveau mot de passe.');
+        err.classList.add('is-ok');
+        err.textContent = `E-mail envoyé à ${email} : ouvre le lien pour choisir un nouveau mot de passe (regarde aussi dans les spams).`;
       } catch (ex) {
+        err.classList.remove('is-ok');
         err.textContent = authErrorText(ex.info);
       }
       return;

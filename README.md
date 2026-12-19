@@ -102,3 +102,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 74 : écran de chargement avec le logo, accueil « Commencer » / « J'ai un compte », questions de départ (ancienneté en JJB, sexe, âge, taille, poids, jours de JJB, matériel, zones à ménager), retrouvées dans Réglages
 - [x] Étape 75 : comptes (Supabase) : création de compte à la fin des questions, connexion « J'ai un compte » qui récupère tout sans refaire les questions, synchro automatique des données entre téléphones, mot de passe oublié, carte « Mon compte » dans Réglages (table à créer avec supabase/schema.sql)
 - [x] 0.75.1 : écran « Vérifie tes e-mails » : bouton « J'ai déjà un compte : me connecter » (e-mail déjà rempli), pour qui a déjà activé son compte
+- [x] 0.75.2 : « Mot de passe oublié ? » : confirmation affichée sur l'écran de connexion (les messages passaient derrière), parcours du lien « nouveau mot de passe » testé
