@@ -1,5 +1,5 @@
 -- BJJ Prep : table des données de chaque compte.
--- À coller une seule fois dans Supabase : SQL Editor → New query → Run.
+-- À coller dans Supabase : SQL Editor → New query → Run. On peut le relancer sans risque.
 
 create table if not exists public.user_data (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -36,3 +36,19 @@ create trigger user_data_touch before insert or update on public.user_data
   for each row execute function public.user_data_touch();
 
 grant select, insert, update on public.user_data to authenticated;
+
+-- Supprimer son compte depuis l'appli (exigé par l'App Store et Google Play).
+-- Efface l'utilisateur ; ses données, profil, amitiés, publications, Oss, défis et achats partent avec
+-- (toutes les tables pointent vers auth.users avec « on delete cascade »).
+create or replace function public.delete_my_account() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := (select auth.uid());
+begin
+  if me is null then return jsonb_build_object('error', 'not_authenticated'); end if;
+  delete from auth.users where id = me;
+  return jsonb_build_object('status', 'deleted');
+end;
+$$;
+revoke execute on function public.delete_my_account() from anon, public;
+grant execute on function public.delete_my_account() to authenticated;

@@ -208,6 +208,13 @@ async function accountSetPassword(password) {
   await supaFetch('/auth/v1/user', { method: 'PUT', token, body: { password } });
 }
 
+// Supprime le compte sur le serveur (données, profil, amis, publications, achats).
+async function accountDelete() {
+  const token = await accessToken();
+  const r = await supaFetch('/rest/v1/rpc/delete_my_account', { method: 'POST', token, body: {} });
+  if (!r || r.status !== 'deleted') throw Object.assign(new Error('supabase'), { info: r || {} });
+}
+
 async function accountSignOut() {
   const s = loadSession();
   writeJson(SESSION_KEY, null);
@@ -328,7 +335,7 @@ function renderAccount() {
     text.textContent = `Connecté : ${s.user.email}`;
     status.hidden = false;
     status.textContent = syncing ? 'Synchro en cours…' : syncStatusText(loadSyncState(), new Date());
-    actions.replaceChildren(btn('syncBtn', 'Synchroniser maintenant'), btn('logoutBtn', 'Se déconnecter', 'btn btn-ghost'));
+    actions.replaceChildren(btn('syncBtn', 'Synchroniser maintenant'), btn('logoutBtn', 'Se déconnecter', 'btn btn-ghost'), btn('deleteAccountBtn', 'Supprimer mon compte', 'onboard-link account-delete'));
   } else {
     text.textContent = 'Crée un compte pour sauvegarder ta progression et la retrouver sur n\'importe quel téléphone.';
     status.hidden = true;
@@ -345,6 +352,21 @@ function initAccountUI() {
     else if (b.id === 'syncBtn') {
       const r = await syncNow();
       toast(r === 'error' ? 'Synchro impossible pour le moment' : 'Synchronisé ✓');
+    } else if (b.id === 'deleteAccountBtn') {
+      const typed = prompt('Supprimer ton compte efface pour de bon ta sauvegarde, ton profil, tes amis, tes publications et tes pièces, sur le serveur et sur ce téléphone.\n\nTape SUPPRIMER pour confirmer.');
+      if (!typed || typed.trim().toUpperCase() !== 'SUPPRIMER') return;
+      b.disabled = true;
+      try {
+        await accountDelete();
+      } catch (err) {
+        b.disabled = false;
+        toast(err.info ? 'Le serveur n\'a pas pu supprimer le compte (script schema.sql à relancer ?)' : 'Pas de connexion : réessaie quand tu as du réseau');
+        return;
+      }
+      await accountSignOut();
+      if (typeof wipeLocalData === 'function') wipeLocalData();
+      renderAccount();
+      toast('Compte supprimé');
     } else if (b.id === 'logoutBtn') {
       if (!confirm('Te déconnecter ? Tes données restent sur ce téléphone.')) return;
       await accountSignOut();

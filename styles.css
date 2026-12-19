@@ -1616,3 +1616,8 @@ body.sheet-open { overflow: hidden; }
 }
 .feed-aud[data-aud="public"] { color: var(--text); border-color: var(--ring); }
 .feed-aud:focus-visible, .feed-tab:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+
+/* ---------- Stores : supprimer son compte, confidentialité ---------- */
+.account-delete { display: block; margin-top: 10px; color: #ff8a8a; }
+.legal-links { text-align: center; margin: 14px 0 4px; }
+.legal-links a { color: var(--muted); }
