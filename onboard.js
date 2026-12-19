@@ -111,7 +111,7 @@ const ACCOUNT_PAGES = {
 
 // Création du perso : aperçu + couleurs (peau, cheveux, coiffure, yeux), gratuites.
 function avatarDraft() {
-  return sanitizeAvatar(onboard.from === 'profile' ? onboard.avatar : (onboard.answers.avatar || settings.avatar), loadChests().shop);
+  return sanitizeAvatar(onboard.from === 'profile' ? onboard.avatar : (onboard.answers.avatar || settings.avatar), ownedItems(loadChests()));
 }
 function avatarPicker() {
   const a = avatarDraft();
@@ -120,7 +120,7 @@ function avatarPicker() {
   prev.id = 'avatarPreview';
   prev.innerHTML = mascotSvg(a, figureBelt(), figureOutfit(), 'idle', 'Ton personnage');
   wrap.append(prev);
-  const owned = loadChests().shop;
+  const owned = ownedItems(loadChests());
   const rows = [['skin', 'Peau', avatarChoices('skin')], ['hair', 'Couleur des cheveux', avatarChoices('hair')], ['style', 'Coiffure', AVATAR_STYLES], ['eyes', 'Yeux', avatarChoices('eyes')]];
   for (const [part, label, list] of rows) {
     const g = el('div', 'avatar-row');

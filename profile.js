@@ -32,6 +32,7 @@ function profileHero(state) {
   fig.id = 'heroFigure';
   fig.setAttribute('aria-label', 'Faire la victoire');
   fig.innerHTML = myMascot('idle');
+  fig.dataset.rarity = bestRarity(loadChests(), myAvatar());
   setFigureBg(fig, figureOutfit());
   const info = el('div', 'hero-info');
   const prof = typeof loadProfile === 'function' ? loadProfile() : null;
@@ -119,13 +120,13 @@ function showcaseCard(state) {
   card.append(el('h2', null, 'Ma vitrine'));
   const won = monthsWon(settings, loadHistory(), loadMats(), new Date()).length;
   const cards = techniqueCards(loadMats()).length;
-  const outfits = Math.min(chests.opened, UNLOCKS.length) + chests.shop.length;
+  const outfits = ownedItems(chests).length;
   const grid = el('div', 'showcase');
   for (const [value, total, label, ico, go] of [
     [state.medals.filter((m) => m.earned).length, state.medals.length, 'médailles', 'medaille', 'showMedals'],
     [won, null, `trophée${won > 1 ? 's' : ''}`, 'record', 'showTrophies'],
     [cards, null, `carte${cards > 1 ? 's' : ''} de techniques`, 'bibliotheque', 'techniques'],
-    [outfits, UNLOCKS.length + SHOP_ITEMS.length, 'objets', 'coffre', 'showWardrobe'],
+    [outfits, COSMETICS.length, 'objets', 'coffre', 'showWardrobe'],
   ]) {
     const t = el('button', 'showcase-tile');
     t.type = 'button';
@@ -413,7 +414,7 @@ function trophyCard() {
 
 // Boutique : les pièces (1 pour 20 XP, plus les coffres en trop) achètent tenues, accessoires,
 // couleurs rares, animations de victoire et titres. Aperçu : mon perso qui porte l'objet.
-const SHOP_TABS = [['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['victory', 'Victoires'], ['title', 'Titres']];
+const SHOP_TABS = [['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['victory', 'Victoires'], ['title', 'Titres']];
 let shopTab = 'gi';
 let shopConfirm = null;
 
@@ -424,17 +425,24 @@ function shopWallet() {
   return { s, earned, xp, coins: coinsOf(s, earned, xp) };
 }
 
+// Tout le catalogue, rangé du plus commun au légendaire.
 function shopTabItems(tab) {
-  if (tab === 'gi') return SHOP_ITEMS.filter((i) => i.kind === 'gi' && !i.nogi);
-  if (tab === 'nogi') return SHOP_ITEMS.filter((i) => i.kind === 'gi' && i.nogi);
-  if (tab === 'color') return SHOP_ITEMS.filter((i) => ['hair', 'eyes', 'skin'].includes(i.kind));
-  return SHOP_ITEMS.filter((i) => i.kind === tab);
+  const rank = (i) => RARITIES.findIndex((r) => r.id === i.rarity);
+  const pick = {
+    gi: (i) => i.kind === 'gi' && !i.nogi,
+    nogi: (i) => i.kind === 'gi' && i.nogi,
+    acc: (i) => i.kind === 'acc' || i.kind === 'band',
+    color: (i) => ['hair', 'eyes', 'skin'].includes(i.kind),
+  }[tab] || ((i) => i.kind === tab);
+  return COSMETICS.filter(pick).sort((a, b) => rank(a) - rank(b));
 }
 
 function shopPreview(item) {
   const base = figureOutfit();
   if (item.kind === 'gi') return mascotSvg(myAvatar(), figureBelt(), { ...base, gi: { front: item.front, back: item.back, nogi: !!item.nogi, shorts: item.shorts || null } }, 'idle', item.name);
   if (item.kind === 'acc') return mascotSvg(myAvatar(), figureBelt(), { ...base, acc: item.id }, 'idle', item.name);
+  if (item.kind === 'band') return mascotSvg(myAvatar(), figureBelt(), { ...base, band: item.color }, 'idle', item.name);
+  if (item.kind === 'bg') return mascotSvg(myAvatar(), figureBelt(), base, 'idle', item.name);
   if (item.kind === 'victory') return mascotSvg(myAvatar(), figureBelt(), { ...base, victory: item.id }, 'victoire', item.name);
   return mascotSvg({ ...myAvatar(), [item.kind]: item.id }, figureBelt(), base, 'idle', item.name);
 }
@@ -451,7 +459,7 @@ function shopCard() {
   card.id = 'shopCard';
   const head = el('div', 'shop-head');
   head.append(el('h2', null, 'Boutique'), iconEl('p', 'shop-coins', 'coffre', `${coins} pièce${coins > 1 ? 's' : ''}`));
-  card.append(head, el('p', 'muted small', '1 pièce pour 20 XP gagnés : chaque séance et chaque entraînement remplit ta bourse.'));
+  card.append(head, el('p', 'muted small', '1 pièce pour 20 XP gagnés. Tout se trouve aussi dans les coffres : du commun au légendaire, plus c\'est rare, plus c\'est cher.'));
   const tabs = el('div', 'shop-tabs');
   tabs.setAttribute('role', 'tablist');
   for (const [id, label] of SHOP_TABS) {
@@ -463,6 +471,7 @@ function shopCard() {
     tabs.append(t);
   }
   card.append(tabs);
+  const mine = ownedItems(s);
   const grid = el('ul', shopTab === 'title' ? 'shop-list' : 'shop-grid');
   grid.id = 'shopGrid';
   if (shopTab === 'title') {
@@ -481,18 +490,21 @@ function shopCard() {
     }
   } else {
     for (const item of shopTabItems(shopTab)) {
-      const owned = s.shop.includes(item.id);
+      const owned = mine.includes(item.id);
       const worn = owned && shopWorn(item, s);
       const li = el('li', `shop-item${owned ? ' is-owned' : ''}${worn ? ' is-worn' : ''}`);
+      li.dataset.rarity = item.rarity;
       const fig = el('div', 'shop-figure');
+      fig.dataset.rarity = item.rarity;
       fig.innerHTML = shopPreview(item);
+      if (item.kind === 'bg') fig.dataset.bg = item.id;
       const btn = el('button', `btn btn-small ${owned ? 'btn-ghost' : 'btn-primary'} shop-buy`,
         worn ? 'Porté' : owned ? (['hair', 'eyes', 'skin'].includes(item.kind) ? 'Appliquer' : 'Porter') : shopConfirm === item.id ? 'Confirmer ?' : `${item.price} pièces`);
       btn.type = 'button';
       btn.dataset.item = item.id;
       btn.setAttribute('aria-pressed', String(worn));
       btn.disabled = !owned && coins < item.price;
-      li.append(fig, el('p', 'shop-name', item.name), btn);
+      li.append(fig, el('p', 'shop-name', item.name), el('p', 'rarity-tag', rarityInfo(item.rarity).name), btn);
       grid.append(li);
     }
   }
@@ -509,7 +521,7 @@ function shopClick(e) {
   const { s, earned, xp } = shopWallet();
   const id = btn.dataset.item || btn.dataset.title;
   const isTitle = !!btn.dataset.title;
-  const owned = isTitle ? s.titles.includes(id) : s.shop.includes(id);
+  const owned = isTitle ? s.titles.includes(id) : ownedItems(s).includes(id);
   if (!owned) {
     if (shopConfirm !== id) { shopConfirm = id; playSfx('click'); refreshShop(); return; }
     const next = isTitle ? buyTitle(s, earned, id, xp) : buyItem(s, earned, xp, id);
@@ -557,15 +569,17 @@ function outfitCard() {
   card.append(el('h2', null, 'Ma tenue'));
   const fig = el('div', 'outfit-figure');
   fig.innerHTML = outfitSvg(chestOutfit(s));
+  fig.dataset.rarity = bestRarity(s, myAvatar());
   setFigureBg(fig, chestOutfit(s));
   card.append(fig);
   // Garde-robe : objets des coffres et de la boutique, côte à côte.
-  const owned = [...UNLOCKS.slice(0, s.opened), ...s.shop.map(shopItem).filter((it) => it && ['gi', 'acc', 'victory'].includes(it.kind))];
+  const owned = ownedItems(s).map(shopItem).filter((it) => WEARABLE.includes(it.kind));
   const row = (label, kind, none) => {
     card.append(el('p', 'muted small', label));
     const chips = el('div', 'chips');
-    for (const [id, name] of [[null, none], ...owned.filter((u) => u.kind === kind).map((u) => [u.id, u.name])]) {
+    for (const [id, name, rarity] of [[null, none, null], ...owned.filter((u) => u.kind === kind).map((u) => [u.id, u.name, u.rarity])]) {
       const c = el('button', 'chip', name);
+      if (rarity) c.dataset.rarity = rarity;
       c.type = 'button';
       c.dataset.outfit = kind;
       c.setAttribute('aria-pressed', String(s[kind] === id));
@@ -614,7 +628,8 @@ function revealChest() {
   s.opened++;
   s[item.kind] = item.id; // le nouvel objet est porté tout de suite
   saveChests(s);
-  celebrateQueue.push({ kind: 'chest', title: 'Coffre ouvert !', text: `${item.name} débloqué. Ton personnage le porte déjà.`, outfit: chestOutfit(s) });
+  const r = rarityInfo(item.rarity);
+  celebrateQueue.push({ kind: 'chest', title: `${r.name} !`, text: `${item.name} débloqué. Ton personnage le porte déjà.`, outfit: chestOutfit(s), rarity: item.rarity });
   showNextCelebration();
   renderProfile();
   renderChestDot();
@@ -668,6 +683,7 @@ function showNextCelebration() {
     const happy = item.kind !== 'recap' || item.recap.goalMet;
     figBox.innerHTML = outfitSvg(outfit, happy ? 'victoire' : 'idle');
     setFigureBg(figBox, outfit);
+    if (item.rarity) figBox.dataset.rarity = item.rarity; else delete figBox.dataset.rarity;
     if (happy && !reducedMotion()) confetti();
   }
   box.hidden = false;

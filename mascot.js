@@ -170,7 +170,7 @@ function mascotSvg(avatar, beltId, outfit, pose = 'idle', label = 'Personnage') 
 
 // Mon apparence : les couleurs rares seulement si elles ont été achetées.
 function myAvatar() {
-  return sanitizeAvatar(settings.avatar, typeof loadChests === 'function' ? loadChests().shop : []);
+  return sanitizeAvatar(settings.avatar, typeof loadChests === 'function' ? ownedItems(loadChests()) : []);
 }
 // Mon personnage : mon apparence, ma ceinture, ma tenue.
 function myMascot(pose = 'idle', label = 'Ton personnage') {

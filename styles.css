@@ -1373,3 +1373,20 @@ body.onboarding { overflow: hidden; }
 .profile-hero .hero-name { margin-bottom: 8px; }
 .profile-hero .hero-info .belt-title + .hero-actions, .profile-hero .hero-name + .hero-actions { margin-top: 4px; }
 .hero-actions .btn { margin: 0; }
+
+/* ---------- Étape 84 : raretés (lumière derrière l'objet) ---------- */
+[data-rarity="commun"] { --spot: radial-gradient(closest-side, #ffffff 0%, #d9dbea 55%, rgba(217, 219, 234, 0) 100%); --rarity: #f4f4fa; }
+[data-rarity="rare"] { --spot: radial-gradient(closest-side, #e3edff 0%, #78a8ff 55%, rgba(77, 141, 255, 0) 100%); --rarity: #4d8dff; }
+[data-rarity="epique"] { --spot: radial-gradient(closest-side, #f1e6ff 0%, #b88bff 55%, rgba(164, 107, 255, 0) 100%); --rarity: #a46bff; }
+[data-rarity="legendaire"] { --spot: radial-gradient(closest-side, #fff6d9 0%, #f3cf7c 55%, rgba(240, 196, 108, 0) 100%); --rarity: #f0c46c; }
+.hero-figure { background: var(--spot, none) center / 100% 100% no-repeat, var(--surface-2); }
+.hero-figure[data-bg] { background-size: auto; }
+.shop-item[data-rarity] { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rarity) 45%, transparent); }
+.shop-item[data-rarity="legendaire"] { box-shadow: inset 0 0 0 2px var(--rarity), 0 0 18px color-mix(in srgb, var(--rarity) 30%, transparent); }
+.rarity-tag { margin: -2px 0 6px; font-size: .74rem; font-weight: 700; color: var(--rarity); }
+.rarity-tag::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--rarity); vertical-align: 1px; }
+.chip[data-rarity]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--rarity); vertical-align: 1px; flex: none; }
+.chip[data-rarity="legendaire"] { box-shadow: inset 0 0 0 1.5px var(--rarity); }
+@keyframes rarity-shine { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12) saturate(1.15); } }
+.shop-figure[data-rarity="legendaire"], .celebrate-figure[data-rarity="legendaire"], .outfit-figure[data-rarity="legendaire"] { animation: rarity-shine 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { [data-rarity="legendaire"] { animation: none !important; } }

@@ -427,6 +427,11 @@ async function waitForServer(url) {
     assert.strictEqual(await page.locator('.xp-chart .xp-col').count(), 8);
     await page.click('[data-profile-tab=collection]');
     assert.strictEqual(await page.locator('.showcase .showcase-tile').count(), 4);
+    // Étape 84 : raretés, de la lumière blanche (commun) à la dorée (légendaire) ; la boutique vend tout.
+    assert.strictEqual(await page.evaluate(() => [rarityOf('couronne'), rarityOf('bandeau_rouge'), COSMETICS.length === ownedItems({ opened: 0, shop: COSMETICS.map((i) => i.id) }).length].join()), 'legendaire,commun,true');
+    await page.click('[data-profile-tab=boutique]');
+    await page.click('[data-shop-tab=acc]');
+    assert.ok(await page.isVisible('#shopGrid .shop-item[data-rarity=legendaire] .rarity-tag'));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
