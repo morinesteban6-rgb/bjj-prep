@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
 const N = () => loadScripts(['settings.js', 'generator.js', 'foods.js', 'nutrition.js', 'scan.js'],
-  ['offToFood', 'sanitizeFood', 'nutritionLabel', 'offSearchUrl', 'offProductUrl', 'validBarcode', 'barcodeIn', 'scanRegion', 'scanConfirm', 'upceToUpca', 'scanCode']);
+  ['offToFood', 'sanitizeFood', 'nutritionLabel', 'offSearchUrl', 'offProductUrl', 'validBarcode', 'barcodeIn', 'scanRegion', 'scanConfirm', 'upceToUpca', 'scanCode', 'rankOff', 'searchMine', 'ownFood']);
 
 const NUTELLA = {
   code: '3017620422003', product_name_fr: 'Nutella', brands: 'Ferrero', serving_quantity: 15, nutriscore_grade: 'e',
@@ -123,4 +123,52 @@ test('scan : UPC-E (8 chiffres) converti en UPC-A, codes faux écartés', () => 
   assert.strictEqual(scanCode([{ rawValue: '3017620422004', format: 'ean_13' }, { rawValue: '3017620422003', format: 'ean_13' }]), '3017620422003');
   assert.strictEqual(scanCode([{ rawValue: '96385074', format: 'ean_8' }]), '96385074');
   assert.strictEqual(scanCode([]), null);
+});
+
+test('plus de produits : une seule valeur manquante comptée à 0, sinon écarté', () => {
+  const { offToFood } = N();
+  const poulet = offToFood({ code: '3302740044786', product_name: 'Blanc de poulet', nutriments: { 'energy-kcal_100g': 105, proteins_100g: 21, fat_100g: 2.1 } });
+  assert.deepStrictEqual([poulet.kcal, poulet.p, poulet.c, poulet.f], [105, 21, 0, 2.1]);
+  const kj = offToFood({ code: '3302740044787', product_name: 'Riz', nutriments: { energy_100g: 1464, proteins_100g: 7, carbohydrates_100g: 78, fat_100g: 1 } });
+  assert.strictEqual(kj.kcal, 350);
+  assert.strictEqual(offToFood({ code: '3302740044788', product_name: 'Soda', nutriments: { 'energy-kcal_100g': 42, sugars_100g: 10.6 } }), null, 'que les calories : écarté');
+  assert.strictEqual(offToFood({ code: '3302740044789', product_name: 'Rien', nutriments: { proteins_100g: 3, carbohydrates_100g: 4, fat_100g: 1 } }), null, 'sans calories : écarté');
+});
+
+test('recherche : produits populaires d\'abord, 50 par page, page suivante', () => {
+  const { offSearchUrl } = N();
+  const u = new URL(offSearchUrl('skyr', 2));
+  assert.strictEqual(u.searchParams.get('sort_by'), '-unique_scans_n');
+  assert.strictEqual(u.searchParams.get('page_size'), '50');
+  assert.strictEqual(u.searchParams.get('page'), '2');
+  assert.strictEqual(new URL(offSearchUrl('skyr')).searchParams.get('page'), '1');
+});
+
+test('recherche : tous les mots tapés d\'abord (accents ignorés), sans doublons', () => {
+  const { rankOff } = N();
+  const f = (id, name, brand) => ({ id, name, brand, kcal: 100, p: 1, c: 1, f: 1 });
+  const list = [
+    f('off:1', 'Quinoa poulet et sésame', 'Bio'),
+    f('off:2', 'Blanc de poulet doré', 'Fleury Michon'),
+    f('off:3', 'Kinder Bueno', 'Kinder'),
+    f('off:4', 'kinder bueno', 'kinder'),
+    f('off:5', 'Blanc de Poulet', 'Le Gaulois'),
+  ];
+  assert.deepStrictEqual([...rankOff(list, 'blanc poulet')].map((x) => x.id), ['off:2', 'off:5', 'off:1', 'off:3']);
+  assert.deepStrictEqual([...rankOff(list, 'kinder bueno')].map((x) => x.id), ['off:3', 'off:1', 'off:2', 'off:5']);
+  assert.deepStrictEqual([...rankOff([f('off:9', 'Pâtes complètes', 'Barilla')], 'pates barilla')].map((x) => x.id), ['off:9'], 'marque et accents');
+});
+
+test('mes produits : créés à la main, retrouvés par code-barres et dans la recherche', () => {
+  const { ownFood, sanitizeFood, searchMine } = N();
+  const mine = ownFood('3017620422003', { name: ' Pâte maison ', brand: 'Moi', kcal: '520', p: '6,5', c: '57', f: '30' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(mine)), { id: 'off:3017620422003', name: 'Pâte maison', brand: 'Moi', kcal: 520, p: 6.5, c: 57, f: 30, portion: { label: '100 g', g: 100 }, mine: true });
+  assert.strictEqual(ownFood('3017620422003', { name: '', kcal: '1', p: '1', c: '1', f: '1' }), null, 'sans nom');
+  assert.strictEqual(ownFood('3017620422003', { name: 'X', kcal: '1200', p: '1', c: '1', f: '1' }), null, 'calories impossibles');
+  assert.strictEqual(ownFood('123', { name: 'X', kcal: '1', p: '1', c: '1', f: '1' }), null, 'code faux');
+  const s = sanitizeFood({ custom: { [mine.id]: mine } });
+  assert.strictEqual(s.custom[mine.id].mine, true);
+  assert.deepStrictEqual([...searchMine(s, 'pate')].map((x) => x.id), ['off:3017620422003']);
+  assert.deepStrictEqual(searchMine(s, 'moi maison').length, 1);
+  assert.deepStrictEqual(searchMine(s, 'nutella').length, 0);
 });

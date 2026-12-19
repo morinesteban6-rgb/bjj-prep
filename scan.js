@@ -76,6 +76,9 @@ async function lookupBarcode(code, { open = false } = {}) {
     if (open && list.length) showFoodQty(list[0]);
     else renderFoodResults();
   };
+  // Produit déjà gardé (créé à la main ou déjà choisi) : reconnu tout de suite, même hors ligne.
+  const saved = loadFood().custom['off:' + code];
+  if (saved) { done([saved]); return; }
   if (offCache.has(key)) { done(offCache.get(key)); return; }
   if (foodSheet.ctrl) foodSheet.ctrl.abort();
   const ctrl = new AbortController();
