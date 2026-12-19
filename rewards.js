@@ -260,3 +260,14 @@ function sfxNotes(name, combo = 0) {
   }
   return SFX[name] ? SFX[name].map((n) => ({ ...n })) : [];
 }
+
+// XP gagnés semaine par semaine (n dernières semaines, la plus ancienne d'abord) : le graphique du Profil.
+function xpByWeek(history, mats, today = new Date(), n = 8) {
+  const todayKey = dateKey(toLocalDate(today));
+  const weeks = [weekKey(today)];
+  while (weeks.length < n) weeks.unshift(previousWeek(weeks[0]));
+  const xp = Object.fromEntries(weeks.map((w) => [w, 0]));
+  for (const h of history) if (h.date <= todayKey && weekKey(h.date) in xp) xp[weekKey(h.date)] += sessionXP(h) * bonusMult(h.date);
+  for (const m of mats) if (m.date <= todayKey && weekKey(m.date) in xp) xp[weekKey(m.date)] += matXP(m) * bonusMult(m.date);
+  return weeks.map((week) => ({ week, xp: Math.round(xp[week]) }));
+}

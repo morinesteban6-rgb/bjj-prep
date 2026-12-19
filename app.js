@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.82.0';
+const APP_VERSION = '0.83.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -844,7 +844,7 @@ showView(location.hash.slice(1));
 initOnboardUI();
 initAccountUI();
 initSocialUI();
-document.getElementById('profile').addEventListener('click', shopClick);
+document.getElementById('profile').addEventListener('click', profileClick);
 checkAchievements(); // au tout premier lancement : mémorise l'état sans rien fêter
 if (authLink === 'recovery') openAccountPage('newpass');
 else if (!authLink && onboardNeeded(settings, loadHistory(), loadMats())) openOnboarding();

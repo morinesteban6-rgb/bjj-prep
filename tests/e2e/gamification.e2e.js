@@ -52,7 +52,8 @@ async function waitForServer(url) {
     const dismiss = async () => { while (await page.isVisible('#celebrateNext')) await page.click('#celebrateNext'); };
     const points = async () => {
       await page.click('.navbtn[data-view=profil]');
-      const m = (await page.textContent('#profile')).match(/(\d[\d\s]*) points/);
+      await page.click('[data-profile-tab=progres]');
+      const m = (await page.textContent('#profile .hero-xp')).match(/(\d[\d\s]*) XP/);
       return Number(m[1].replace(/\s/g, ''));
     };
 
@@ -83,6 +84,7 @@ async function waitForServer(url) {
     await dismiss();
     const afterSession = await points();
     assert.ok(afterSession >= 100, 'points après séance : ' + afterSession);
+    await page.click('[data-profile-tab=collection]');
     const earned = await page.$$eval('#profile .medal.earned .medal-name', (els) => els.map((e) => e.textContent));
     assert.ok(earned.includes('Premier pas'), 'médaille Premier pas : ' + earned);
 
@@ -365,7 +367,7 @@ async function waitForServer(url) {
     await page.click('.navbtn[data-view=seance]');
     assert.ok(await page.isVisible('#flameRing svg.ring'));
     await page.click('.navbtn[data-view=profil]');
-    assert.strictEqual(await page.locator('.belt-ring svg.ring-belt').count(), 1);
+    assert.strictEqual(await page.locator('.profile-hero .belt-ring svg.ring-belt').count(), 1);
     // Étape 70 : écran Séance désencombré
     await page.click('.navbtn[data-view=seance]');
     assert.ok(await page.evaluate(() => !!document.querySelector('#todayCard #flameCard') && !!document.querySelector('#todayCard #questCard') && !!document.querySelector('.quick-grid #matBtn')));
@@ -376,6 +378,7 @@ async function waitForServer(url) {
     assert.ok(await page.evaluate(() => typeof isBonusDay === 'function' && isBonusDay('2026-12-20') && !isBonusDay('2026-12-17')));
     // Cartes de techniques : l'écran « Mes cartes » montre la collection avec sa rareté.
     await page.click('.navbtn[data-view=profil]');
+    await page.click('[data-profile-tab=progres]');
     await page.click('#gotoTechniques');
     assert.strictEqual(await page.textContent('#viewTitle'), 'Mes cartes');
     assert.match(await page.textContent('#techCollection'), /^\d+ cartes?/);
@@ -416,11 +419,18 @@ async function waitForServer(url) {
     // Boutique : visible dans le Profil, avec la bourse.
     await page.click('.navbtn[data-view=profil]');
     while (await page.isVisible('#celebrateNext')) await page.click('#celebrateNext');
+    await page.click('[data-profile-tab=boutique]');
     assert.ok(await page.isVisible('#shopCard .shop-coins'));
+    // Étape 83 : Mon profil, le perso en héros, des chiffres clairs et une vitrine.
+    assert.ok(await page.isVisible('.profile-hero #heroFigure .mascot'));
+    await page.click('[data-profile-tab=progres]');
+    assert.strictEqual(await page.locator('.xp-chart .xp-col').count(), 8);
+    await page.click('[data-profile-tab=collection]');
+    assert.strictEqual(await page.locator('.showcase .showcase-tile').count(), 4);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
     if (browser) await browser.close();
     server.kill();
   }
-})().catch((e) => { console.error('FAIL:', e.message); process.exit(1); });
+})().catch((e) => { console.error('FAIL:', e.message, e.stack.split('\n').find((l) => l.includes('e2e.js'))); process.exit(1); });

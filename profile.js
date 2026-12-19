@@ -18,42 +18,135 @@ function challengeAmount(c, value) {
   return c.unit === 'min' ? fmtMinutes(value) : String(value);
 }
 
-function renderProfile() {
-  const state = gameState(settings, loadHistory(), loadMats(), new Date(), loadWeights());
-  const nodes = [];
+// Profil en trois onglets sous le héros : Progrès, Collection, Boutique.
+const PROFILE_TABS = [['progres', 'Progrès'], ['collection', 'Collection'], ['boutique', 'Boutique']];
+let profileTab = 'progres';
 
-  // Ceinture
+// Le héros : mon perso en grand, mon pseudo, mon titre, ma ceinture et ma bourse.
+function profileHero(state) {
   const b = state.belt;
-  const beltCard = el('div', 'card belt-card');
+  const card = el('div', 'card profile-hero');
+  card.style.setProperty('--belt-color', BELT_COLORS[b.belt] || BELT_COLORS.blanche);
+  const fig = el('button', 'hero-figure');
+  fig.type = 'button';
+  fig.id = 'heroFigure';
+  fig.setAttribute('aria-label', 'Faire la victoire');
+  fig.innerHTML = myMascot('idle');
+  setFigureBg(fig, figureOutfit());
+  const info = el('div', 'hero-info');
+  const prof = typeof loadProfile === 'function' ? loadProfile() : null;
+  info.append(el('h2', 'hero-name', prof ? prof.pseudo : 'Mon perso'));
+  const titleId = loadChests().title;
+  if (titleId) info.append(el('p', 'belt-title', `« ${TITLES.find((t) => t.id === titleId).name} »`));
+  const next = b.stripes === 4 ? 'la prochaine ceinture' : 'la prochaine barrette';
+  const row = el('div', 'hero-belt');
   const ring = el('div', 'ring-wrap belt-ring');
   ring.setAttribute('role', 'img');
   ring.setAttribute('aria-label', `Ceinture ${b.beltLabel.toLowerCase()}, ${b.stripes} barrette${b.stripes > 1 ? 's' : ''}, ${Math.round(b.progress * 100)} % vers la suite`);
   ring.innerHTML = beltRingSvg(b);
-  const info = el('div', 'belt-info');
-  info.append(el('p', 'muted small', 'Ta ceinture BJJ Prep'));
-  info.append(el('p', 'belt-name', `${b.beltLabel}${b.stripes ? ` · ${b.stripes} barrette${b.stripes > 1 ? 's' : ''}` : ''}`));
-  const titleId = loadChests().title;
-  if (titleId) info.append(el('p', 'belt-title', `« ${TITLES.find((t) => t.id === titleId).name} »`));
-  const next = b.stripes === 4 ? 'la prochaine ceinture' : 'la prochaine barrette';
-  info.append(el('p', 'muted small', b.xpToNext == null
-    ? `${state.xp} points · palier maximum atteint`
-    : `${state.xp} points · encore ${b.xpToNext} avant ${next}`));
-  beltCard.append(ring, info);
-  nodes.push(beltCard);
-  nodes.push(...[chestCard(), trophyCard(), outfitCard(), shopCard()].filter(Boolean));
+  const txt = el('div', 'hero-belt-text');
+  txt.append(el('p', 'belt-name', `Ceinture ${b.beltLabel.toLowerCase()}${b.stripes ? ` · ${b.stripes} barrette${b.stripes > 1 ? 's' : ''}` : ''}`));
+  txt.append(el('p', 'muted small hero-xp', b.xpToNext == null ? `${state.xp} XP · palier maximum` : `${state.xp} XP · encore ${b.xpToNext} avant ${next}`));
+  row.append(ring, txt);
+  const actions = el('div', 'hero-actions');
+  const edit = el('button', 'btn btn-small', 'Modifier');
+  edit.type = 'button';
+  edit.id = 'editAvatar';
+  edit.setAttribute('aria-label', 'Modifier mon perso');
+  const { coins } = shopWallet();
+  const purse = iconEl('button', 'btn btn-small hero-coins', 'coffre', `${coins} pièce${coins > 1 ? 's' : ''}`);
+  purse.type = 'button';
+  purse.id = 'heroCoins';
+  actions.append(edit, purse);
+  info.append(actions);
+  card.append(fig, info, row);
+  return card;
+}
 
-  // Série
-  const s = state.streak;
+// Chiffres clés et XP des 8 dernières semaines.
+function statsCard(state) {
+  const now = new Date();
+  const history = loadHistory();
+  const mats = loadMats();
+  const card = el('div', 'card stats-card');
+  card.append(el('h2', null, 'Mes chiffres'));
+  const flame = dayStreak(history, mats, settings, now);
+  const monthKey = dateKey(toLocalDate(now)).slice(0, 7);
+  const monthMin = mats.filter((m) => m.date.startsWith(monthKey)).reduce((n, m) => n + (m.minutes || 0), 0);
+  const weeks = xpByWeek(history, mats, now, 8);
+  const tiles = el('div', 'stat-tiles');
+  for (const [value, label, ico] of [
+    [String(flame.current), `jour${flame.current > 1 ? 's' : ''} de flamme`, 'flamme'],
+    [String(state.streak.current), `semaine${state.streak.current > 1 ? 's' : ''} d'affilée`, 'stats'],
+    [String(weeks[weeks.length - 1].xp), 'XP cette semaine', 'force'],
+    [fmtMinutes(monthMin), 'de tatami ce mois', 'profil'],
+  ]) {
+    const t = el('div', 'stat-tile');
+    t.append(iconEl('span', 'stat-ico', ico, ''), el('span', 'stat-value', value), el('span', 'stat-label', label));
+    tiles.append(t);
+  }
+  card.append(tiles);
+  card.append(el('h3', 'stats-sub', 'XP par semaine'));
+  const max = Math.max(1, ...weeks.map((w) => w.xp));
+  const chart = el('div', 'xp-chart');
+  chart.setAttribute('role', 'img');
+  chart.setAttribute('aria-label', `XP des 8 dernières semaines : ${weeks.map((w) => w.xp).join(', ')}`);
+  weeks.forEach((w, k) => {
+    const col = el('div', 'xp-col' + (k === weeks.length - 1 ? ' is-now' : ''));
+    const barBox = el('div', 'xp-bar-box');
+    const barEl = el('span', 'xp-bar');
+    barEl.style.height = `${Math.max(w.xp ? 6 : 2, Math.round((w.xp / max) * 100))}%`;
+    if (w.xp === max && w.xp > 0) barEl.dataset.best = '1';
+    barBox.append(el('span', 'xp-val', w.xp ? String(w.xp) : ''), barEl);
+    const [, mo, d] = w.week.split('-').map(Number);
+    col.append(barBox, el('span', 'xp-week', `${d}/${mo}`));
+    chart.append(col);
+  });
+  card.append(chart);
   const goal = settings.weeklyGoal || 2;
-  const streakCard = el('div', 'card');
-  streakCard.append(iconEl('p', 'big streak-line', 'flamme', `${s.current} semaine${s.current > 1 ? 's' : ''} d'affilée`));
-  streakCard.append(el('p', 'muted small', `Record : ${s.best} · Cette semaine : ${Math.min(s.thisWeek, goal)} / ${goal} activité${goal > 1 ? 's' : ''}`));
+  card.append(el('p', 'muted small', `Record : ${state.streak.best} semaines d'affilée · Cette semaine : ${Math.min(state.streak.thisWeek, goal)} / ${goal} activité${goal > 1 ? 's' : ''}`));
   const share = iconEl('button', 'btn btn-small share-btn', 'export', 'Partager ma semaine');
   share.id = 'shareWeekBtn';
   share.type = 'button';
-  streakCard.append(share);
-  nodes.push(streakCard);
+  card.append(share);
+  return card;
+}
 
+// Vitrine : ce qui est déjà gagné, à compléter.
+function showcaseCard(state) {
+  const chests = loadChests();
+  const card = el('div', 'card showcase-card');
+  card.append(el('h2', null, 'Ma vitrine'));
+  const won = monthsWon(settings, loadHistory(), loadMats(), new Date()).length;
+  const cards = techniqueCards(loadMats()).length;
+  const outfits = Math.min(chests.opened, UNLOCKS.length) + chests.shop.length;
+  const grid = el('div', 'showcase');
+  for (const [value, total, label, ico, go] of [
+    [state.medals.filter((m) => m.earned).length, state.medals.length, 'médailles', 'medaille', 'showMedals'],
+    [won, null, `trophée${won > 1 ? 's' : ''}`, 'record', 'showTrophies'],
+    [cards, null, `carte${cards > 1 ? 's' : ''} de techniques`, 'bibliotheque', 'techniques'],
+    [outfits, UNLOCKS.length + SHOP_ITEMS.length, 'objets', 'coffre', 'showWardrobe'],
+  ]) {
+    const t = el('button', 'showcase-tile');
+    t.type = 'button';
+    t.dataset.showcase = go;
+    const pct = total ? Math.round((value / total) * 100) : null;
+    t.append(iconEl('span', 'stat-ico', ico, ''), el('span', 'stat-value', total ? `${value}/${total}` : String(value)), el('span', 'stat-label', label));
+    if (pct != null) {
+      const bar = el('span', 'showcase-bar');
+      const f = el('i');
+      f.style.width = `${pct}%`;
+      bar.append(f);
+      t.append(bar);
+    }
+    grid.append(t);
+  }
+  card.append(grid);
+  return card;
+}
+
+function tatamiCardEl(state) {
+  const nodes = [];
   // Carnet de JJB
   const t = state.tatami;
   if (t.count) {
@@ -99,10 +192,11 @@ function renderProfile() {
     nodes.push(tatamiCard);
   }
 
-  // Poids
-  const weightCard = renderWeightCard(new Date());
-  if (weightCard) nodes.push(weightCard);
+  return nodes[0] || null;
+}
 
+function forceCardEl(state) {
+  const nodes = [];
   // Force
   const forceCard = el('div', 'card');
   forceCard.append(el('h2', null, 'Niveaux de force'));
@@ -129,6 +223,11 @@ function renderProfile() {
   }
   nodes.push(forceCard);
 
+  return nodes[0];
+}
+
+function challengesCardEl(state) {
+  const nodes = [];
   // Défis
   const chCard = el('div', 'card');
   chCard.append(el('h2', null, 'Défis de la semaine'));
@@ -144,6 +243,11 @@ function renderProfile() {
   }
   nodes.push(chCard);
 
+  return nodes[0];
+}
+
+function medalsCardEl(state) {
+  const nodes = [];
   // Médailles
   const medCard = el('div', 'card');
   const earned = state.medals.filter((m) => m.earned).length;
@@ -157,7 +261,58 @@ function renderProfile() {
   medCard.append(grid);
   nodes.push(medCard);
 
-  document.getElementById('profile').replaceChildren(...nodes);
+  nodes[0].id = 'medalsCard';
+  return nodes[0];
+}
+
+function renderProfile() {
+  const state = gameState(settings, loadHistory(), loadMats(), new Date(), loadWeights());
+  const nodes = [profileHero(state)];
+  const tabs = el('div', 'profile-tabs');
+  tabs.setAttribute('role', 'tablist');
+  for (const [id, label] of PROFILE_TABS) {
+    const t = el('button', 'profile-tab', label);
+    t.type = 'button';
+    t.dataset.profileTab = id;
+    t.setAttribute('role', 'tab');
+    t.setAttribute('aria-selected', profileTab === id);
+    tabs.append(t);
+  }
+  nodes.push(tabs);
+  if (profileTab === 'progres') {
+    nodes.push(statsCard(state), tatamiCardEl(state), renderWeightCard(new Date()), forceCardEl(state), challengesCardEl(state));
+  } else if (profileTab === 'collection') {
+    nodes.push(showcaseCard(state), chestCard(), outfitCard(), trophyCard(), medalsCardEl(state));
+  } else {
+    nodes.push(shopCard());
+  }
+  document.getElementById('profile').replaceChildren(...nodes.filter(Boolean));
+}
+
+// Clics du Profil (héros, onglets, vitrine) ; la boutique a son propre traitement.
+function profileClick(e) {
+  const tab = e.target.closest('[data-profile-tab]');
+  if (tab) { profileTab = tab.dataset.profileTab; renderProfile(); playSfx('click'); return; }
+  if (e.target.closest('#editAvatar')) { openAvatarEditor(); return; }
+  if (e.target.closest('#heroCoins')) { profileTab = 'boutique'; renderProfile(); return; }
+  const fig = e.target.closest('#heroFigure');
+  if (fig) {
+    fig.innerHTML = myMascot('victoire');
+    playSfx('coin');
+    clearTimeout(profileClick.timer);
+    profileClick.timer = setTimeout(() => { const f = document.getElementById('heroFigure'); if (f) f.innerHTML = myMascot('idle'); }, 2400);
+    return;
+  }
+  const show = e.target.closest('[data-showcase]');
+  if (show) {
+    const go = show.dataset.showcase;
+    if (go === 'techniques') { showView('techniques'); return; }
+    const target = { showMedals: '#medalsCard', showTrophies: '.trophy-card', showWardrobe: '.outfit-card' }[go];
+    const node = target && document.querySelector(target);
+    if (node) node.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    return;
+  }
+  shopClick(e);
 }
 
 /* ---------- Animations ---------- */
@@ -391,6 +546,9 @@ function shopClick(e) {
 function refreshShop() {
   const old = document.getElementById('shopCard');
   if (old) old.replaceWith(shopCard());
+  // le héros suit : nouvelle tenue, bourse à jour
+  const hero = document.querySelector('#profile .profile-hero');
+  if (hero) hero.replaceWith(profileHero(gameState(settings, loadHistory(), loadMats(), new Date(), loadWeights())));
 }
 
 function outfitCard() {
@@ -400,12 +558,9 @@ function outfitCard() {
   const fig = el('div', 'outfit-figure');
   fig.innerHTML = outfitSvg(chestOutfit(s));
   setFigureBg(fig, chestOutfit(s));
-  const edit = el('button', 'btn btn-small', 'Modifier mon perso');
-  edit.type = 'button';
-  edit.id = 'editAvatar';
-  edit.addEventListener('click', openAvatarEditor);
-  card.append(fig, edit);
-  const owned = UNLOCKS.slice(0, s.opened);
+  card.append(fig);
+  // Garde-robe : objets des coffres et de la boutique, côte à côte.
+  const owned = [...UNLOCKS.slice(0, s.opened), ...s.shop.map(shopItem).filter((it) => it && ['gi', 'acc', 'victory'].includes(it.kind))];
   const row = (label, kind, none) => {
     card.append(el('p', 'muted small', label));
     const chips = el('div', 'chips');
@@ -427,6 +582,8 @@ function outfitCard() {
   row('Tenue', 'gi', 'Kimono blanc');
   row('Bandeau', 'band', 'Aucun');
   if (owned.some((u) => u.kind === 'bg')) row('Fond', 'bg', 'Classique');
+  if (owned.some((u) => u.kind === 'acc')) row('Accessoire', 'acc', 'Aucun');
+  if (owned.some((u) => u.kind === 'victory')) row('Victoire', 'victory', 'Classique');
   if (!owned.length) card.append(el('p', 'muted small', 'Ouvre des coffres pour débloquer des kimonos, des bandeaux et des fonds.'));
   return card;
 }
