@@ -15,6 +15,7 @@ const ICONS = {
   seance: '<path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9"/><circle cx="12" cy="15" r="6"/>',
   historique: '<path d="M4 4v16h16"/><path d="M7.5 15l3.5-4 3 2.5 5-6"/>',
   profil: '<path d="M2 6.5h7.5M14.5 6.5H22M2 10.5h7.5M14.5 10.5H22"/><rect x="9.5" y="4.5" width="5" height="8" rx="1"/><path d="M10.5 12.5L7.5 20.5l3 .5 1.5-5.5M13.5 12.5l3 8-3 .5-1.5-5.5"/>',
+  like: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/>',
   amis: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"/><circle cx="17" cy="8.5" r="2.8"/><path d="M16.8 13.5c2.8.2 4.7 2.6 4.7 5.5"/>',
   reglages: '<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
 
