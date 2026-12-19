@@ -1,10 +1,10 @@
 'use strict';
 
-const APP_VERSION = '0.89.0';
+const APP_VERSION = '0.90.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
-const VIEWS = ['accueil', 'seance', 'ceinture', 'historique', 'profil', 'techniques', 'records', 'seances', 'seanceEdit', 'jjb', 'rounds', 'amis', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
+const VIEWS = ['accueil', 'seance', 'ceinture', 'nutrition', 'historique', 'profil', 'techniques', 'records', 'seances', 'seanceEdit', 'jjb', 'rounds', 'amis', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
 
 function showView(name) {
   if (!VIEWS.includes(name)) name = 'accueil';
@@ -19,6 +19,7 @@ function showView(name) {
   if (name === 'bibliotheque') renderLibrary();
   if (name === 'seance' || name === 'accueil') renderSession();
   if (name === 'ceinture') renderBeltTab();
+  if (name === 'nutrition') renderNutrition();
   if (name === 'historique') renderHistory();
   if (name === 'profil') renderProfile();
   if (name === 'techniques') renderTechniques();

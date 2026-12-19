@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="food-sheet" id="foodSheet" role="dialog" aria-modal="true" aria-labelledby="foodSheetTitle" hidden></div>
   <div class="splash" id="splash" aria-hidden="true"><img src="icons/icon.svg" alt=""><p>BJJ Prep</p></div>
   <header class="topbar">
     <button class="back" id="backBtn" hidden aria-label="Retour"><span class="ico" data-icon="retour"></span></button>
@@ -302,6 +303,10 @@
       <div id="beltTab"></div>
     </section>
 
+    <section class="view" id="view-nutrition" data-title="Nutrition" hidden>
+      <div id="nutri"></div>
+    </section>
+
     <section class="view" id="view-profil" data-title="Profil" hidden>
       <div id="profile" class="profile"></div>
     </section>
@@ -463,6 +468,7 @@
     <button class="navbtn" data-view="accueil"><span class="ico" data-icon="accueil"></span><span>Accueil</span></button>
     <button class="navbtn" data-view="seance"><span class="ico" data-icon="seance"></span><span>Séance</span></button>
     <button class="navbtn" data-view="ceinture"><span class="ico" data-icon="profil"></span><span>Ceinture</span></button>
+    <button class="navbtn" data-view="nutrition"><span class="ico" data-icon="nutrition"></span><span>Nutrition</span></button>
     <button class="navbtn" data-view="amis"><span class="ico" data-icon="amis"></span><span>Feed</span><span class="nav-dot" id="duelDot" hidden></span></button>
     <button class="navbtn" data-view="profil"><span class="ico" data-icon="perso"></span><span>Profil</span><span class="nav-dot" id="chestDot" hidden></span></button>
   </nav>
@@ -519,6 +525,8 @@
   <script src="ring.js"></script>
   <script src="profile.js"></script>
   <script src="belt.js"></script>
+  <script src="foods.js"></script>
+  <script src="nutrition.js"></script>
   <script src="figure.js"></script>
   <script src="mascot.js"></script>
   <script src="workout.js"></script>

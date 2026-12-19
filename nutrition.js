@@ -1,0 +1,545 @@
+'use strict';
+
+/* ---------- Nutrition : journal des repas, objectifs du jour ---------- */
+
+const FOOD_KEY = 'bjjprep.food';
+const MEALS = [['petitdej', 'Petit-déjeuner'], ['dejeuner', 'Déjeuner'], ['diner', 'Dîner'], ['collation', 'Collation']];
+const NUTRI_GOALS = [['seche', 'Sèche'], ['maintien', 'Maintien'], ['masse', 'Prise de masse']];
+const FOOD_KEEP_DAYS = 180;
+const RECENT_MAX = 12;
+const AGE_OF = { lt18: 16, '18_29': 24, '30_39': 35, '40p': 47 };
+
+// Texte comparable : minuscules, sans accents, œ → oe, ponctuation enlevée.
+function normText(s) {
+  return String(s).toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').trim();
+}
+const stem = (w) => (w.length > 3 && /[sx]$/.test(w) ? w.slice(0, -1) : w);
+
+// Recherche : chaque mot tapé doit commencer un mot du nom (ou de ses mots en plus).
+function searchFoods(query, foods = FOODS, limit = 30) {
+  const q = normText(query).split(/\s+/).filter(Boolean).map(stem);
+  if (!q.length) return [];
+  const hits = [];
+  for (const f of foods) {
+    const name = normText(f.name);
+    const words = `${name} ${normText(f.words || '')}`.split(/\s+/).map(stem);
+    if (!q.every((t) => words.some((w) => w.startsWith(t)))) continue;
+    const score = (name.startsWith(q[0]) ? 0 : name.split(' ').map(stem).some((w) => w.startsWith(q[0])) ? 1 : 2) + name.length / 1000;
+    hits.push([score, f]);
+  }
+  return hits.sort((a, b) => a[0] - b[0]).slice(0, limit).map(([, f]) => f);
+}
+
+const r1 = (n) => Math.round(n * 10) / 10;
+function macrosFor(food, grams) {
+  const k = grams / 100;
+  return { kcal: Math.round(food.kcal * k), p: r1(food.p * k), c: r1(food.c * k), f: r1(food.f * k) };
+}
+
+// Besoins du jour : Mifflin-St Jeor × activité, puis l'objectif choisi.
+function nutritionGoals({ sex, age, heightCm, weightKg, activeDays, goal }) {
+  const bmr = 10 * weightKg + 6.25 * heightCm - 5 * age + (sex === 'f' ? -161 : 5);
+  const factor = 1.375 + Math.min(7, Math.max(0, activeDays)) * 0.06;
+  const mult = goal === 'seche' ? 0.85 : goal === 'masse' ? 1.1 : 1;
+  const kcal = Math.round(bmr * factor * mult);
+  const p = Math.round(weightKg * (goal === 'seche' ? 2.2 : 2));
+  const f = Math.round((kcal * 0.27) / 9);
+  const c = Math.max(0, Math.round((kcal - p * 4 - f * 9) / 4));
+  const water = Math.ceil((weightKg * 35) / 250);
+  return { kcal, p, c, f, water };
+}
+
+// Ce que l'appli sait de toi pour les objectifs ; `estimated` si des valeurs manquent.
+function goalInput(s, weights = []) {
+  const female = s.standard === 'f';
+  const last = weights.length ? weights[weights.length - 1].kg : null;
+  const fromSettings = typeof s.bodyweight === 'number' ? (s.unit === 'lb' ? r1(s.bodyweight / 2.20462) : s.bodyweight) : null;
+  const weightKg = last || fromSettings || (female ? 62 : 75);
+  const heightCm = s.height || (female ? 165 : 178);
+  return {
+    sex: female ? 'f' : 'h',
+    age: AGE_OF[s.ageGroup] || 28,
+    heightCm,
+    weightKg,
+    activeDays: Math.max(Number(s.weeklyGoal) || 0, (s.bjjDays || []).length),
+    goal: NUTRI_GOALS.some(([k]) => k === s.nutriGoal) ? s.nutriGoal : 'maintien',
+    estimated: !(last || fromSettings) || !s.height,
+  };
+}
+
+function dayTotals(entries = []) {
+  const t = entries.reduce((a, e) => ({ kcal: a.kcal + e.kcal, p: a.p + e.p, c: a.c + e.c, f: a.f + e.f }), { kcal: 0, p: 0, c: 0, f: 0 });
+  return { kcal: Math.round(t.kcal), p: r1(t.p), c: r1(t.c), f: r1(t.f) };
+}
+
+const isDay = (k) => /^\d{4}-\d{2}-\d{2}$/.test(k);
+const foodNum = (v, max) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max;
+
+function sanitizeEntry(e) {
+  if (!e || typeof e !== 'object' || !MEALS.some(([k]) => k === e.meal)) return null;
+  if (typeof e.id !== 'string' || typeof e.name !== 'string' || !e.name.trim()) return null;
+  if (!foodNum(e.g, 5000) || e.g <= 0 || !foodNum(e.kcal, 20000) || !foodNum(e.p, 2000) || !foodNum(e.c, 2000) || !foodNum(e.f, 2000)) return null;
+  const out = { id: e.id.slice(0, 40), meal: e.meal, name: e.name.slice(0, 80), g: Math.round(e.g), kcal: Math.round(e.kcal), p: r1(e.p), c: r1(e.c), f: r1(e.f) };
+  if (typeof e.ref === 'string') out.ref = e.ref.slice(0, 40);
+  return out;
+}
+
+function sanitizeFood(saved) {
+  const s = { days: {}, water: {}, recent: [], custom: {} };
+  if (!saved || typeof saved !== 'object') return s;
+  for (const [k, list] of Object.entries(saved.days || {})) {
+    if (!isDay(k) || !Array.isArray(list)) continue;
+    const clean = list.map(sanitizeEntry).filter(Boolean).slice(0, 80);
+    if (clean.length) s.days[k] = clean;
+  }
+  for (const [k, n] of Object.entries(saved.water || {})) if (isDay(k) && Number.isInteger(n) && n > 0 && n <= 40) s.water[k] = n;
+  if (Array.isArray(saved.recent)) s.recent = saved.recent.filter((r) => typeof r === 'string').slice(0, RECENT_MAX);
+  // aliments du commerce déjà choisis (pour les « récents »)
+  for (const [k, f] of Object.entries(saved.custom || {})) {
+    if (!/^off:\d{4,20}$/.test(k) || !f || typeof f.name !== 'string') continue;
+    if (![f.kcal, f.p, f.c, f.f].every((v) => foodNum(v, 1000))) continue;
+    s.custom[k] = { id: k, name: f.name.slice(0, 80), brand: typeof f.brand === 'string' ? f.brand.slice(0, 40) : undefined, kcal: f.kcal, p: f.p, c: f.c, f: f.f, portion: f.portion && foodNum(f.portion.g, 2000) && f.portion.g > 0 ? { label: String(f.portion.label).slice(0, 30), g: f.portion.g } : { label: '100 g', g: 100 } };
+  }
+  return s;
+}
+
+function pruneFood(s, today = new Date()) {
+  const limit = new Date(today);
+  limit.setDate(limit.getDate() - FOOD_KEEP_DAYS);
+  const min = dateKey(limit);
+  const keep = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => k >= min));
+  return { ...s, days: keep(s.days), water: keep(s.water) };
+}
+
+function loadFood() {
+  try { return sanitizeFood(JSON.parse(localStorage.getItem(FOOD_KEY))); } catch { return sanitizeFood(null); }
+}
+
+function saveFood(s) {
+  try { localStorage.setItem(FOOD_KEY, JSON.stringify(pruneFood(s))); return true; } catch { return false; }
+}
+
+const foodUid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function addFoodEntry(s, date, meal, food, grams, uid = foodUid) {
+  const entry = { id: uid(), meal, name: food.brand ? `${food.name} (${food.brand})` : food.name, g: Math.round(grams), ...macrosFor(food, grams), ref: food.id };
+  const days = { ...s.days, [date]: [...(s.days[date] || []), entry] };
+  const recent = [food.id, ...s.recent.filter((r) => r !== food.id)].slice(0, RECENT_MAX);
+  const custom = String(food.id).startsWith('off:') ? { ...s.custom, [food.id]: food } : s.custom;
+  return { ...s, days, recent, custom };
+}
+
+function removeFoodEntry(s, date, id) {
+  const list = (s.days[date] || []).filter((e) => e.id !== id);
+  const days = { ...s.days };
+  if (list.length) days[date] = list; else delete days[date];
+  return { ...s, days };
+}
+
+// Produit d'Open Food Facts (produits du commerce) → aliment de l'appli.
+function offToFood(p) {
+  if (!p || !p.code) return null;
+  const name = (p.product_name_fr || p.product_name || '').trim();
+  const n = p.nutriments || {};
+  let kcal = n['energy-kcal_100g'];
+  if (typeof kcal !== 'number' && typeof n.energy_100g === 'number') kcal = n.energy_100g / 4.184;
+  const vals = [kcal, n.proteins_100g, n.carbohydrates_100g, n.fat_100g];
+  if (!name || !vals.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1000)) return null;
+  const brand = typeof p.brands === 'string' && p.brands.trim() ? p.brands.split(',')[0].trim() : undefined;
+  const serving = Number(p.serving_quantity);
+  return {
+    id: `off:${p.code}`,
+    name: name.slice(0, 80),
+    brand,
+    kcal: Math.round(kcal),
+    p: r1(n.proteins_100g),
+    c: r1(n.carbohydrates_100g),
+    f: r1(n.fat_100g),
+    portion: serving > 0 && serving < 2000 ? { label: '1 portion', g: serving } : { label: '100 g', g: 100 },
+  };
+}
+
+/* ---------- Affichage ---------- */
+
+const MACRO_ROWS = [['p', 'Protéines', '#5b9dff'], ['c', 'Glucides', '#d4833f'], ['f', 'Lipides', '#b86ce8']];
+const OFF_URL = 'https://fr.openfoodfacts.org/cgi/search.pl';
+let nutriDay = null;                 // jour affiché, 'YYYY-MM-DD' (null : aujourd'hui)
+const foodSheet = { meal: null, food: null, query: '', off: null, offState: 'idle', timer: null, ctrl: null };
+const offCache = new Map();
+
+const fmtG = (n) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')}`;
+const fmtL = (glasses) => `${String(glasses * 0.25).replace('.', ',')} L`;
+
+function nutriDate() {
+  return nutriDay || dateKey(new Date());
+}
+
+function dayLabel(key) {
+  const today = dateKey(new Date());
+  const d = toLocalDate(key);
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  if (key === today) return 'Aujourd\'hui';
+  if (key === dateKey(y)) return 'Hier';
+  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function nutriSummaryCard(goals, totals, input) {
+  const card = el('div', 'card nutri-sum');
+  card.id = 'nutriSum';
+  const top = el('div', 'nutri-top');
+  const ring = el('div', 'ring-wrap nutri-ring');
+  ring.innerHTML = ringSvg(goals.kcal ? totals.kcal / goals.kcal : 0, { size: 132, width: 13, color: totals.kcal > goals.kcal * 1.05 ? '#d4833f' : 'var(--ring)', cls: 'ring-kcal' });
+  const mid = el('div', 'nutri-ring-mid');
+  mid.append(el('strong', null, fmtG(totals.kcal)), el('span', null, `/ ${fmtG(goals.kcal)} kcal`));
+  ring.append(mid);
+  ring.setAttribute('role', 'img');
+  ring.setAttribute('aria-label', `${totals.kcal} kilocalories sur ${goals.kcal}`);
+  const side = el('div', 'nutri-side');
+  const left = goals.kcal - totals.kcal;
+  side.append(el('p', 'nutri-left', left >= 0 ? `Reste ${fmtG(left)} kcal` : `${fmtG(-left)} kcal au-dessus`));
+  const chips = el('div', 'chips nutri-goals');
+  for (const [k, label] of NUTRI_GOALS) {
+    const c = el('button', 'chip', label);
+    c.type = 'button';
+    c.dataset.ngoal = k;
+    c.setAttribute('aria-pressed', String(input.goal === k));
+    chips.append(c);
+  }
+  side.append(el('p', 'muted small', 'Calculé pour ton profil et tes entraînements.'));
+  chips.classList.add('nutri-goals-row');
+  top.append(ring, side);
+  card.append(top, chips);
+  const macros = el('div', 'nutri-macros');
+  for (const [k, label, color] of MACRO_ROWS) {
+    const row = el('div', 'nutri-macro');
+    row.style.setProperty('--macro', color);
+    const head = el('p', 'nutri-macro-head');
+    head.append(el('span', null, label), el('span', 'nutri-macro-num', `${fmtG(totals[k])} / ${goals[k]} g`));
+    const bar = el('div', 'nutri-bar');
+    const fill = el('span');
+    fill.style.width = `${Math.min(100, goals[k] ? (totals[k] / goals[k]) * 100 : 0)}%`;
+    bar.append(fill);
+    row.append(head, bar);
+    macros.append(row);
+  }
+  card.append(macros);
+  if (input.estimated) {
+    const note = el('button', 'nutri-estimate', 'Objectifs estimés : ajoute ta taille et ton poids dans les réglages pour qu\'ils collent à toi.');
+    note.type = 'button';
+    note.dataset.goto = 'reglages';
+    card.append(note);
+  }
+  return card;
+}
+
+function waterCard(goals, count) {
+  const card = el('div', 'card nutri-water');
+  card.id = 'nutriWater';
+  const head = el('div', 'nutri-water-head');
+  head.append(el('h2', null, 'Eau'), el('span', 'muted', `${fmtL(count)} / ${fmtL(goals.water)}`));
+  const row = el('div', 'water-row');
+  for (let i = 0; i < Math.max(goals.water, count); i++) {
+    const g = el('button', `water-glass${i < count ? ' on' : ''}`);
+    g.type = 'button';
+    g.dataset.water = String(i);
+    g.setAttribute('aria-label', `${i + 1} verre${i ? 's' : ''}`);
+    g.setAttribute('aria-pressed', String(i < count));
+    row.append(g);
+  }
+  card.append(head, row);
+  return card;
+}
+
+function mealCard(meal, label, entries) {
+  const card = el('div', 'card nutri-meal');
+  card.dataset.meal = meal;
+  const head = el('div', 'nutri-meal-head');
+  const t = dayTotals(entries);
+  const titles = el('div');
+  titles.append(el('h2', null, label), el('p', 'muted small', entries.length ? `${fmtG(t.kcal)} kcal · P ${fmtG(t.p)} g · G ${fmtG(t.c)} g · L ${fmtG(t.f)} g` : 'Rien pour l\'instant'));
+  const add = el('button', 'nutri-add', '+');
+  add.type = 'button';
+  add.setAttribute('aria-label', `Ajouter au ${label.toLowerCase()}`);
+  head.append(titles, add);
+  card.append(head);
+  if (entries.length) {
+    const ul = el('ul', 'nutri-items');
+    for (const e of entries) {
+      const li = el('li');
+      const txt = el('div', 'nutri-item-txt');
+      txt.append(el('span', 'nutri-item-name', e.name), el('span', 'muted small', `${e.g} g · ${fmtG(e.kcal)} kcal`));
+      const del = el('button', 'nutri-del', '×');
+      del.type = 'button';
+      del.dataset.del = e.id;
+      del.setAttribute('aria-label', `Retirer ${e.name}`);
+      li.append(txt, del);
+      ul.append(li);
+    }
+    card.append(ul);
+  }
+  return card;
+}
+
+function renderNutrition() {
+  const date = nutriDate();
+  const s = loadFood();
+  const input = goalInput(settings, loadWeights());
+  const goals = nutritionGoals(input);
+  const entries = s.days[date] || [];
+  const bar = el('div', 'nutri-date');
+  const prev = el('button', 'nutri-nav', '‹');
+  prev.type = 'button';
+  prev.dataset.nday = '-1';
+  prev.setAttribute('aria-label', 'Jour d\'avant');
+  const next = el('button', 'nutri-nav', '›');
+  next.type = 'button';
+  next.dataset.nday = '1';
+  next.setAttribute('aria-label', 'Jour d\'après');
+  next.disabled = date >= dateKey(new Date());
+  bar.append(prev, el('p', null, dayLabel(date)), next);
+  const meals = MEALS.map(([k, label]) => mealCard(k, label, entries.filter((e) => e.meal === k)));
+  document.getElementById('nutri').replaceChildren(bar, nutriSummaryCard(goals, dayTotals(entries), input), ...meals, waterCard(goals, s.water[date] || 0));
+}
+
+/* ----- Ajout d'un aliment ----- */
+
+function knownFood(id, s = loadFood()) {
+  return FOODS.find((f) => f.id === id) || s.custom[id] || null;
+}
+
+function foodRow(f) {
+  const li = el('li');
+  const b = el('button', 'food-row');
+  b.type = 'button';
+  b.dataset.food = f.id;
+  const txt = el('span', 'food-row-txt');
+  txt.append(el('span', 'food-row-name', f.name), el('span', 'muted small', `${f.brand ? `${f.brand} · ` : ''}${fmtG(f.kcal)} kcal pour 100 g`));
+  b.append(txt, el('span', 'food-row-plus', '+'));
+  li.append(b);
+  return li;
+}
+
+function renderFoodResults() {
+  const box = document.getElementById('foodResults');
+  if (!box) return;
+  const q = foodSheet.query.trim();
+  const nodes = [];
+  if (!q) {
+    const s = loadFood();
+    const recent = s.recent.map((id) => knownFood(id, s)).filter(Boolean);
+    if (recent.length) nodes.push(el('li', 'food-group', 'Récents'), ...recent.map(foodRow));
+    else nodes.push(el('li', 'food-empty muted', 'Tape un aliment ou un plat : riz, poulet, kebab, yaourt…'));
+  } else {
+    const local = searchFoods(q);
+    if (local.length) nodes.push(el('li', 'food-group', 'Aliments et plats'), ...local.map(foodRow));
+    if (q.length >= 3) {
+      if (foodSheet.offState === 'loading') nodes.push(el('li', 'food-off-note muted small', 'Recherche dans les produits du commerce…'));
+      else if (foodSheet.offState === 'error') nodes.push(el('li', 'food-off-note muted small', 'Produits du commerce indisponibles (hors ligne ?) : les aliments de base marchent quand même.'));
+      else if (foodSheet.off && foodSheet.off.length) nodes.push(el('li', 'food-group', 'Produits du commerce'), ...foodSheet.off.map(foodRow), el('li', 'food-off-note muted small', 'Source : Open Food Facts'));
+    }
+    if (!nodes.length) nodes.push(el('li', 'food-empty muted', 'Aucun aliment trouvé. Essaie un mot plus simple.'));
+  }
+  box.replaceChildren(...nodes);
+}
+
+async function searchOff(q) {
+  if (offCache.has(q)) { foodSheet.off = offCache.get(q); foodSheet.offState = 'done'; renderFoodResults(); return; }
+  if (foodSheet.ctrl) foodSheet.ctrl.abort();
+  const ctrl = new AbortController();
+  foodSheet.ctrl = ctrl;
+  foodSheet.offState = 'loading';
+  renderFoodResults();
+  const url = `${OFF_URL}?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=15&fields=code,product_name,product_name_fr,brands,nutriments,serving_quantity`;
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    const list = (data.products || []).map(offToFood).filter(Boolean).slice(0, 12);
+    offCache.set(q, list);
+    if (foodSheet.query.trim() !== q) return;
+    foodSheet.off = list;
+    foodSheet.offState = 'done';
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    if (foodSheet.query.trim() !== q) return;
+    foodSheet.offState = 'error';
+  }
+  renderFoodResults();
+}
+
+function onFoodSearch(value) {
+  foodSheet.query = value;
+  foodSheet.off = null;
+  foodSheet.offState = 'idle';
+  clearTimeout(foodSheet.timer);
+  const q = value.trim();
+  if (q.length >= 3) {
+    foodSheet.offState = 'loading';
+    foodSheet.timer = setTimeout(() => searchOff(q), 450);
+  }
+  renderFoodResults();
+}
+
+function openFoodSheet(meal) {
+  foodSheet.meal = meal;
+  foodSheet.food = null;
+  foodSheet.query = '';
+  foodSheet.off = null;
+  foodSheet.offState = 'idle';
+  const label = MEALS.find(([k]) => k === meal)[1].toLowerCase();
+  const sheet = document.getElementById('foodSheet');
+  const head = el('div', 'food-head');
+  const title = el('h2', null, `Ajouter au ${label}`);
+  title.id = 'foodSheetTitle';
+  const close = el('button', 'food-close', '×');
+  close.type = 'button';
+  close.id = 'foodClose';
+  close.setAttribute('aria-label', 'Fermer');
+  head.append(title, close);
+  const input = el('input', 'input food-search');
+  input.id = 'foodSearch';
+  input.type = 'search';
+  input.placeholder = 'Riz, poulet, kebab, yaourt…';
+  input.autocomplete = 'off';
+  input.setAttribute('aria-label', 'Chercher un aliment');
+  const results = el('ul', 'food-results');
+  results.id = 'foodResults';
+  sheet.replaceChildren(head, input, results);
+  sheet.hidden = false;
+  document.body.classList.add('sheet-open');
+  renderFoodResults();
+  input.focus();
+}
+
+function closeFoodSheet() {
+  clearTimeout(foodSheet.timer);
+  if (foodSheet.ctrl) foodSheet.ctrl.abort();
+  document.getElementById('foodSheet').hidden = true;
+  document.body.classList.remove('sheet-open');
+}
+
+function foodPreviewText(food, grams) {
+  const m = macrosFor(food, grams);
+  return `${fmtG(m.kcal)} kcal · P ${fmtG(m.p)} g · G ${fmtG(m.c)} g · L ${fmtG(m.f)} g`;
+}
+
+function showFoodQty(food) {
+  foodSheet.food = food;
+  const sheet = document.getElementById('foodSheet');
+  const head = el('div', 'food-head');
+  const back = el('button', 'food-close', '‹');
+  back.type = 'button';
+  back.id = 'foodBack';
+  back.setAttribute('aria-label', 'Retour à la recherche');
+  const title = el('h2', null, food.name);
+  title.id = 'foodSheetTitle';
+  head.append(back, title);
+  const box = el('div', 'food-qty');
+  box.id = 'foodQty';
+  if (food.brand) box.append(el('p', 'muted small', food.brand));
+  box.append(el('p', 'food-q', 'Quelle quantité ?'));
+  const chips = el('div', 'chips food-portions');
+  const portions = [[`${food.portion.label} (${food.portion.g} g)`, food.portion.g]];
+  if (food.portion.g !== 100) portions.push(['100 g', 100]);
+  if (food.portion.g * 2 <= 2000) portions.push([`× 2 (${food.portion.g * 2} g)`, food.portion.g * 2]);
+  for (const [label, g] of portions) {
+    const c = el('button', 'chip', label);
+    c.type = 'button';
+    c.dataset.grams = String(g);
+    chips.append(c);
+  }
+  const row = el('label', 'food-grams');
+  const input = el('input', 'input');
+  input.id = 'foodGrams';
+  input.type = 'number';
+  input.inputMode = 'numeric';
+  input.min = '1';
+  input.max = '2000';
+  input.value = String(food.portion.g);
+  row.append(input, el('span', null, 'grammes'));
+  const preview = el('p', 'food-preview');
+  preview.id = 'foodPreview';
+  preview.textContent = foodPreviewText(food, food.portion.g);
+  const add = el('button', 'btn btn-primary btn-big', 'Ajouter');
+  add.type = 'button';
+  add.id = 'foodAdd';
+  box.append(chips, row, preview, add);
+  sheet.replaceChildren(head, box);
+}
+
+function gramsValue() {
+  const v = Number(document.getElementById('foodGrams').value);
+  return Number.isFinite(v) && v > 0 && v <= 2000 ? v : 0;
+}
+
+function addSelectedFood() {
+  const g = gramsValue();
+  if (!g) { toast('Indique une quantité entre 1 et 2 000 g'); return; }
+  const s = addFoodEntry(loadFood(), nutriDate(), foodSheet.meal, foodSheet.food, g);
+  if (!saveFood(s)) { toast('Impossible d\'enregistrer'); return; }
+  closeFoodSheet();
+  renderNutrition();
+  toast(`${foodSheet.food.name} ajouté`);
+}
+
+if (typeof document !== 'undefined' && document.getElementById('nutri')) {
+  document.getElementById('nutri').addEventListener('click', (e) => {
+    const t = e.target;
+    const day = t.closest('[data-nday]');
+    if (day) {
+      const d = toLocalDate(nutriDate());
+      d.setDate(d.getDate() + Number(day.dataset.nday));
+      const key = dateKey(d);
+      nutriDay = key >= dateKey(new Date()) ? null : key;
+      renderNutrition();
+      return;
+    }
+    const goal = t.closest('[data-ngoal]');
+    if (goal) { settings.nutriGoal = goal.dataset.ngoal; saveSettings(); renderNutrition(); return; }
+    const add = t.closest('.nutri-add');
+    if (add) { openFoodSheet(add.closest('.nutri-meal').dataset.meal); return; }
+    const del = t.closest('[data-del]');
+    if (del) { saveFood(removeFoodEntry(loadFood(), nutriDate(), del.dataset.del)); renderNutrition(); return; }
+    const w = t.closest('[data-water]');
+    if (w) {
+      const s = loadFood();
+      const date = nutriDate();
+      const i = Number(w.dataset.water);
+      const now = s.water[date] || 0;
+      const n = now === i + 1 ? i : i + 1;
+      if (n) s.water[date] = n; else delete s.water[date];
+      saveFood(s);
+      if (n > now) playSfx('coin');
+      renderNutrition();
+    }
+  });
+  const sheet = document.getElementById('foodSheet');
+  sheet.addEventListener('input', (e) => {
+    if (e.target.id === 'foodSearch') onFoodSearch(e.target.value);
+    if (e.target.id === 'foodGrams' && foodSheet.food) document.getElementById('foodPreview').textContent = foodPreviewText(foodSheet.food, gramsValue());
+  });
+  sheet.addEventListener('click', (e) => {
+    const t = e.target;
+    if (t.closest('#foodClose') || t === sheet) { closeFoodSheet(); return; }
+    if (t.closest('#foodBack')) { const q = foodSheet.query; openFoodSheet(foodSheet.meal); document.getElementById('foodSearch').value = q; onFoodSearch(q); return; }
+    const row = t.closest('[data-food]');
+    if (row) {
+      const id = row.dataset.food;
+      const food = knownFood(id) || (foodSheet.off || []).find((f) => f.id === id);
+      if (food) showFoodQty(food);
+      return;
+    }
+    const chip = t.closest('[data-grams]');
+    if (chip) {
+      document.getElementById('foodGrams').value = chip.dataset.grams;
+      document.getElementById('foodPreview').textContent = foodPreviewText(foodSheet.food, gramsValue());
+      return;
+    }
+    if (t.closest('#foodAdd')) addSelectedFood();
+  });
+  sheet.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeFoodSheet();
+    if (e.key === 'Enter' && e.target.id === 'foodGrams') addSelectedFood();
+  });
+}

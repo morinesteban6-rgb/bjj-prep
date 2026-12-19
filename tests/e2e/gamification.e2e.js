@@ -448,13 +448,22 @@ async function waitForServer(url) {
     assert.match(await page.textContent('.pay-box'), /Bientôt/);
     assert.match(await page.textContent('.pay-note'), /jamais de coffre payant/);
     // Étape 89 : Accueil (photo + XP, bourse +), onglet Ceinture avec la courbe.
-    assert.deepStrictEqual(await page.$$eval('.navbtn', (l) => l.map((b) => b.dataset.view)), ['accueil', 'seance', 'ceinture', 'amis', 'profil']);
+    assert.deepStrictEqual(await page.$$eval('.navbtn', (l) => l.map((b) => b.dataset.view)), ['accueil', 'seance', 'ceinture', 'nutrition', 'amis', 'profil']);
     await page.click('.navbtn[data-view=accueil]');
     assert.ok(await page.isVisible('#homeAvatar svg'));
     assert.match(await page.textContent('#homeXp'), /XP/);
     await page.click('.navbtn[data-view=ceinture]');
     assert.ok(await page.isVisible('#beltChart .belt-line'));
     assert.strictEqual(await page.evaluate(() => xpCurve(loadHistory(), loadMats(), new Date(), 4)[3].xp), await page.evaluate(() => Math.round(gameState(settings, loadHistory(), loadMats(), new Date(), loadWeights()).xp)));
+    // Étape 90 : Nutrition (objectifs, 4 repas, recherche d'aliments, quantité).
+    await page.click('.navbtn[data-view=nutrition]');
+    assert.strictEqual(await page.locator('.nutri-meal').count(), 4);
+    await page.click('.nutri-meal[data-meal=diner] .nutri-add');
+    await page.fill('#foodSearch', 'riz');
+    await page.click('#foodResults [data-food=riz_blanc]');
+    await page.click('#foodAdd');
+    assert.match(await page.textContent('.nutri-meal[data-meal=diner]'), /Riz blanc cuit/);
+    assert.match(await page.textContent('#nutriSum'), /260/);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

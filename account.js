@@ -13,7 +13,7 @@ const SUPA_KEY = 'sb_publishable_h2EPfdboEmbWo1N-GgAehA_1Cg9eyOD';
 const SESSION_KEY = 'bjjprep.session';
 const SYNC_KEY = 'bjjprep.sync';
 const SETTINGS_AT_KEY = 'bjjprep.settingsAt';
-const SYNC_EXTRA_KEYS = { chests: 'bjjprep.chests', seen: 'bjjprep.seen' };
+const SYNC_EXTRA_KEYS = { chests: 'bjjprep.chests', seen: 'bjjprep.seen', food: 'bjjprep.food' };
 
 function emailOk(v) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim());
@@ -254,7 +254,7 @@ function applyPayload(p) {
   }
   for (const [k, key] of Object.entries(SYNC_EXTRA_KEYS)) {
     const v = p[k];
-    if (typeof v === 'string' && v.length < 200000) {
+    if (typeof v === 'string' && v.length < 600000) {
       try { JSON.parse(v); localStorage.setItem(key, v); } catch { /* abîmé : ignoré */ }
     }
   }
