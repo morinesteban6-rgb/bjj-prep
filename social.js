@@ -13,6 +13,7 @@ const STATS_HASH_KEY = 'bjjprep.statsHash';
 const PENDING_FRIEND_KEY = 'bjjprep.pendingFriend';
 const PUBLISHED_KEY = 'bjjprep.published';
 const FEED_KEY = 'bjjprep.feed';
+const PUBLIC_FEED_KEY = 'bjjprep.feedPublic';
 const DUELS_KEY = 'bjjprep.duels';
 const REQUESTS_KEY = 'bjjprep.friendRequests';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans I, O, 0, 1 : faciles à lire et à dicter
@@ -123,18 +124,26 @@ function feedItems(s, history, mats, today = new Date()) {
   return items;
 }
 
-// Ce qu'il reste à publier. La première fois, seuls les entraînements des dernières 48 h partent :
-// le reste est marqué comme déjà publié (pas de déluge dans le fil des amis).
-function activitiesToPublish(items, published, now = Date.now()) {
-  if (!published) {
-    return {
-      publish: items.filter((i) => (i.kind === 'session' || i.kind === 'mat') && i.at >= now - 2 * 86400e3),
-      published: items.map((i) => i.key),
-    };
+// Ce qu'il reste à partager : rien ne part sans un choix (qui peut voir). La première fois, seuls les
+// entraînements des dernières 48 h sont proposés ; le reste est rangé comme déjà traité.
+function sharesPending(items, handled, now = Date.now()) {
+  let done = handled;
+  if (!done) {
+    const fresh = (i) => (i.kind === 'session' || i.kind === 'mat') && i.at >= now - 2 * 86400e3;
+    done = items.filter((i) => !fresh(i)).map((i) => i.key);
   }
-  const done = new Set(published);
-  const publish = items.filter((i) => !done.has(i.key));
-  return { publish, published: [...published, ...publish.map((i) => i.key)].slice(-600) };
+  const set = new Set(done);
+  return { pending: items.filter((i) => !set.has(i.key)), handled: done };
+}
+
+// Moi seul, amis, tout le monde. Avant 18 ans : jamais « tout le monde ».
+function audienceOptions(s) {
+  return OPTIONS.feedAudience.filter(([k]) => !(k === 'public' && s.ageGroup === 'lt18'));
+}
+
+function feedAudience(s) {
+  const ok = audienceOptions(s).some(([k]) => k === s.feedAudience);
+  return ok ? s.feedAudience : 'friends';
 }
 
 function durationText(min) {
@@ -331,31 +340,61 @@ async function socialFetchFriends() {
   return rows || [];
 }
 
-// Publie dans mon fil ce qui est nouveau (séances, JJB, ceinture, médailles, flamme).
-async function socialPublish() {
-  const p = loadProfile();
-  const t = await socialToken();
-  if (!p || !t) return;
+// Ce que je peux encore partager (nouvelles séances, JJB, ceinture, médailles, flamme).
+function sharePending() {
   const items = feedItems(settings, loadHistory(), loadMats(), new Date());
-  const { publish, published } = activitiesToPublish(items, readJson(PUBLISHED_KEY), Date.now());
-  if (publish.length) {
+  const r = sharesPending(items, readJson(PUBLISHED_KEY), Date.now());
+  if (!readJson(PUBLISHED_KEY)) writeJson(PUBLISHED_KEY, r.handled);
+  return r.pending;
+}
+
+function markShared(keys) {
+  const done = readJson(PUBLISHED_KEY) || [];
+  writeJson(PUBLISHED_KEY, [...done, ...keys.filter((k) => !done.includes(k))].slice(-600));
+}
+
+// Partage dans le Feed avec le public choisi (moi seul, amis, tout le monde).
+async function socialShare(keys, audience) {
+  const t = await socialToken();
+  if (!t) return;
+  const items = sharePending().filter((i) => keys.includes(i.key));
+  if (items.length) {
     await supaFetch('/rest/v1/activities?on_conflict=user_id,key', {
       method: 'POST',
       token: t.token,
       headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
-      body: publish.map((i) => ({ user_id: t.id, key: i.key, kind: i.kind, payload: i.payload, created_at: new Date(i.at).toISOString() })),
+      body: items.map((i) => ({ user_id: t.id, key: i.key, kind: i.kind, payload: i.payload, visibility: audience, created_at: new Date(i.at).toISOString() })),
     });
   }
-  writeJson(PUBLISHED_KEY, published);
+  markShared(keys);
 }
 
-// Les 50 dernières activités visibles (les miennes et celles de mes amis), avec leurs « Oss ».
+async function socialSetVisibility(id, visibility) {
+  const t = await socialToken();
+  await supaFetch(`/rest/v1/activities?id=eq.${Number(id)}`, { method: 'PATCH', token: t.token, headers: { Prefer: 'return=minimal' }, body: { visibility } });
+}
+
+// Fil « Amis » : mes publications et celles de mes amis (50 dernières), avec leurs « Oss ».
 async function socialFetchFeed() {
   const t = await socialToken();
   if (!t) return [];
-  const rows = await supaFetch('/rest/v1/activities?select=id,user_id,kind,payload,created_at,reactions(user_id)&order=created_at.desc&limit=50', { token: t.token });
+  const ids = [t.id, ...loadFriendsCache().map((r) => r.user_id)].slice(0, 201);
+  const rows = await supaFetch(`/rest/v1/activities?select=id,user_id,kind,payload,visibility,created_at,reactions(user_id)&user_id=in.(${ids.join(',')})&order=created_at.desc&limit=50`, { token: t.token });
   writeJson(FEED_KEY, rows || []);
   return rows || [];
+}
+
+// Fil « Tout le monde » : les publications publiques, avec le pseudo de leurs auteurs.
+async function socialFetchPublic() {
+  const t = await socialToken();
+  if (!t) return null;
+  const rows = await supaFetch('/rest/v1/activities?select=id,user_id,kind,payload,visibility,created_at,reactions(user_id)&visibility=eq.public&order=created_at.desc&limit=50', { token: t.token }) || [];
+  const known = new Set([t.id, ...loadFriendsCache().map((r) => r.user_id)]);
+  const unknown = [...new Set(rows.map((a) => a.user_id).filter((id) => !known.has(id)))];
+  const names = unknown.length ? await supaFetch('/rest/v1/rpc/public_names', { method: 'POST', token: t.token, body: { ids: unknown } }) || [] : [];
+  const data = { rows, names };
+  writeJson(PUBLIC_FEED_KEY, data);
+  return data;
 }
 
 async function socialOss(activityId, on) {
@@ -452,7 +491,9 @@ function updateDuelDot() {
   const week = weekKey(new Date());
   const duel = (readJson(DUELS_KEY) || []).some((d) => duelStatus(d, p ? p.user_id : '', {}, week).state === 'invited');
   const request = (readJson(REQUESTS_KEY) || []).some((r) => r.incoming);
-  dot.hidden = !p || !(duel || request);
+  let share = false;
+  try { share = !!p && sharePending().length > 0; } catch { /* pas de point */ }
+  dot.hidden = !p || !(duel || request || share);
 }
 
 const ADD_FRIEND_ERRORS = {
@@ -509,7 +550,7 @@ async function socialRemoveFriend(id) {
 /* ---------- Écran Amis ---------- */
 
 const SOCIAL_METRICS = [['xpWeek', 'XP'], ['daysWeek', 'Jours'], ['activitiesWeek', 'Activités']];
-const social = { metric: 'xpWeek', loading: false, error: '' };
+const social = { metric: 'xpWeek', feedTab: 'amis', loading: false, error: '' };
 
 function metricText(metric, v) {
   if (metric === 'xpWeek') return `${v} XP`;
@@ -555,6 +596,12 @@ function feedRow(a, names, myId, now) {
   let b;
   if (a.user_id === myId) {
     b = el('span', 'oss-count', oss.length ? `Oss ${oss.length}` : '');
+    const aud = el('button', 'feed-aud', audienceLabel(a.visibility));
+    aud.type = 'button';
+    aud.dataset.audId = a.id;
+    aud.dataset.aud = a.visibility || 'friends';
+    aud.setAttribute('aria-label', `Visible par : ${audienceLabel(a.visibility)}. Changer`);
+    body.append(aud);
   } else {
     b = el('button', 'oss-btn', oss.length ? `Oss ${oss.length}` : 'Oss');
     b.type = 'button';
@@ -565,18 +612,98 @@ function feedRow(a, names, myId, now) {
   return li;
 }
 
+function audienceLabel(v) {
+  const found = OPTIONS.feedAudience.find(([k]) => k === v);
+  return found ? found[1] : 'Amis';
+}
+
+function audienceChips(current) {
+  const row = el('div', 'chips share-aud');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', 'Qui peut voir');
+  for (const [k, label] of audienceOptions(settings)) {
+    const c = el('button', 'chip', label);
+    c.type = 'button';
+    c.dataset.audience = k;
+    c.setAttribute('aria-pressed', k === current);
+    row.append(c);
+  }
+  return row;
+}
+
+const SHARE_MAX = 5;
+
+// Ce qui attend mon feu vert, avec le choix de qui le verra.
+function shareCard() {
+  const pending = sharePending();
+  if (!pending.length) return null;
+  const card = el('div', 'card share-card');
+  card.id = 'shareCard';
+  card.append(el('h2', null, 'À partager'), el('p', 'muted small', 'Qui peut voir\u00a0?'), audienceChips(feedAudience(settings)));
+  const ul = el('ul', 'share-list');
+  for (const i of pending.slice(0, SHARE_MAX)) {
+    const li = el('li', 'share-item');
+    li.dataset.shareKey = i.key;
+    const p = el('p', 'feed-text');
+    p.append(el('strong', null, 'Toi'), ' ', activityText(i));
+    const btns = el('div', 'share-btns');
+    const go = el('button', 'btn btn-small btn-primary', 'Partager');
+    go.type = 'button';
+    go.dataset.share = i.key;
+    const skip = el('button', 'btn btn-small btn-ghost', 'Ignorer');
+    skip.type = 'button';
+    skip.dataset.skip = i.key;
+    btns.append(go, skip);
+    li.append(p, btns);
+    ul.append(li);
+  }
+  card.append(ul);
+  if (pending.length > 1) {
+    const all = el('button', 'btn', `Tout partager (${Math.min(pending.length, SHARE_MAX)})`);
+    all.type = 'button';
+    all.id = 'shareAll';
+    card.append(all);
+  }
+  return card;
+}
+
 function feedCard(rows, profile) {
   const card = el('div', 'card social-feed');
-  card.append(el('h2', null, 'Fil des amis'));
-  const feed = readJson(FEED_KEY) || [];
-  if (!feed.length) {
-    card.append(el('p', 'muted small', 'Les séances, le JJB et les médailles de tes amis apparaîtront ici. Envoie-leur un « Oss » pour les encourager.'));
-    return card;
+  const tabs = el('div', 'feed-tabs');
+  tabs.setAttribute('role', 'tablist');
+  for (const [k, label] of [['amis', 'Amis'], ['public', 'Tout le monde']]) {
+    const t = el('button', 'feed-tab', label);
+    t.type = 'button';
+    t.setAttribute('role', 'tab');
+    t.dataset.ftab = k;
+    t.setAttribute('aria-selected', social.feedTab === k);
+    tabs.append(t);
   }
+  card.append(tabs);
+  const now = Date.now();
   const names = new Map(rows.map((r) => [r.user_id, r]));
+  let feed;
+  if (social.feedTab === 'public') {
+    const data = readJson(PUBLIC_FEED_KEY);
+    if (!data) {
+      card.append(el('p', 'muted small', 'Chargement…'));
+      return card;
+    }
+    for (const n of data.names || []) if (!names.has(n.user_id)) names.set(n.user_id, { user_id: n.user_id, pseudo: n.pseudo, stats: { belt: { belt: n.belt } }, stranger: true });
+    feed = data.rows || [];
+    if (!feed.length) {
+      card.append(el('p', 'muted small', 'Personne n\'a encore partagé pour tout le monde. Sois le premier : choisis « Tout le monde » avant de partager.'));
+      return card;
+    }
+  } else {
+    feed = readJson(FEED_KEY) || [];
+    if (!feed.length) {
+      card.append(el('p', 'muted small', 'Tes séances partagées et celles de tes amis apparaîtront ici. Envoie-leur un « Oss » pour les encourager.'));
+      return card;
+    }
+  }
   const ul = el('ul', 'feed');
   ul.id = 'feed';
-  const now = Date.now();
   ul.append(...feed.slice(0, 30).map((a) => feedRow(a, names, profile.user_id, now)));
   card.append(ul);
   return card;
@@ -817,6 +944,9 @@ function renderSocial() {
     else rows = rows.map((r) => (r.user_id === profile.user_id ? { ...r, pseudo: profile.pseudo, stats: myPublicStats() } : r));
     const req = requestsCard();
     if (req) nodes.push(req);
+    const toShare = shareCard();
+    if (toShare) nodes.push(toShare);
+    nodes.push(feedCard(rows, profile));
     const board = el('div', 'card social-board');
     board.append(el('h2', null, 'Classement de la semaine'));
     const chips = el('div', 'chips social-metrics');
@@ -837,7 +967,6 @@ function renderSocial() {
     if (social.error) board.append(el('p', 'onboard-error', social.error));
     nodes.push(board);
     nodes.push(duelCard(rows, profile));
-    nodes.push(feedCard(rows, profile));
 
     const inv = el('div', 'card social-invite');
     inv.append(el('h2', null, 'Ajouter un ami'));
@@ -920,7 +1049,7 @@ async function refreshSocial() {
       await socialFetchFriends();
       await socialHandlePending();
       // Le fil ne doit pas bloquer le classement s'il échoue.
-      try { await socialPublish(); await socialFetchFeed(); } catch (e) { if (!e.info) throw e; }
+      try { await socialFetchFeed(); if (social.feedTab === 'public') await socialFetchPublic(); } catch (e) { if (!e.info) throw e; }
       try { await socialDuelsTick(); } catch (e) { if (!e.info) throw e; }
       try { await socialFetchRequests(); updateDuelDot(); } catch (e) { if (!e.info) throw e; }
     }
@@ -962,7 +1091,55 @@ function initSocialUI() {
     const t = e.target;
     if (t.closest('#socialSignup')) openAccountPage('signup');
     else if (t.closest('#socialLogin')) openAccountPage('login');
-    else if (t.closest('[data-metric]')) {
+    else if (t.closest('[data-audience]')) {
+      settings.feedAudience = t.closest('[data-audience]').dataset.audience;
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* gardé pour cette visite */ }
+      renderSocial();
+    } else if (t.closest('[data-share], #shareAll')) {
+      const one = t.closest('[data-share]');
+      const keys = one ? [one.dataset.share] : sharePending().slice(0, SHARE_MAX).map((i) => i.key);
+      const audience = feedAudience(settings);
+      t.closest('button').disabled = true;
+      try {
+        await socialShare(keys, audience);
+        toast(audience === 'private' ? 'Gardé dans ton fil, rien que pour toi' : `Partagé avec ${audience === 'public' ? 'tout le monde' : 'tes amis'} ✓`);
+        if (typeof playSfx === 'function') playSfx('coin');
+        await socialFetchFeed();
+        if (audience === 'public') { social.feedTab = 'public'; await socialFetchPublic(); }
+      } catch (ex) {
+        toast(ex.info ? 'Le serveur n\'accepte pas encore ce choix (script social.sql à relancer ?)' : 'Pas de connexion : réessaie quand tu as du réseau');
+      }
+      updateDuelDot();
+      renderSocial();
+    } else if (t.closest('[data-skip]')) {
+      markShared([t.closest('[data-skip]').dataset.skip]);
+      updateDuelDot();
+      renderSocial();
+    } else if (t.closest('[data-ftab]')) {
+      social.feedTab = t.closest('[data-ftab]').dataset.ftab;
+      renderSocial();
+      if (social.feedTab === 'public') {
+        try { await socialFetchPublic(); } catch { if (!readJson(PUBLIC_FEED_KEY)) writeJson(PUBLIC_FEED_KEY, { rows: [], names: [] }); toast('Pas de connexion : fil de la dernière visite'); }
+        renderSocial();
+      }
+    } else if (t.closest('[data-aud-id]')) {
+      const b = t.closest('[data-aud-id]');
+      const opts = audienceOptions(settings).map(([k]) => k);
+      const next = opts[(opts.indexOf(b.dataset.aud) + 1) % opts.length];
+      const id = Number(b.dataset.audId);
+      const set = (v) => {
+        writeJson(FEED_KEY, (readJson(FEED_KEY) || []).map((a) => (a.id === id ? { ...a, visibility: v } : a)));
+        const pub = readJson(PUBLIC_FEED_KEY);
+        if (pub) writeJson(PUBLIC_FEED_KEY, { ...pub, rows: pub.rows.filter((a) => a.id !== id || v === 'public').map((a) => (a.id === id ? { ...a, visibility: v } : a)) });
+      };
+      const before = b.dataset.aud;
+      set(next);
+      renderSocial();
+      try {
+        await socialSetVisibility(id, next);
+        toast(`Visible par : ${audienceLabel(next).toLowerCase()}`);
+      } catch { set(before); renderSocial(); toast('Pas de connexion : visibilité inchangée'); }
+    } else if (t.closest('[data-metric]')) {
       social.metric = t.closest('[data-metric]').dataset.metric;
       renderSocial();
     } else if (t.closest('#pseudoSave')) {
@@ -1021,9 +1198,14 @@ function initSocialUI() {
       const id = Number(b.dataset.oss);
       const on = b.getAttribute('aria-pressed') !== 'true';
       const me = loadSession().user.id;
-      const update = (add) => writeJson(FEED_KEY, (readJson(FEED_KEY) || []).map((a) => (a.id !== id ? a : {
+      const patch = (list, add) => (list || []).map((a) => (a.id !== id ? a : {
         ...a, reactions: add ? [...(a.reactions || []).filter((r) => r.user_id !== me), { user_id: me }] : (a.reactions || []).filter((r) => r.user_id !== me),
-      })));
+      }));
+      const update = (add) => {
+        writeJson(FEED_KEY, patch(readJson(FEED_KEY), add));
+        const pub = readJson(PUBLIC_FEED_KEY);
+        if (pub) writeJson(PUBLIC_FEED_KEY, { ...pub, rows: patch(pub.rows, add) });
+      };
       update(on);
       renderSocial();
       if (on) {

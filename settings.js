@@ -45,6 +45,7 @@ const OPTIONS = {
   bjjSince: [['lt6m', 'Moins de 6 mois'], ['6m2a', '6 mois à 2 ans'], ['2a5a', '2 à 5 ans'], ['gt5a', 'Plus de 5 ans']],
   ageGroup: [['lt18', 'Moins de 18 ans'], ['18_29', '18 à 29 ans'], ['30_39', '30 à 39 ans'], ['40p', '40 ans et plus']],
   nutriGoal: [['seche', 'Sèche'], ['maintien', 'Maintien'], ['masse', 'Prise de masse']],
+  feedAudience: [['private', 'Moi seul'], ['friends', 'Amis'], ['public', 'Tout le monde']],
   weeklyGoal: [['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7']],
 };
 
@@ -73,6 +74,7 @@ const DEFAULT_SETTINGS = {
   height: null,        // taille en cm
   avatar: null,        // apparence du personnage (mascot.js)
   nutriGoal: 'maintien', // objectif nutrition : sèche, maintien ou prise de masse
+  feedAudience: 'friends', // qui voit ce que je partage dans le Feed
   configured: false,   // passe à true dès le premier réglage touché
 };
 

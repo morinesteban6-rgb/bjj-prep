@@ -148,17 +148,41 @@ create table if not exists public.activities (
   unique (user_id, key)
 );
 create index if not exists activities_user_time on public.activities (user_id, created_at desc);
+-- Qui voit chaque publication : moi seul, mes amis, tout le monde (étape 92).
+alter table public.activities add column if not exists visibility text not null default 'friends';
+do $$ begin
+  alter table public.activities add constraint activities_visibility_check check (visibility in ('private', 'friends', 'public'));
+exception when duplicate_object then null;
+end $$;
+create index if not exists activities_public_time on public.activities (created_at desc) where visibility = 'public';
 
 alter table public.activities enable row level security;
 drop policy if exists "voir son fil et celui de ses amis" on public.activities;
 create policy "voir son fil et celui de ses amis" on public.activities
-  for select to authenticated using (user_id = (select auth.uid()) or public.is_friend(user_id));
+  for select to authenticated using (
+    user_id = (select auth.uid())
+    or visibility = 'public'
+    or (visibility = 'friends' and public.is_friend(user_id))
+  );
 drop policy if exists "publier dans son fil" on public.activities;
 create policy "publier dans son fil" on public.activities
   for insert to authenticated with check (user_id = (select auth.uid()));
 drop policy if exists "retirer de son fil" on public.activities;
 create policy "retirer de son fil" on public.activities
   for delete to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "changer qui voit" on public.activities;
+create policy "changer qui voit" on public.activities
+  for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- Pseudo et ceinture des auteurs de publications « tout le monde » (les profils restent réservés aux amis).
+create or replace function public.public_names(ids uuid[])
+returns table (user_id uuid, pseudo text, belt text)
+language sql stable security definer set search_path = '' as $$
+  select p.user_id, p.pseudo, p.stats -> 'belt' ->> 'belt'
+  from public.profiles p
+  where p.user_id = any (ids[1:100])
+    and exists (select 1 from public.activities a where a.user_id = p.user_id and a.visibility = 'public');
+$$;
 
 /* ---------- Réactions « Oss » ---------- */
 create table if not exists public.reactions (
@@ -210,6 +234,8 @@ grant select, insert, update on public.profiles to authenticated;
 grant select on public.friendships to authenticated;
 grant select, delete on public.friend_requests to authenticated;
 grant select, insert, delete on public.activities to authenticated;
+revoke update on public.activities from authenticated;
+grant update (visibility) on public.activities to authenticated;
 grant select, insert, delete on public.reactions to authenticated;
 grant select, insert, update on public.challenges to authenticated;
 revoke execute on function public.is_friend(uuid) from anon, public;
@@ -218,6 +244,8 @@ revoke execute on function public.remove_friend(uuid) from anon, public;
 grant execute on function public.is_friend(uuid) to authenticated;
 grant execute on function public.add_friend(text) to authenticated;
 grant execute on function public.remove_friend(uuid) to authenticated;
+revoke execute on function public.public_names(uuid[]) from anon, public;
+grant execute on function public.public_names(uuid[]) to authenticated;
 revoke execute on function public.list_friend_requests() from anon, public;
 revoke execute on function public.answer_friend_request(uuid, boolean) from anon, public;
 grant execute on function public.list_friend_requests() to authenticated;

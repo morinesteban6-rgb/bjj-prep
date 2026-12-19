@@ -66,7 +66,7 @@ test('classement : semaine en cours seulement, moi repéré, égalités par pseu
   assert.strictEqual(days[0].pseudo, 'lea');
 });
 
-const F = () => loadScripts(FILES, ['feedItems', 'activitiesToPublish', 'activityText', 'timeAgo', 'sanitizeSettings'], { URLSearchParams });
+const F = () => loadScripts(FILES, ['feedItems', 'sharesPending', 'audienceOptions', 'feedAudience', 'activityText', 'timeAgo', 'sanitizeSettings'], { URLSearchParams });
 const sess = (date, min = 45) => ({ id: 's' + date, date, startedAt: Date.parse(date + 'T08:00:00'), finishedAt: Date.parse(date + 'T08:00:00') + min * 60000, label: 'Prépa complète', exercises: [{ log: [{}, {}] }, { log: [{}] }] });
 
 test('fil : séances et entraînements récents, sans les notes', () => {
@@ -85,19 +85,33 @@ test('fil : séances et entraînements récents, sans les notes', () => {
   assert.ok(items.some((i) => i.kind === 'belt'));
 });
 
-test('fil : la première fois, rien d\'ancien n\'est publié ; ensuite seulement le nouveau', () => {
-  const { activitiesToPublish } = F();
+test('fil : la première fois, seuls les entraînements récents sont à partager ; ensuite le nouveau', () => {
+  const { sharesPending } = F();
   const now = Date.parse('2026-12-17T20:00:00');
   const items = [
     { key: 'h:old', kind: 'session', at: now - 5 * 86400e3 },
     { key: 'm:new', kind: 'mat', at: now - 3600e3 },
     { key: 'belt:3', kind: 'belt', at: now },
   ];
-  const first = activitiesToPublish(items, null, now);
-  assert.strictEqual(first.publish.map((i) => i.key).join(), 'm:new');
-  assert.strictEqual(first.published.sort().join(), 'belt:3,h:old,m:new');
-  const next = activitiesToPublish([...items, { key: 'medal:x', kind: 'medal', at: now }], first.published, now);
-  assert.strictEqual(next.publish.map((i) => i.key).join(), 'medal:x');
+  const first = sharesPending(items, null, now);
+  assert.strictEqual(first.pending.map((i) => i.key).join(), 'm:new');
+  assert.strictEqual([...first.handled].sort().join(), 'belt:3,h:old', 'ce qui est ancien est rangé, pas publié');
+  const next = sharesPending([...items, { key: 'medal:x', kind: 'medal', at: now }], first.handled, now);
+  assert.strictEqual(next.pending.map((i) => i.key).join(), 'm:new,medal:x', 'rien ne part tant qu\'on n\'a pas choisi');
+  const done = sharesPending(items, [...first.handled, 'm:new'], now);
+  assert.strictEqual(done.pending.length, 0);
+});
+
+test('fil : qui peut voir (moi seul, amis, tout le monde ; pas « tout le monde » avant 18 ans)', () => {
+  const { audienceOptions, feedAudience, sanitizeSettings } = F();
+  const adult = sanitizeSettings({ configured: true, ageGroup: '18_29' });
+  assert.strictEqual([...audienceOptions(adult)].map((o) => o[0]).join(), 'private,friends,public');
+  assert.strictEqual(feedAudience(adult), 'friends', 'amis par défaut');
+  assert.strictEqual(feedAudience(sanitizeSettings({ ...adult, feedAudience: 'public' })), 'public');
+  const teen = sanitizeSettings({ configured: true, ageGroup: 'lt18', feedAudience: 'public' });
+  assert.strictEqual([...audienceOptions(teen)].map((o) => o[0]).join(), 'private,friends');
+  assert.strictEqual(feedAudience(teen), 'friends', 'jamais public pour un mineur');
+  assert.strictEqual(sanitizeSettings({ feedAudience: 'n_importe' }).feedAudience, 'friends');
 });
 
 test('fil : phrases en français', () => {

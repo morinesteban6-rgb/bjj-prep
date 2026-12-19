@@ -469,6 +469,8 @@ async function waitForServer(url) {
     await page.waitForSelector('#tipsFuel');
     assert.ok(await page.isVisible('#tipsIdeas'));
     assert.ok(await page.isVisible('#tipsComp'));
+    // Étape 92 : qui peut voir mes publications (jamais « tout le monde » avant 18 ans).
+    assert.deepStrictEqual(await page.evaluate(() => [audienceOptions({ ageGroup: 'lt18' }).map((o) => o[0]).join(), feedAudience(settings)]), ['private,friends', 'friends']);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
