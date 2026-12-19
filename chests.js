@@ -244,14 +244,38 @@ function ownedItems(s) {
 // Chances de chaque rareté, en %. Un objet déjà possédé ne ressort jamais : si toute la rareté tirée
 // est déjà là, le coffre donne la moitié de son prix en pièces.
 const CHEST_ODDS = { commun: 60, rare: 28, epique: 10, legendaire: 2 };
+// Garantie : au plus tard au 10e coffre un épique (ou mieux), au 50e un légendaire.
+const PITY = { epique: 10, legendaire: 50 };
+const pityLeft = (s) => ({ epique: PITY.epique - (s.sinceEpic || 0), legendaire: PITY.legendaire - (s.sinceLegend || 0) });
+const rollRarity = (rng) => { let x = rng() * 100; return RARITIES.map((r) => r.id).find((id) => (x -= CHEST_ODDS[id]) < 0) || 'legendaire'; };
 
 function rollChest(s, rng = Math.random) {
-  let x = rng() * 100;
-  const rarity = RARITIES.map((r) => r.id).find((id) => (x -= CHEST_ODDS[id]) < 0) || 'legendaire';
+  let rarity = rollRarity(rng);
+  if ((s.sinceLegend || 0) >= PITY.legendaire - 1) rarity = 'legendaire';
+  else if ((s.sinceEpic || 0) >= PITY.epique - 1 && (rarity === 'commun' || rarity === 'rare')) rarity = 'epique';
   const owned = ownedItems(s);
   const pool = COSMETICS.filter((i) => i.rarity === rarity && !owned.includes(i.id));
   if (!pool.length) return { rarity, item: null, coins: rarityInfo(rarity).price / 2 };
   return { rarity, item: pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))].id, coins: 0 };
+}
+
+// Roulette d'ouverture : une bande de cases de rareté qui défile et s'arrête sur le résultat déjà tiré.
+// Elle ne change rien au tirage. Pour un résultat pas légendaire, une fois sur trois elle s'arrête au bord,
+// juste à côté d'une case dorée (nearMiss : -1 à gauche, 1 à droite). offset : position dans la case (-0.5 à 0.5).
+function wheelStrip(result, rng = Math.random, { length = 36, stop = 31 } = {}) {
+  const tiles = Array.from({ length }, () => rollRarity(rng));
+  // quelques légendaires défilent avant l'arrêt
+  const seg = Math.floor((stop - 9) / 3);
+  for (let k = 0; k < 3; k++) tiles[6 + k * seg + Math.floor(rng() * seg)] = 'legendaire';
+  tiles[stop] = result;
+  let nearMiss = 0;
+  let offset = (rng() - 0.5) * 0.5;
+  if (result !== 'legendaire' && rng() < 1 / 3) {
+    nearMiss = rng() < 0.5 ? -1 : 1;
+    tiles[stop + nearMiss] = 'legendaire';
+    offset = nearMiss * (0.36 + rng() * 0.08);
+  }
+  return { tiles, stop, offset, nearMiss };
 }
 
 // Le coffre gratuit du jour : un par jour, repos compris, sans rien à faire pour l'avoir.
@@ -263,6 +287,9 @@ function openChestState(s, { daily = false, today = new Date(), rng = Math.rando
   const state = { ...s, items: [...s.items], coins: s.coins + result.coins };
   if (daily) state.daily = dateKey(today);
   else state.opened = s.opened + 1;
+  const top = result.rarity === 'legendaire';
+  state.sinceLegend = top ? 0 : (s.sinceLegend || 0) + 1;
+  state.sinceEpic = top || result.rarity === 'epique' ? 0 : (s.sinceEpic || 0) + 1;
   if (result.item) {
     state.items.push(result.item);
     const item = shopItem(result.item);
@@ -281,7 +308,7 @@ function bestRarity(s, avatar = null) {
 
 
 function sanitizeChests(v) {
-  const s = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null };
+  const s = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null, sinceEpic: 0, sinceLegend: 0 };
   if (!v || typeof v !== 'object') return s;
   if (Number.isInteger(v.opened) && v.opened > 0) s.opened = Math.min(v.opened, 100000);
   // Objets sortis des coffres. Avant les tirages, ils sortaient dans l'ordre de UNLOCKS.
@@ -289,6 +316,8 @@ function sanitizeChests(v) {
   else s.items = UNLOCKS.slice(0, s.opened).map((u) => u.id);
   if (Number.isInteger(v.coins) && v.coins > 0) s.coins = Math.min(v.coins, 1000000);
   if (isDateKey(v.daily)) s.daily = v.daily;
+  if (Number.isInteger(v.sinceEpic) && v.sinceEpic > 0) s.sinceEpic = Math.min(v.sinceEpic, PITY.epique - 1);
+  if (Number.isInteger(v.sinceLegend) && v.sinceLegend > 0) s.sinceLegend = Math.min(v.sinceLegend, PITY.legendaire - 1);
   // Défis entre amis gagnés (identifiants) : un coffre chacun.
   if (Array.isArray(v.duels)) s.duels = [...new Set(v.duels.filter((d) => typeof d === 'string' && d))].slice(-1000);
   if (Array.isArray(v.shop)) {

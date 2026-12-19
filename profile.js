@@ -296,6 +296,14 @@ function profileClick(e) {
   const tab = e.target.closest('[data-profile-tab]');
   if (tab) { profileTab = tab.dataset.profileTab; renderProfile(); playSfx('click'); return; }
   if (e.target.closest('#editAvatar')) { openAvatarEditor(); return; }
+  const info = e.target.closest('#oddsInfo');
+  if (info) {
+    const panel = document.getElementById('oddsPanel');
+    panel.hidden = !panel.hidden;
+    info.setAttribute('aria-expanded', String(!panel.hidden));
+    playSfx('click');
+    return;
+  }
   if (e.target.closest('#heroCoins')) { profileTab = 'boutique'; renderProfile(); return; }
   const fig = e.target.closest('#heroFigure');
   if (fig) {
@@ -384,14 +392,18 @@ function chestCard() {
   body.append(el('p', 'muted small', daily || n
     ? `Un coffre gratuit chaque jour, plus un par défi, tournoi ou mission réussi. ${ownedItems(s).length} / ${COSMETICS.length} objets.`
     : `Reviens demain pour le suivant. ${ownedItems(s).length} / ${COSMETICS.length} objets.`));
-  const odds = el('p', 'chest-odds');
-  for (const r of RARITIES) {
-    const t = el('span', 'rarity-tag', `${r.name} ${CHEST_ODDS[r.id]} %`);
-    t.dataset.rarity = r.id;
-    odds.append(t);
-  }
-  body.append(odds);
+  const left = pityLeft(s);
+  const pity = el('p', 'chest-pity', `Légendaire garanti dans ${left.legendaire} coffre${left.legendaire > 1 ? 's' : ''}`);
+  pity.dataset.rarity = 'legendaire';
+  body.append(pity);
   card.append(body);
+  const info = el('button', 'odds-info', '!');
+  info.type = 'button';
+  info.id = 'oddsInfo';
+  info.setAttribute('aria-label', 'Voir les raretés');
+  info.setAttribute('aria-expanded', 'false');
+  info.setAttribute('aria-controls', 'oddsPanel');
+  card.append(info, oddsPanel(s));
   if (n) {
     const btn = iconEl('button', 'btn btn-primary chest-btn', 'coffre', daily ? 'Ouvrir le coffre du jour' : 'Ouvrir un coffre');
     btn.id = 'openChestBtn';
@@ -400,6 +412,27 @@ function chestCard() {
     card.append(btn);
   }
   return card;
+}
+
+// Les raretés, derrière le petit « ! » de la carte coffre : chances, collection, garantie.
+function oddsPanel(s) {
+  const panel = el('div', 'odds-panel');
+  panel.id = 'oddsPanel';
+  panel.hidden = true;
+  panel.append(el('p', 'odds-title', 'Raretés des coffres'));
+  const mine = ownedItems(s);
+  const list = el('ul', 'odds-list');
+  for (const r of [...RARITIES].reverse()) {
+    const all = COSMETICS.filter((i) => i.rarity === r.id);
+    const li = el('li');
+    li.dataset.rarity = r.id;
+    li.append(el('span', 'rarity-tag', r.name), el('span', 'odds-pct', `${CHEST_ODDS[r.id]} %`), el('span', 'odds-own muted', `${all.filter((i) => mine.includes(i.id)).length}/${all.length}`));
+    list.append(li);
+  }
+  panel.append(list);
+  const left = pityLeft(s);
+  panel.append(el('p', 'muted small', `Garantie : un épique ou mieux dans ${left.epique} coffre${left.epique > 1 ? 's' : ''} au plus tard, un légendaire dans ${left.legendaire}. Jamais un objet que tu as déjà : sinon, des pièces.`));
+  return panel;
 }
 
 // Trophées : un par tournoi du mois gagné.
@@ -618,21 +651,66 @@ function openChest() {
   unlockSound(); // l'appui sur le bouton autorise le son
   const s = loadChests();
   const opened = openChestState(s, { daily: dailyChestReady(s) });
-  const svg = document.querySelector('.chest-card .chest-svg');
-  if (reducedMotion() || !svg) {
+  if (reducedMotion()) {
     revealChest(opened);
     return;
   }
-  // la lueur du coffre qui tremble annonce déjà la rareté
-  document.querySelector('.chest-card .chest-art').dataset.rarity = opened.result.rarity;
   chestOpening = true;
   document.getElementById('openChestBtn').disabled = true;
-  svg.classList.add('opening');
+  const svg = document.querySelector('.chest-card .chest-svg');
+  if (svg) svg.classList.add('opening');
   playSfx('drum');
-  setTimeout(() => {
+  spinWheel(opened.result.rarity, () => {
     chestOpening = false;
     revealChest(opened);
-  }, 950);
+  });
+}
+
+// La roulette : les cases de rareté défilent sous le repère, ralentissent avec un tic à chaque case,
+// et s'arrêtent sur la rareté déjà tirée (parfois au ras d'une case dorée).
+const WHEEL_MS = 4200;
+function spinWheel(rarity, done) {
+  const w = wheelStrip(rarity);
+  const box = el('div', 'loot');
+  box.id = 'loot';
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-label', 'Ouverture du coffre');
+  const card = el('div', 'loot-card');
+  const win = el('div', 'loot-window');
+  const strip = el('div', 'loot-strip');
+  w.tiles.forEach((r, i) => {
+    const t = el('div', 'loot-tile', rarityInfo(r).name);
+    t.dataset.rarity = r;
+    if (i === w.stop) t.id = 'lootHit';
+    strip.append(t);
+  });
+  win.append(strip, el('div', 'loot-marker'));
+  const note = el('p', 'loot-note', 'Le coffre s\'ouvre…');
+  note.setAttribute('aria-live', 'polite');
+  card.append(win, note);
+  box.append(card);
+  document.body.append(box);
+  const tile = strip.firstElementChild.getBoundingClientRect().width + 8; // largeur + écart
+  const center = win.clientWidth / 2;
+  const target = center - (w.stop + 0.5 + w.offset) * tile;
+  const start = center - tile * 2;
+  const t0 = performance.now();
+  let last = -1;
+  const frame = (now) => {
+    const k = Math.min(1, (now - t0) / WHEEL_MS);
+    const ease = 1 - (1 - k) ** 4;
+    const x = start + (target - start) * ease;
+    strip.style.transform = `translateX(${x}px)`;
+    const idx = Math.floor((center - x) / tile);
+    if (idx !== last) { last = idx; playSfx('tick'); }
+    if (k < 1) { requestAnimationFrame(frame); return; }
+    strip.children[w.stop].classList.add('is-hit');
+    if (w.nearMiss) { note.textContent = 'Juste à côté du légendaire !'; playSfx('miss'); } else note.textContent = `${rarityInfo(rarity).name} !`;
+    box.dataset.rarity = rarity;
+    setTimeout(() => { box.remove(); done(); }, w.nearMiss ? 1300 : 900);
+  };
+  requestAnimationFrame(frame);
 }
 
 function revealChest({ state, result }) {

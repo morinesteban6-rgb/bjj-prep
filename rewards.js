@@ -235,6 +235,8 @@ const SFX = {
   click: [{ f: 3200, at: 0, dur: 0.008 }, { f: 150, at: 0, dur: 0.022 }],
   coin: [{ f: 988, at: 0, dur: 0.08 }, { f: 1319, at: 0.08, dur: 0.25 }],
   tick: [{ f: 2000, at: 0, dur: 0.02 }],
+  // La roulette s'arrête juste à côté du légendaire : un petit « oh non » qui descend.
+  miss: [{ f: 523, at: 0, dur: 0.09 }, { f: 392, at: 0.1, dur: 0.18 }],
   // Exploit pendant la séance (record battu, défi du jour réussi) : une petite fanfare qui monte.
   exploit: [{ f: 659, at: 0, dur: 0.07 }, { f: 880, at: 0.07, dur: 0.07 }, { f: 1175, at: 0.14, dur: 0.07 }, { f: 1760, at: 0.21, dur: 0.17 }],
 };
