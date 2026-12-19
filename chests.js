@@ -146,7 +146,7 @@ function campStatus(settings, history, mats, weights, today) {
 function chestsEarned(settings, history, mats, today, weights = []) {
   const camp = campStatus(settings, history, mats, weights, today);
   return challengesDoneCount(history, mats, today) + dailyDoneCount(settings, history, mats, today)
-    + monthsWon(settings, history, mats, today).length + (camp ? camp.done : 0);
+    + monthsWon(settings, history, mats, today).length + (camp ? camp.done : 0) + loadChests().duels.length;
 }
 
 /* ---------- Objets ---------- */
@@ -175,8 +175,10 @@ const UNLOCKS = [
 const OUTFIT_KINDS = ['gi', 'band', 'bg'];
 
 function sanitizeChests(v) {
-  const s = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null };
+  const s = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [] };
   if (!v || typeof v !== 'object') return s;
+  // Défis entre amis gagnés (identifiants) : un coffre chacun.
+  if (Array.isArray(v.duels)) s.duels = [...new Set(v.duels.filter((d) => typeof d === 'string' && d))].slice(-1000);
   if (Number.isInteger(v.opened) && v.opened > 0) s.opened = Math.min(v.opened, UNLOCKS.length);
   const owned = UNLOCKS.slice(0, s.opened);
   for (const k of OUTFIT_KINDS) if (owned.some((u) => u.kind === k && u.id === v[k])) s[k] = v[k];

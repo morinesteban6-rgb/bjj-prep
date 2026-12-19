@@ -13,6 +13,7 @@ const STATS_HASH_KEY = 'bjjprep.statsHash';
 const PENDING_FRIEND_KEY = 'bjjprep.pendingFriend';
 const PUBLISHED_KEY = 'bjjprep.published';
 const FEED_KEY = 'bjjprep.feed';
+const DUELS_KEY = 'bjjprep.duels';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans I, O, 0, 1 : faciles à lire et à dicter
 
 function pseudoOk(v) {
@@ -210,6 +211,40 @@ function friendProfile(stats, week) {
   };
 }
 
+/* ---------- Défis entre amis ---------- */
+
+// Défi de la semaine : le premier qui atteint l'objectif gagne un coffre.
+const DUEL_KINDS = {
+  activities: { label: 'Activités', stat: 'activitiesWeek', presets: [3, 5, 7] },
+  days: { label: 'Jours actifs', stat: 'daysWeek', presets: [3, 4, 5] },
+  mat: { label: 'Tatami', stat: 'matWeek', presets: [120, 180, 300] },
+};
+
+function duelGoal(kind, target) {
+  if (kind === 'days') return nPlural(target, 'jour actif', 'jours actifs');
+  if (kind === 'mat') return `${durationText(target)} de tatami`;
+  return nPlural(target, 'activité', 'activités');
+}
+
+// État d'un défi vu par `myId` : invited, waiting, running, won, lost, declined, over.
+function duelStatus(ch, myId, statsById, week) {
+  const other = ch.from_user === myId ? ch.to_user : ch.from_user;
+  const stat = (DUEL_KINDS[ch.kind] || DUEL_KINDS.activities).stat;
+  const value = (id) => {
+    const st = statsById[id];
+    return st && st.week === ch.week ? st[stat] || 0 : 0;
+  };
+  const mine = value(myId);
+  const theirs = value(other);
+  let state;
+  if (ch.status === 'declined') state = 'declined';
+  else if (ch.winner) state = ch.winner === myId ? 'won' : 'lost';
+  else if (ch.week < week) state = 'over';
+  else if (ch.status === 'pending') state = ch.to_user === myId ? 'invited' : 'waiting';
+  else state = 'running';
+  return { other, mine, theirs, state, claim: state === 'running' && mine >= ch.target };
+}
+
 /* ---------- Serveur ---------- */
 
 const loadProfile = () => readJson(PROFILE_KEY);
@@ -327,6 +362,95 @@ async function socialOss(activityId, on) {
   else await supaFetch(`/rest/v1/reactions?activity_id=eq.${activityId}&user_id=eq.${t.id}`, { method: 'DELETE', token: t.token });
 }
 
+/* Défis : lire, lancer, répondre, réclamer la victoire. */
+async function socialFetchDuels() {
+  const t = await socialToken();
+  if (!t) return [];
+  const rows = await supaFetch('/rest/v1/challenges?select=id,from_user,to_user,kind,target,week,status,winner,created_at&order=created_at.desc&limit=30', { token: t.token });
+  writeJson(DUELS_KEY, rows || []);
+  return rows || [];
+}
+
+async function socialCreateDuel(to, kind, target) {
+  const t = await socialToken();
+  const rows = await supaFetch('/rest/v1/challenges', {
+    method: 'POST',
+    token: t.token,
+    headers: { Prefer: 'return=representation' },
+    body: { from_user: t.id, to_user: to, kind, target, week: weekKey(new Date()) },
+  });
+  writeJson(DUELS_KEY, [...(rows || []), ...(readJson(DUELS_KEY) || [])]);
+}
+
+async function socialAnswerDuel(id, accept) {
+  const t = await socialToken();
+  await supaFetch(`/rest/v1/challenges?id=eq.${id}&status=eq.pending`, { method: 'PATCH', token: t.token, body: { status: accept ? 'accepted' : 'declined' } });
+  writeJson(DUELS_KEY, (readJson(DUELS_KEY) || []).map((d) => (d.id === id ? { ...d, status: accept ? 'accepted' : 'declined' } : d)));
+}
+
+function duelStatsById() {
+  const map = {};
+  for (const r of loadFriendsCache()) map[r.user_id] = r.stats || {};
+  const p = loadProfile();
+  if (p) map[p.user_id] = myPublicStats();
+  return map;
+}
+
+// Objectif atteint en premier : je réclame la victoire (la base refuse si l'autre l'a déjà eue).
+async function socialClaimDuels() {
+  const t = await socialToken();
+  const p = loadProfile();
+  if (!t || !p) return;
+  const week = weekKey(new Date());
+  const stats = duelStatsById();
+  for (const d of readJson(DUELS_KEY) || []) {
+    if (!duelStatus(d, t.id, stats, week).claim) continue;
+    const rows = await supaFetch(`/rest/v1/challenges?id=eq.${d.id}&winner=is.null&status=eq.accepted`, {
+      method: 'PATCH', token: t.token, headers: { Prefer: 'return=representation' }, body: { winner: t.id, status: 'done' },
+    });
+    if (rows && rows[0]) writeJson(DUELS_KEY, (readJson(DUELS_KEY) || []).map((x) => (x.id === d.id ? rows[0] : x)));
+  }
+}
+
+// Chaque défi gagné donne un coffre (une seule fois) et une ligne dans le fil des amis.
+async function socialRewardDuels() {
+  const t = await socialToken();
+  if (!t) return;
+  const chests = loadChests();
+  const names = new Map(loadFriendsCache().map((r) => [r.user_id, r.pseudo]));
+  const won = (readJson(DUELS_KEY) || []).filter((d) => d.winner === t.id && !chests.duels.includes(d.id));
+  if (!won.length) return;
+  saveChests({ ...chests, duels: [...chests.duels, ...won.map((d) => d.id)] });
+  for (const d of won) {
+    const other = names.get(d.from_user === t.id ? d.to_user : d.from_user) || 'ton ami';
+    const goal = duelGoal(d.kind, d.target);
+    celebrateQueue.push({ kind: 'chest', title: 'Défi gagné\u00a0!', text: `Tu as battu ${other} : ${goal} en premier. Un coffre t'attend dans Profil.` });
+    try {
+      await supaFetch('/rest/v1/activities?on_conflict=user_id,key', {
+        method: 'POST', token: t.token, headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+        body: [{ user_id: t.id, key: 'duel:' + d.id, kind: 'challenge', payload: { text: `remporte son défi contre ${other} : ${goal}` } }],
+      });
+    } catch { /* la victoire compte quand même */ }
+  }
+  if (document.getElementById('celebrate').hidden) showNextCelebration();
+  if (typeof renderChestDot === 'function') renderChestDot();
+}
+
+async function socialDuelsTick() {
+  await socialFetchDuels();
+  await socialClaimDuels();
+  await socialRewardDuels();
+  updateDuelDot();
+}
+
+function updateDuelDot() {
+  const dot = document.getElementById('duelDot');
+  const p = loadProfile();
+  if (!dot) return;
+  const week = weekKey(new Date());
+  dot.hidden = !p || !(readJson(DUELS_KEY) || []).some((d) => duelStatus(d, p.user_id, {}, week).state === 'invited');
+}
+
 const ADD_FRIEND_ERRORS = {
   not_found: 'Aucun pratiquant avec ce code. Vérifie-le avec ton ami.',
   self: 'C\'est ton propre code !',
@@ -424,6 +548,109 @@ function feedCard(rows, profile) {
   return card;
 }
 
+const DUEL_STATE_TEXT = {
+  invited: (o) => `${o} te lance ce défi`,
+  waiting: (o) => `En attente de la réponse de ${o}`,
+  running: () => 'En cours jusqu\'à dimanche soir',
+  won: () => 'Gagné ! Un coffre pour toi',
+  lost: (o) => `${o} l'a emporté`,
+  declined: () => 'Défi refusé',
+  over: () => 'Personne n\'a atteint l\'objectif',
+};
+
+function duelBar(label, value, target) {
+  const row = el('div', 'duel-bar');
+  const pct = Math.min(100, Math.round((value / target) * 100));
+  const bar = el('span', 'duel-track');
+  const fill = el('i');
+  fill.style.width = `${pct}%`;
+  bar.append(fill);
+  row.append(el('span', 'duel-who', label), bar, el('span', 'duel-val', `${value}/${target}`));
+  return row;
+}
+
+function duelRow(d, myId, names, stats, week) {
+  const st = duelStatus(d, myId, stats, week);
+  const other = names.get(st.other) || 'ton ami';
+  const li = el('li', `duel duel-${st.state}`);
+  li.dataset.duel = d.id;
+  li.append(el('p', 'duel-goal', `Toi contre ${other} : ${duelGoal(d.kind, d.target)}`));
+  if (['running', 'won', 'lost', 'over'].includes(st.state)) {
+    li.append(duelBar('Toi', st.mine, d.target), duelBar(other, st.theirs, d.target));
+  }
+  li.append(el('p', 'duel-state', DUEL_STATE_TEXT[st.state](other)));
+  if (st.state === 'invited') {
+    const row = el('div', 'duel-actions');
+    const ok = el('button', 'btn btn-primary btn-small', 'Accepter');
+    ok.type = 'button';
+    ok.dataset.duelAnswer = 'yes';
+    const no = el('button', 'btn btn-small btn-ghost', 'Refuser');
+    no.type = 'button';
+    no.dataset.duelAnswer = 'no';
+    row.append(ok, no);
+    li.append(row);
+  }
+  return li;
+}
+
+function duelCard(rows, profile) {
+  const card = el('div', 'card social-duels');
+  card.append(el('h2', null, 'Défis de la semaine'));
+  const week = weekKey(new Date());
+  const lastWeek = previousWeek(week);
+  const duels = (readJson(DUELS_KEY) || []).filter((d) => d.week >= lastWeek).slice(0, 10);
+  if (!duels.length) {
+    card.append(el('p', 'muted small', 'Touche un ami dans le classement pour lui lancer un défi : le premier qui atteint l\'objectif gagne un coffre.'));
+    return card;
+  }
+  const names = new Map(rows.map((r) => [r.user_id, r.pseudo]));
+  const stats = duelStatsById();
+  const ul = el('ul', 'duels');
+  ul.id = 'duels';
+  ul.append(...duels.map((d) => duelRow(d, profile.user_id, names, stats, week)));
+  card.append(ul);
+  return card;
+}
+
+// Sur la fiche d'un ami : lancer un défi pour la semaine (un seul en cours par ami).
+const duelDraft = { kind: 'activities', target: 5 };
+function duelLauncher(userId, pseudo) {
+  const box = el('div', 'duel-launch');
+  box.append(el('h3', 'friend-h', 'Lancer un défi'));
+  const week = weekKey(new Date());
+  const p = loadProfile();
+  const open = (readJson(DUELS_KEY) || []).find((d) => [d.from_user, d.to_user].includes(userId) && ['invited', 'waiting', 'running'].includes(duelStatus(d, p.user_id, {}, week).state));
+  if (open) {
+    box.append(el('p', 'muted small', `Un défi est déjà en cours avec ${pseudo} : ${duelGoal(open.kind, open.target)}.`));
+    return box;
+  }
+  const kinds = el('div', 'chips duel-kinds');
+  for (const [k, v] of Object.entries(DUEL_KINDS)) {
+    const c = el('button', 'chip', v.label);
+    c.type = 'button';
+    c.dataset.duelKind = k;
+    c.setAttribute('aria-pressed', duelDraft.kind === k);
+    kinds.append(c);
+  }
+  const targets = el('div', 'chips duel-targets');
+  for (const n of DUEL_KINDS[duelDraft.kind].presets) {
+    const c = el('button', 'chip', duelGoal(duelDraft.kind, n));
+    c.type = 'button';
+    c.dataset.duelTarget = n;
+    c.setAttribute('aria-pressed', duelDraft.target === n);
+    targets.append(c);
+  }
+  const go = el('button', 'btn btn-primary', `Défier ${pseudo}`);
+  go.type = 'button';
+  go.id = 'duelSend';
+  go.dataset.user = userId;
+  const err = el('p', 'onboard-error');
+  err.id = 'duelError';
+  err.setAttribute('role', 'alert');
+  box.append(kinds, targets, el('p', 'muted small', 'Cette semaine, le premier qui y arrive gagne un coffre.'), go, err);
+  return box;
+}
+
 // Fiche d'un ami : son personnage, sa ceinture, sa flamme, sa semaine, ses médailles et ses cartes.
 function openFriendSheet(userId) {
   const dlg = document.getElementById('friendSheet');
@@ -471,6 +698,7 @@ function openFriendSheet(userId) {
     nodes.push(ul);
   } else nodes.push(el('p', 'muted small', 'Pas encore de médaille.'));
   nodes.push(iconEl('p', 'friend-cards', 'bibliotheque', p.cards));
+  if (!isMe) nodes.push(duelLauncher(userId, row.pseudo));
   const close = el('button', 'btn btn-primary friend-close', 'Fermer');
   close.type = 'button';
   close.id = 'friendClose';
@@ -542,6 +770,7 @@ function renderSocial() {
     if (!friends.length) board.append(el('p', 'muted small', 'Tu es seul pour l\'instant : invite un partenaire avec ton code ci-dessous.'));
     if (social.error) board.append(el('p', 'onboard-error', social.error));
     nodes.push(board);
+    nodes.push(duelCard(rows, profile));
     nodes.push(feedCard(rows, profile));
 
     const inv = el('div', 'card social-invite');
@@ -611,6 +840,7 @@ async function refreshSocial() {
       await socialHandlePending();
       // Le fil ne doit pas bloquer le classement s'il échoue.
       try { await socialPublish(); await socialFetchFeed(); } catch (e) { if (!e.info) throw e; }
+      try { await socialDuelsTick(); } catch (e) { if (!e.info) throw e; }
     }
     social.error = '';
   } catch (e) {
@@ -645,6 +875,7 @@ function handleFriendLink() {
 
 function initSocialUI() {
   const box = document.getElementById('social');
+  updateDuelDot();
   box.addEventListener('click', async (e) => {
     const t = e.target;
     if (t.closest('#socialSignup')) openAccountPage('signup');
@@ -720,6 +951,16 @@ function initSocialUI() {
     } else if (t.closest('.board-row, .feed-row .board-avatar, .feed-text strong')) {
       const r = t.closest('[data-user]');
       if (r) openFriendSheet(r.dataset.user);
+    } else if (t.closest('[data-duel-answer]')) {
+      const b = t.closest('[data-duel-answer]');
+      const id = b.closest('[data-duel]').dataset.duel;
+      b.disabled = true;
+      try {
+        await socialAnswerDuel(id, b.dataset.duelAnswer === 'yes');
+        toast(b.dataset.duelAnswer === 'yes' ? 'Défi accepté : à toi de jouer !' : 'Défi refusé');
+        updateDuelDot();
+        renderSocial();
+      } catch { b.disabled = false; toast('Pas de connexion : réessaie plus tard'); }
     } else if (t.closest('#renamePseudo')) {
       const next = prompt('Nouveau pseudo (3 à 20 caractères)', loadProfile().pseudo);
       if (next == null) return;
@@ -733,9 +974,37 @@ function initSocialUI() {
     }
   });
   const dlg = document.getElementById('friendSheet');
-  dlg.addEventListener('click', (e) => {
+  dlg.addEventListener('click', async (e) => {
+    const t = e.target;
     // Bouton Fermer, ou clic sur le fond (hors de la feuille).
-    if (e.target.closest('#friendClose') || e.target === dlg) dlg.close();
+    if (t.closest('#friendClose') || t === dlg) { dlg.close(); return; }
+    const kind = t.closest('[data-duel-kind]');
+    const target = t.closest('[data-duel-target]');
+    if (kind || target) {
+      if (kind) {
+        duelDraft.kind = kind.dataset.duelKind;
+        duelDraft.target = DUEL_KINDS[duelDraft.kind].presets[1];
+      } else duelDraft.target = Number(target.dataset.duelTarget);
+      const scroll = dlg.scrollTop;
+      openFriendSheet(dlg.dataset.user);
+      dlg.scrollTop = scroll;
+      const again = dlg.querySelector(kind ? `[data-duel-kind="${duelDraft.kind}"]` : `[data-duel-target="${duelDraft.target}"]`);
+      if (again) again.focus();
+      return;
+    }
+    if (t.closest('#duelSend')) {
+      const b = t.closest('#duelSend');
+      b.disabled = true;
+      try {
+        await socialCreateDuel(b.dataset.user, duelDraft.kind, duelDraft.target);
+        dlg.close();
+        toast('Défi lancé ✓');
+        renderSocial();
+      } catch (ex) {
+        b.disabled = false;
+        document.getElementById('duelError').textContent = ex.info ? 'Impossible de lancer ce défi (vous êtes toujours amis ?).' : 'Pas de connexion : réessaie quand tu as du réseau.';
+      }
+    }
   });
   box.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.closest('.board-row')) { e.preventDefault(); openFriendSheet(e.target.closest('.board-row').dataset.user); return; }
@@ -746,6 +1015,7 @@ function initSocialUI() {
 }
 
 function showSocial() {
+  updateDuelDot();
   renderSocial();
   refreshSocial();
 }

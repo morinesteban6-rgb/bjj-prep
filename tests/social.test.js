@@ -146,3 +146,43 @@ test('profil public : ce qu\'on montre d\'un ami', () => {
   assert.strictEqual(empty.cards, 'Aucune carte de technique');
   assert.strictEqual(empty.medals.length, 0);
 });
+
+test('défis : objectif lisible', () => {
+  const { duelGoal } = loadScripts(FILES, ['duelGoal'], { URLSearchParams });
+  assert.strictEqual(duelGoal('activities', 5), '5 activités');
+  assert.strictEqual(duelGoal('days', 1), '1 jour actif');
+  assert.strictEqual(duelGoal('days', 4), '4 jours actifs');
+  assert.strictEqual(duelGoal('mat', 180), '3 h de tatami');
+});
+
+test('défis : où en est chacun', () => {
+  const { duelStatus } = loadScripts(FILES, ['duelStatus'], { URLSearchParams });
+  const wk = '2026-12-14';
+  const stats = { me: { week: wk, activitiesWeek: 5, daysWeek: 2 }, tom: { week: wk, activitiesWeek: 2 } };
+  const ch = { id: 'c1', from_user: 'tom', to_user: 'me', kind: 'activities', target: 5, week: wk, status: 'pending', winner: null };
+  const s1 = duelStatus(ch, 'me', stats, wk);
+  assert.strictEqual(s1.state, 'invited');
+  assert.strictEqual(s1.other, 'tom');
+  assert.strictEqual(duelStatus(ch, 'tom', stats, wk).state, 'waiting');
+  const run = duelStatus({ ...ch, status: 'accepted' }, 'me', stats, wk);
+  assert.strictEqual(run.state, 'running');
+  assert.strictEqual(run.mine, 5);
+  assert.strictEqual(run.theirs, 2);
+  assert.strictEqual(run.claim, true, 'objectif atteint : je peux réclamer la victoire');
+  assert.strictEqual(duelStatus({ ...ch, status: 'accepted' }, 'tom', stats, wk).claim, false);
+  assert.strictEqual(duelStatus({ ...ch, status: 'done', winner: 'me' }, 'me', stats, wk).state, 'won');
+  assert.strictEqual(duelStatus({ ...ch, status: 'done', winner: 'me' }, 'tom', stats, wk).state, 'lost');
+  assert.strictEqual(duelStatus({ ...ch, status: 'declined' }, 'tom', stats, wk).state, 'declined');
+  // semaine finie sans vainqueur ; chiffres d'une autre semaine comptent zéro
+  const over = duelStatus({ ...ch, status: 'accepted' }, 'me', stats, '2026-12-21');
+  assert.strictEqual(over.state, 'over');
+  assert.strictEqual(over.claim, false);
+  assert.strictEqual(duelStatus({ ...ch, status: 'pending' }, 'me', stats, '2026-12-21').state, 'over');
+  assert.strictEqual(duelStatus({ ...ch, status: 'accepted', week: '2026-12-07' }, 'me', stats, '2026-12-07').mine, 0);
+});
+
+test('défis gagnés : un coffre chacun, gardés avec les coffres', () => {
+  const { sanitizeChests } = loadScripts(FILES, ['sanitizeChests'], { URLSearchParams });
+  assert.strictEqual(sanitizeChests({ duels: ['a', 'b', 'a', 3, null] }).duels.join(), 'a,b');
+  assert.strictEqual(sanitizeChests(null).duels.length, 0);
+});

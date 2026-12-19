@@ -405,6 +405,9 @@ async function waitForServer(url) {
     // Fiche publique : fermée par défaut, textes prêts.
     assert.strictEqual(await page.evaluate(() => document.getElementById('friendSheet').open), false);
     assert.strictEqual(await page.evaluate(() => friendProfile({}, 'x').belt), 'Ceinture blanche');
+    // Défis : pas de point sans compte, objectifs lisibles.
+    assert.ok(await page.evaluate(() => document.getElementById('duelDot').hidden));
+    assert.strictEqual(await page.evaluate(() => duelGoal('mat', 180)), '3 h de tatami');
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
