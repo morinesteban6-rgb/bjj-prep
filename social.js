@@ -11,6 +11,8 @@ const PROFILE_KEY = 'bjjprep.profile';
 const FRIENDS_KEY = 'bjjprep.friends';
 const STATS_HASH_KEY = 'bjjprep.statsHash';
 const PENDING_FRIEND_KEY = 'bjjprep.pendingFriend';
+const PUBLISHED_KEY = 'bjjprep.published';
+const FEED_KEY = 'bjjprep.feed';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans I, O, 0, 1 : faciles à lire et à dicter
 
 function pseudoOk(v) {
@@ -77,6 +79,107 @@ function leaderboard(rows, myId, metric, week) {
   list.sort((a, b) => b.value - a.value || a.pseudo.localeCompare(b.pseudo, 'fr'));
   list.forEach((r, i) => { r.rank = i > 0 && list[i - 1].value === r.value ? list[i - 1].rank : i + 1; });
   return list;
+}
+
+/* ---------- Fil d'activité ---------- */
+
+const FEED_DAYS = 7;
+const FLAME_STEPS = [7, 30, 100, 365];
+
+// Ce qui peut aller dans le fil des amis (jamais les notes).
+function feedItems(s, history, mats, today = new Date()) {
+  const now = today.getTime();
+  const recent = (t) => t >= now - FEED_DAYS * 86400e3;
+  const items = [];
+  for (const h of history) {
+    const at = h.finishedAt || h.startedAt;
+    if (!recent(at)) continue;
+    items.push({
+      key: 'h:' + h.id, kind: 'session', at,
+      payload: {
+        label: h.label || 'Prépa',
+        minutes: h.finishedAt ? Math.max(1, Math.round((h.finishedAt - h.startedAt) / 60000)) : null,
+        sets: (h.exercises || []).reduce((n, e) => n + (e.log ? e.log.length : 0), 0),
+        exercises: (h.exercises || []).length,
+      },
+    });
+  }
+  for (const m of mats) {
+    if (!recent(m.startedAt)) continue;
+    const payload = { minutes: m.minutes, type: m.type };
+    for (const k of ['rounds', 'subsFor', 'wins', 'losses', 'medal']) if (m[k] != null) payload[k] = m[k];
+    items.push({ key: 'm:' + m.id, kind: 'mat', at: Math.min(m.startedAt, now), payload });
+  }
+  const state = gameState(s, history, mats, today);
+  if (state.belt.step > 0) items.push({ key: 'belt:' + state.belt.step, kind: 'belt', at: now, payload: { beltLabel: state.belt.beltLabel, stripes: state.belt.stripes, belt: state.belt.belt } });
+  for (const m of state.medals) if (m.earned) items.push({ key: 'medal:' + m.id, kind: 'medal', at: now, payload: { name: m.name } });
+  const flame = dayStreak(history, mats, s, today);
+  const start = toLocalDate(today);
+  start.setDate(start.getDate() - Math.max(0, flame.current - 1));
+  for (const n of FLAME_STEPS) if (flame.current >= n) items.push({ key: `flame:${n}:${dateKey(start)}`, kind: 'flame', at: now, payload: { days: n } });
+  return items;
+}
+
+// Ce qu'il reste à publier. La première fois, seuls les entraînements des dernières 48 h partent :
+// le reste est marqué comme déjà publié (pas de déluge dans le fil des amis).
+function activitiesToPublish(items, published, now = Date.now()) {
+  if (!published) {
+    return {
+      publish: items.filter((i) => (i.kind === 'session' || i.kind === 'mat') && i.at >= now - 2 * 86400e3),
+      published: items.map((i) => i.key),
+    };
+  }
+  const done = new Set(published);
+  const publish = items.filter((i) => !done.has(i.key));
+  return { publish, published: [...published, ...publish.map((i) => i.key)].slice(-600) };
+}
+
+function durationText(min) {
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
+}
+const nPlural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+const MEDAL_WORDS = { or: 'médaille d\'or', argent: 'médaille d\'argent', bronze: 'médaille de bronze' };
+
+function activityText(a) {
+  const p = a.payload || {};
+  if (a.kind === 'mat') {
+    const details = [];
+    if (p.type === 'compet') {
+      if (p.wins) details.push(nPlural(p.wins, 'victoire', 'victoires'));
+      if (p.losses) details.push(nPlural(p.losses, 'défaite', 'défaites'));
+      if (MEDAL_WORDS[p.medal]) details.push(MEDAL_WORDS[p.medal]);
+      return 'était en compétition' + (details.length ? ' : ' + details.join(', ') : '');
+    }
+    if (p.rounds) details.push(nPlural(p.rounds, 'round', 'rounds'));
+    if (p.subsFor) details.push(nPlural(p.subsFor, 'soumission placée', 'soumissions placées'));
+    const what = p.type === 'openmat' ? `a fait ${durationText(p.minutes)} d'open mat` : `a fait ${durationText(p.minutes)} de JJB`;
+    return what + (details.length ? ' : ' + details.join(', ') : '');
+  }
+  if (a.kind === 'session') {
+    const parts = [nPlural(p.sets || 0, 'série', 'séries')];
+    return `a fait sa prépa (${p.label || 'Prépa'}) : ${parts[0]}${p.minutes ? ` en ${p.minutes} min` : ''}`;
+  }
+  if (a.kind === 'belt') {
+    const label = String(p.beltLabel || '').toLowerCase();
+    if (!p.stripes) return `passe ceinture ${label}`;
+    return `gagne sa ${p.stripes === 1 ? '1re' : p.stripes + 'e'} barrette de ceinture ${label}`;
+  }
+  if (a.kind === 'medal') return `gagne la médaille « ${p.name} »`;
+  if (a.kind === 'flame') return `tient sa flamme depuis ${p.days} jours`;
+  if (a.kind === 'challenge') return p.text || 'a relevé un défi';
+  return 'a progressé';
+}
+
+function timeAgo(t, now = Date.now()) {
+  const s = Math.max(0, (now - t) / 1000);
+  if (s < 60) return 'à l\'instant';
+  if (s < 3600) return `il y a ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `il y a ${Math.floor(s / 3600)} h`;
+  if (s < 2 * 86400) return 'hier';
+  return `il y a ${Math.floor(s / 86400)} jours`;
 }
 
 /* ---------- Serveur ---------- */
@@ -163,6 +266,39 @@ async function socialFetchFriends() {
   return rows || [];
 }
 
+// Publie dans mon fil ce qui est nouveau (séances, JJB, ceinture, médailles, flamme).
+async function socialPublish() {
+  const p = loadProfile();
+  const t = await socialToken();
+  if (!p || !t) return;
+  const items = feedItems(settings, loadHistory(), loadMats(), new Date());
+  const { publish, published } = activitiesToPublish(items, readJson(PUBLISHED_KEY), Date.now());
+  if (publish.length) {
+    await supaFetch('/rest/v1/activities?on_conflict=user_id,key', {
+      method: 'POST',
+      token: t.token,
+      headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      body: publish.map((i) => ({ user_id: t.id, key: i.key, kind: i.kind, payload: i.payload, created_at: new Date(i.at).toISOString() })),
+    });
+  }
+  writeJson(PUBLISHED_KEY, published);
+}
+
+// Les 50 dernières activités visibles (les miennes et celles de mes amis), avec leurs « Oss ».
+async function socialFetchFeed() {
+  const t = await socialToken();
+  if (!t) return [];
+  const rows = await supaFetch('/rest/v1/activities?select=id,user_id,kind,payload,created_at,reactions(user_id)&order=created_at.desc&limit=50', { token: t.token });
+  writeJson(FEED_KEY, rows || []);
+  return rows || [];
+}
+
+async function socialOss(activityId, on) {
+  const t = await socialToken();
+  if (on) await supaFetch('/rest/v1/reactions', { method: 'POST', token: t.token, headers: { Prefer: 'return=minimal' }, body: { activity_id: activityId, user_id: t.id } });
+  else await supaFetch(`/rest/v1/reactions?activity_id=eq.${activityId}&user_id=eq.${t.id}`, { method: 'DELETE', token: t.token });
+}
+
 const ADD_FRIEND_ERRORS = {
   not_found: 'Aucun pratiquant avec ce code. Vérifie-le avec ton ami.',
   self: 'C\'est ton propre code !',
@@ -212,6 +348,49 @@ function boardRow(r) {
   who.append(el('span', 'board-sub', sub.join(', ')));
   li.append(who, el('span', 'board-value', metricText(social.metric, r.value)));
   return li;
+}
+
+function feedRow(a, names, myId, now) {
+  const li = el('li', 'feed-row');
+  li.dataset.activity = a.id;
+  const who = names.get(a.user_id) || { pseudo: '?', stats: {} };
+  const av = el('span', 'board-avatar', who.pseudo.charAt(0));
+  av.setAttribute('aria-hidden', 'true');
+  if (who.stats && who.stats.belt && typeof BELT_COLORS === 'object') av.style.setProperty('--belt', BELT_COLORS[who.stats.belt.belt] || BELT_COLORS.blanche);
+  const body = el('div', 'feed-body');
+  const line = el('p', 'feed-text');
+  line.append(el('strong', null, a.user_id === myId ? `${who.pseudo} (toi)` : who.pseudo), ' ', activityText(a));
+  body.append(line, el('span', 'feed-time', timeAgo(Date.parse(a.created_at), now)));
+  const oss = a.reactions || [];
+  const mine = oss.some((r) => r.user_id === myId);
+  let b;
+  if (a.user_id === myId) {
+    b = el('span', 'oss-count', oss.length ? `Oss ${oss.length}` : '');
+  } else {
+    b = el('button', 'oss-btn', oss.length ? `Oss ${oss.length}` : 'Oss');
+    b.type = 'button';
+    b.dataset.oss = a.id;
+    b.setAttribute('aria-pressed', mine);
+  }
+  li.append(av, body, b);
+  return li;
+}
+
+function feedCard(rows, profile) {
+  const card = el('div', 'card social-feed');
+  card.append(el('h2', null, 'Fil des amis'));
+  const feed = readJson(FEED_KEY) || [];
+  if (!feed.length) {
+    card.append(el('p', 'muted small', 'Les séances, le JJB et les médailles de tes amis apparaîtront ici. Envoie-leur un « Oss » pour les encourager.'));
+    return card;
+  }
+  const names = new Map(rows.map((r) => [r.user_id, r]));
+  const ul = el('ul', 'feed');
+  ul.id = 'feed';
+  const now = Date.now();
+  ul.append(...feed.slice(0, 30).map((a) => feedRow(a, names, profile.user_id, now)));
+  card.append(ul);
+  return card;
 }
 
 function renderSocial() {
@@ -275,6 +454,7 @@ function renderSocial() {
     if (!friends.length) board.append(el('p', 'muted small', 'Tu es seul pour l\'instant : invite un partenaire avec ton code ci-dessous.'));
     if (social.error) board.append(el('p', 'onboard-error', social.error));
     nodes.push(board);
+    nodes.push(feedCard(rows, profile));
 
     const inv = el('div', 'card social-invite');
     inv.append(el('h2', null, 'Ajouter un ami'));
@@ -341,6 +521,8 @@ async function refreshSocial() {
       await socialPushStats();
       await socialFetchFriends();
       await socialHandlePending();
+      // Le fil ne doit pas bloquer le classement s'il échoue.
+      try { await socialPublish(); await socialFetchFeed(); } catch (e) { if (!e.info) throw e; }
     }
     social.error = '';
   } catch (e) {
@@ -431,6 +613,22 @@ function initSocialUI() {
         writeJson(FRIENDS_KEY, loadFriendsCache().filter((r) => r.user_id !== b.dataset.remove));
         renderSocial();
       } catch { toast('Impossible pour le moment'); }
+    } else if (t.closest('[data-oss]')) {
+      const b = t.closest('[data-oss]');
+      const id = Number(b.dataset.oss);
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      const me = loadSession().user.id;
+      const update = (add) => writeJson(FEED_KEY, (readJson(FEED_KEY) || []).map((a) => (a.id !== id ? a : {
+        ...a, reactions: add ? [...(a.reactions || []).filter((r) => r.user_id !== me), { user_id: me }] : (a.reactions || []).filter((r) => r.user_id !== me),
+      })));
+      update(on);
+      renderSocial();
+      if (on) {
+        if (typeof playSfx === 'function') playSfx('coin');
+        const nb = document.querySelector(`[data-oss="${id}"]`);
+        if (nb) nb.classList.add('oss-pop');
+      }
+      try { await socialOss(id, on); } catch { update(!on); renderSocial(); toast('Pas de connexion : « Oss » non envoyé'); }
     } else if (t.closest('#renamePseudo')) {
       const next = prompt('Nouveau pseudo (3 à 20 caractères)', loadProfile().pseudo);
       if (next == null) return;

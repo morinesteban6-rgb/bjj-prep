@@ -65,3 +65,59 @@ test('classement : semaine en cours seulement, moi repéré, égalités par pseu
   const days = leaderboard(rows, 'a', 'daysWeek', '2026-12-14');
   assert.strictEqual(days[0].pseudo, 'lea');
 });
+
+const F = () => loadScripts(FILES, ['feedItems', 'activitiesToPublish', 'activityText', 'timeAgo', 'sanitizeSettings'], { URLSearchParams });
+const sess = (date, min = 45) => ({ id: 's' + date, date, startedAt: Date.parse(date + 'T08:00:00'), finishedAt: Date.parse(date + 'T08:00:00') + min * 60000, label: 'Prépa complète', exercises: [{ log: [{}, {}] }, { log: [{}] }] });
+
+test('fil : séances et entraînements récents, sans les notes', () => {
+  const { feedItems, sanitizeSettings } = F();
+  const m = { ...mat('2026-12-16', 90, 'Kimura secrète'), rounds: 5, subsFor: 2 };
+  const items = feedItems(sanitizeSettings({ configured: true }), [sess('2026-12-17'), sess('2026-11-01')], [m], new Date('2026-12-17T20:00:00'));
+  const keys = items.map((i) => i.key);
+  assert.ok(keys.includes('h:s2026-12-17'));
+  assert.ok(keys.includes('m:' + m.id));
+  assert.ok(!keys.includes('h:s2026-11-01'), 'trop vieux pour le fil');
+  const mi = items.find((i) => i.kind === 'mat');
+  assert.strictEqual([mi.payload.minutes, mi.payload.rounds, mi.payload.subsFor, mi.payload.type].join(), '90,5,2,cours');
+  assert.ok(!JSON.stringify(items).includes('Kimura'));
+  const si = items.find((i) => i.kind === 'session');
+  assert.strictEqual([si.payload.minutes, si.payload.sets, si.payload.exercises].join(), '45,3,2');
+  assert.ok(items.some((i) => i.kind === 'belt'));
+});
+
+test('fil : la première fois, rien d\'ancien n\'est publié ; ensuite seulement le nouveau', () => {
+  const { activitiesToPublish } = F();
+  const now = Date.parse('2026-12-17T20:00:00');
+  const items = [
+    { key: 'h:old', kind: 'session', at: now - 5 * 86400e3 },
+    { key: 'm:new', kind: 'mat', at: now - 3600e3 },
+    { key: 'belt:3', kind: 'belt', at: now },
+  ];
+  const first = activitiesToPublish(items, null, now);
+  assert.strictEqual(first.publish.map((i) => i.key).join(), 'm:new');
+  assert.strictEqual(first.published.sort().join(), 'belt:3,h:old,m:new');
+  const next = activitiesToPublish([...items, { key: 'medal:x', kind: 'medal', at: now }], first.published, now);
+  assert.strictEqual(next.publish.map((i) => i.key).join(), 'medal:x');
+});
+
+test('fil : phrases en français', () => {
+  const { activityText } = F();
+  assert.strictEqual(activityText({ kind: 'mat', payload: { minutes: 90, type: 'cours', rounds: 5, subsFor: 2 } }), 'a fait 1 h 30 de JJB : 5 rounds, 2 soumissions placées');
+  assert.strictEqual(activityText({ kind: 'mat', payload: { minutes: 45, type: 'openmat' } }), 'a fait 45 min d\'open mat');
+  assert.strictEqual(activityText({ kind: 'mat', payload: { minutes: 120, type: 'compet', wins: 3, medal: 'or' } }), 'était en compétition : 3 victoires, médaille d\'or');
+  assert.strictEqual(activityText({ kind: 'session', payload: { label: 'Prépa complète', minutes: 45, sets: 18 } }), 'a fait sa prépa (Prépa complète) : 18 séries en 45 min');
+  assert.strictEqual(activityText({ kind: 'belt', payload: { beltLabel: 'Bleue', stripes: 0 } }), 'passe ceinture bleue');
+  assert.strictEqual(activityText({ kind: 'belt', payload: { beltLabel: 'Blanche', stripes: 2 } }), 'gagne sa 2e barrette de ceinture blanche');
+  assert.strictEqual(activityText({ kind: 'medal', payload: { name: 'Premier pas' } }), 'gagne la médaille « Premier pas »');
+  assert.strictEqual(activityText({ kind: 'flame', payload: { days: 30 } }), 'tient sa flamme depuis 30 jours');
+});
+
+test('fil : il y a combien de temps', () => {
+  const { timeAgo } = F();
+  const now = Date.parse('2026-12-17T20:00:00');
+  assert.strictEqual(timeAgo(now - 30e3, now), 'à l\'instant');
+  assert.strictEqual(timeAgo(now - 5 * 60e3, now), 'il y a 5 min');
+  assert.strictEqual(timeAgo(now - 3 * 3600e3, now), 'il y a 3 h');
+  assert.strictEqual(timeAgo(now - 30 * 3600e3, now), 'hier');
+  assert.strictEqual(timeAgo(now - 4 * 86400e3, now), 'il y a 4 jours');
+});

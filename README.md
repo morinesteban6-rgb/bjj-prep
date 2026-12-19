@@ -104,3 +104,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] 0.75.1 : écran « Vérifie tes e-mails » : bouton « J'ai déjà un compte : me connecter » (e-mail déjà rempli), pour qui a déjà activé son compte
 - [x] 0.75.2 : « Mot de passe oublié ? » : confirmation affichée sur l'écran de connexion (les messages passaient derrière), parcours du lien « nouveau mot de passe » testé
 - [x] Étape 76 : social, partie 1 : onglet Amis, pseudo, code ami (OSS-XXXXXX) et lien d'invitation, classement de la semaine entre amis (XP, jours, activités), retirer un ami ; poids, taille et notes jamais partagés (tables dans supabase/social.sql)
+- [x] Étape 77 : social, partie 2 : fil des amis (séances, JJB, compétitions, ceinture, médailles, flamme) et « Oss » pour encourager ; jamais les notes ni les zones ; première connexion : seules les 48 dernières heures partent
