@@ -9,6 +9,8 @@
 
 const ICONS = {
   // Onglets
+  accueil: '<path d="M3.5 11L12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5.5h4V20"/>',
+  perso: '<circle cx="12" cy="8.5" r="4.5"/><path d="M4 21c.6-4.3 3.9-7 8-7s7.4 2.7 8 7"/>',
   seance: '<path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9"/><circle cx="12" cy="15" r="6"/>',
   historique: '<path d="M4 4v16h16"/><path d="M7.5 15l3.5-4 3 2.5 5-6"/>',
   profil: '<path d="M2 6.5h7.5M14.5 6.5H22M2 10.5h7.5M14.5 10.5H22"/><rect x="9.5" y="4.5" width="5" height="8" rx="1"/><path d="M10.5 12.5L7.5 20.5l3 .5 1.5-5.5M13.5 12.5l3 8-3 .5-1.5-5.5"/>',

@@ -60,7 +60,12 @@ function profileHero(state) {
   purse.id = 'heroCoins';
   actions.append(edit, purse);
   info.append(actions);
-  card.append(fig, info, row);
+  const gear = iconEl('button', 'hero-gear', 'reglages', '');
+  gear.type = 'button';
+  gear.id = 'openSettings';
+  gear.dataset.goto = 'reglages';
+  gear.setAttribute('aria-label', 'Réglages');
+  card.append(gear, fig, info, row);
   return card;
 }
 

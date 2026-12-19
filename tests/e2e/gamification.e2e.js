@@ -58,7 +58,7 @@ async function waitForServer(url) {
     };
 
     // Réglages : poids de corps
-    await page.click('.navbtn[data-view=reglages]');
+    await page.evaluate(() => showView('reglages'));
     await page.fill('#bodyweight', '77.5');
     await page.press('#bodyweight', 'Enter');
     await page.locator('#bodyweight').blur();
@@ -66,7 +66,7 @@ async function waitForServer(url) {
 
     // Séance complète, toutes les séries faites
     await page.click('.navbtn[data-view=seance]');
-    await page.click('#startBtn');
+    await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.click('#startBtn');
     for (let guard = 0; guard < 300; guard++) {
       if (await page.isVisible('[data-act=save]')) break;
       for (const act of ['done', 'starttimer', 'stoptimer', 'skiprest']) {
@@ -90,7 +90,7 @@ async function waitForServer(url) {
 
     // Entraînement de JJB d'1 h 30
     await page.click('.navbtn[data-view=seance]');
-    await page.click('#matBtn');
+    await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.click('#matBtn');
     assert.ok(await page.isHidden('#matOtherRow'), 'le champ « autre durée » est caché tant que « Autre » n\'est pas choisi');
     await page.click('[data-mat=minutes] [data-value="90"]');
     assert.strictEqual(await page.getAttribute('#matDetails', 'open'), null, 'détails repliés par défaut');
@@ -113,7 +113,7 @@ async function waitForServer(url) {
     await tech.locator('summary').click();
     await tech.locator('[data-review]').click();
     await page.click('.navbtn[data-view=seance]');
-    await page.click('#matBtn');
+    await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.click('#matBtn');
     await page.click('#matDetails summary');
     assert.strictEqual((await page.$$eval('#matReview .chip', (els) => els.map((e) => e.textContent))).join('|'), 'Kimura');
     await page.click('#matReview .chip');
@@ -122,13 +122,13 @@ async function waitForServer(url) {
 
     // Objectif compétition : compte à rebours et prépa adaptée
     assert.ok(await page.isHidden('#compCard'), 'pas de compte à rebours sans date');
-    await page.click('.navbtn[data-view=reglages]');
+    await page.evaluate(() => showView('reglages'));
     await page.fill('#compDate', '2027-01-16');
     await page.dispatchEvent('#compDate', 'change');
     await page.click('.navbtn[data-view=seance]');
     assert.match(await page.textContent('#compCard'), /Compétition dans 4 semaines/);
     assert.ok((await page.textContent('#sessionBlocks')).includes('Cardio compét'), 'bloc cardio en prépa compét');
-    await page.click('.navbtn[data-view=reglages]');
+    await page.evaluate(() => showView('reglages'));
     await page.click('#compClear');
     await page.click('.navbtn[data-view=seance]');
     assert.ok(await page.isHidden('#compCard'), 'date effacée');
@@ -138,7 +138,7 @@ async function waitForServer(url) {
     assert.ok(await page.isVisible('#shareWeekBtn'));
 
     // Bilan du mois dans l'Historique
-    await page.click('.navbtn[data-view=historique]');
+    await page.evaluate(() => showView('historique'));
     assert.strictEqual(await page.textContent('#monthTitle'), 'Décembre 2026');
     assert.match(await page.textContent('#monthCard'), /activités/);
     await page.click('.navbtn[data-view=seance]');
@@ -148,7 +148,7 @@ async function waitForServer(url) {
     assert.ok(await page.isVisible('#weekList li:first-child .week-done'), 'aujourd\'hui coché');
 
     // Suivi du poids : une pesée dans Réglages, la carte Poids apparaît dans Profil
-    await page.click('.navbtn[data-view=reglages]');
+    await page.evaluate(() => showView('reglages'));
     await page.fill('#bodyweight', '79.5');
     await page.dispatchEvent('#bodyweight', 'change');
     await page.click('.navbtn[data-view=profil]');
@@ -156,9 +156,9 @@ async function waitForServer(url) {
     await page.click('.navbtn[data-view=seance]');
 
     // Temps disponible : la séance se raccourcit
-    await page.click('#timeChips [data-value="20"]');
+    await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.click('#timeChips [data-value="20"]');
     assert.ok(Number((await page.textContent('#sessionMinutes')).match(/\d+/)[0]) <= 20, 'séance de 20 min');
-    await page.click('#timeChips [data-value="0"]');
+    await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.click('#timeChips [data-value="0"]');
 
     // Échauffement avant le JJB : séance guidée courte
     assert.match(await page.textContent('#warmupBtn'), /Échauffement avant le JJB/);
@@ -166,7 +166,7 @@ async function waitForServer(url) {
     assert.match(await page.textContent('#cooldownBtn'), /Récup après le JJB \(≈ \d+ min\)/);
 
     // Chrono de rounds : 1 round de 3 min, puis noter dans le carnet
-    await page.click('#roundsBtn');
+    await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.click('#roundsBtn');
     await page.click('#roundsPresets [data-belt=bleue]');
     assert.strictEqual(await page.getAttribute('[data-rounds=roundSec] [data-value="360"]', 'aria-pressed'), 'true');
     await page.click('[data-rounds=roundSec] [data-value="180"]');
@@ -178,14 +178,14 @@ async function waitForServer(url) {
     await page.clock.runFor(10000 + 180000 + 500);
     assert.strictEqual((await page.evaluate(() => window.__beeps)).join(','), '2,1,3', 'bips du chrono');
     await page.click('.navbtn[data-view=seance]');
-    await page.click('#roundsBtn');
+    await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.click('#roundsBtn');
     assert.match(await page.textContent('#roundsDoneText'), /^1 round terminé/);
     await page.click('#roundsLog');
     assert.strictEqual(await page.inputValue('#matCounters [data-counter=rounds] input'), '1');
     await page.click('#backBtn');
 
     // Modifier un entraînement de JJB depuis l'Historique : même id, nouvelles notes.
-    await page.click('.navbtn[data-view=historique]');
+    await page.evaluate(() => showView('historique'));
     const editId = await page.evaluate(() => {
       const d = document.querySelector('#histList details.mat');
       d.open = true;
@@ -210,13 +210,13 @@ async function waitForServer(url) {
 
     // Palmarès : une compét avec médaille apparaît dans le Profil.
     await page.evaluate(() => addMat({ minutes: 120, type: 'compet', date: dateKey(new Date()), wins: 2, losses: 1, medal: 'bronze' }));
-    await page.click('.navbtn[data-view=historique]');
+    await page.evaluate(() => showView('historique'));
     await page.click('.navbtn[data-view=profil]');
     while (await page.isVisible('#celebrate')) await page.click('#celebrateNext');
     assert.match(await page.textContent('#palmares'), /2 victoires, 1 défaite · 1 bronze/);
 
     // Jours de prépa : réglage présent dans les Réglages.
-    await page.click('.navbtn[data-view=reglages]');
+    await page.evaluate(() => showView('reglages'));
     assert.strictEqual(await page.locator('[data-setting=prepDays] .chip').count(), 7);
     // Repos entre les séries : choix enregistré.
     await page.click('[data-setting=restPace] [data-value=court]');
@@ -227,13 +227,13 @@ async function waitForServer(url) {
     assert.match(await page.evaluate(() => toCsv(loadHistory(), loadMats())), /^date;activité[\s\S]*;Prépa;/);
 
     // Filtre par type dans l'Historique.
-    await page.click('.navbtn[data-view=historique]');
+    await page.evaluate(() => showView('historique'));
     await page.click('#histKinds [data-kind=mat]');
     assert.strictEqual(await page.locator('#histList > details[data-kind=prep]:not([hidden])').count(), 0);
     await page.click('#histKinds [data-kind=tout]');
     // Mes séances perso : créer, voir dans la liste, supprimer.
     await page.click('.navbtn[data-view=seance]');
-    await page.click('#templatesBtn');
+    await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.click('#templatesBtn');
     await page.click('#tplNew');
     await page.fill('#tplName', 'Grip');
     await page.selectOption('#tplAdd', 'planche');
@@ -241,7 +241,7 @@ async function waitForServer(url) {
     assert.match(await page.textContent('#tplList'), /Grip.*1 exercice/);
     await page.click('[data-tpl-delete]');
     assert.strictEqual(await page.locator('.tpl-card').count(), 0);
-    await page.click('.navbtn[data-view=historique]');
+    await page.evaluate(() => showView('historique'));
     // Semaine légère : pas proposée sans 5 semaines bien remplies.
     assert.strictEqual(await page.evaluate(() => needsDeload(loadHistory(), new Date())), false);
     // Bibliothèque : fiche perso des exercices déjà faits.
@@ -265,12 +265,12 @@ async function waitForServer(url) {
     assert.strictEqual(await page.locator('#histList [data-repeat-session]').count(), preps);
 
     // Bilan de l'année dans l'Historique.
-    await page.click('.navbtn[data-view=historique]');
+    await page.evaluate(() => showView('historique'));
     assert.ok(await page.isVisible('#yearCard'));
     assert.match(await page.textContent('#yearTitle'), /^Mon année \d{4}$/);
 
     // Calendrier du mois dans l'Historique.
-    await page.click('.navbtn[data-view=historique]');
+    await page.evaluate(() => showView('historique'));
     assert.ok(await page.locator('#monthCard .cal-day.prep').count() >= 1, 'jour de prépa marqué');
     await page.click('.navbtn[data-view=seance]');
 
@@ -284,7 +284,7 @@ async function waitForServer(url) {
     // Ajouter un exercice à la séance.
     const addId = await page.evaluate(() => [...document.querySelectorAll('#addExSelect option')].map((o) => o.value).find(Boolean));
     if (addId) {
-      await page.selectOption('#addExSelect', addId);
+      await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.selectOption('#addExSelect', addId);
       assert.match(await page.textContent('#sessionBlocks'), /Ajouts/);
       await page.evaluate(() => saveToday(dateKey(new Date()), { added: [] }));
     }
@@ -301,10 +301,10 @@ async function waitForServer(url) {
       assert.ok(await page.evaluate(() => typeof JSON.parse(localStorage.getItem('bjjprep.today')).swaps === 'object'));
     }
     if (await page.isVisible('#tiredChip')) {
-      await page.click('#tiredChip');
+      await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.click('#tiredChip');
       assert.strictEqual(await page.getAttribute('#tiredChip', 'aria-pressed'), 'true');
       assert.match(await page.textContent('#sessionReason'), /^Jour de fatigue/);
-      await page.click('#tiredChip');
+      await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.click('#tiredChip');
     }
 
     // Installer l'appli : la carte des réglages sait dans quel cas on est.
@@ -364,7 +364,7 @@ async function waitForServer(url) {
     // Étape 68 : design sport premium (fond nuit)
     assert.strictEqual(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()), '#0f1022');
     // Étape 69 : anneaux de progression (semaine, ceinture)
-    await page.click('.navbtn[data-view=seance]');
+    await page.click('.navbtn[data-view=accueil]');
     assert.ok(await page.isVisible('#flameRing svg.ring'));
     await page.click('.navbtn[data-view=profil]');
     assert.strictEqual(await page.locator('.profile-hero .belt-ring svg.ring-belt').count(), 1);
@@ -400,7 +400,7 @@ async function waitForServer(url) {
     assert.strictEqual(await fresh.evaluate(() => [settings.configured, settings.level, settings.standard].join()), 'true,debutant,f');
     // Onglet Amis : sans compte, invitation à en créer un.
     await page.click('.navbtn[data-view=amis]');
-    assert.strictEqual(await page.textContent('#viewTitle'), 'Amis');
+    assert.strictEqual(await page.textContent('#viewTitle'), 'Feed');
     assert.ok(await page.isVisible('#socialSignup'));
     // Fil d'activité : rien sans compte ; les textes partagés sont prêts.
     assert.strictEqual(await page.$$eval('#feed', (e) => e.length), 0);
@@ -447,6 +447,14 @@ async function waitForServer(url) {
     assert.strictEqual(await page.locator('.pay-grid .pay-pack').count(), 5);
     assert.match(await page.textContent('.pay-box'), /Bientôt/);
     assert.match(await page.textContent('.pay-note'), /jamais de coffre payant/);
+    // Étape 89 : Accueil (photo + XP, bourse +), onglet Ceinture avec la courbe.
+    assert.deepStrictEqual(await page.$$eval('.navbtn', (l) => l.map((b) => b.dataset.view)), ['accueil', 'seance', 'ceinture', 'amis', 'profil']);
+    await page.click('.navbtn[data-view=accueil]');
+    assert.ok(await page.isVisible('#homeAvatar svg'));
+    assert.match(await page.textContent('#homeXp'), /XP/);
+    await page.click('.navbtn[data-view=ceinture]');
+    assert.ok(await page.isVisible('#beltChart .belt-line'));
+    assert.strictEqual(await page.evaluate(() => xpCurve(loadHistory(), loadMats(), new Date(), 4)[3].xp), await page.evaluate(() => Math.round(gameState(settings, loadHistory(), loadMats(), new Date(), loadWeights()).xp)));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

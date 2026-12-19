@@ -237,7 +237,7 @@ function saveToHistory() {
   wo = null;
   saveCurrent();
   toast('Séance enregistrée');
-  showView('seance');
+  showView('accueil');
   // D'abord la récompense de la séance, puis ce qu'elle a débloqué.
   const xpAfter = gameState(settings, h, loadMats(), new Date(), loadWeights()).xp;
   const days = dayStreak(h, loadMats(), settings, new Date()).current;

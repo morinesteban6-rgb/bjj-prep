@@ -297,7 +297,7 @@ function endOnboarding() {
   closeOnboarding();
   renderSettings();
   if (typeof renderAccount === 'function') renderAccount();
-  showView(onboard.from === 'settings' ? location.hash.slice(1) : 'seance');
+  showView(onboard.from === 'settings' ? location.hash.slice(1) : 'accueil');
 }
 
 // Après les questions : créer un compte, sauf si on est déjà connecté.
@@ -309,7 +309,7 @@ function afterQuestions() {
 function onboardAfterImport() {
   if (!document.getElementById('onboard').hidden && !onboardNeeded(settings, loadHistory(), loadMats())) {
     closeOnboarding();
-    showView('seance');
+    showView('accueil');
   }
 }
 

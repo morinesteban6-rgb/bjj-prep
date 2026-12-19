@@ -1,13 +1,13 @@
 'use strict';
 
-const APP_VERSION = '0.88.0';
+const APP_VERSION = '0.89.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
-const VIEWS = ['seance', 'historique', 'profil', 'techniques', 'records', 'seances', 'seanceEdit', 'jjb', 'rounds', 'amis', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
+const VIEWS = ['accueil', 'seance', 'ceinture', 'historique', 'profil', 'techniques', 'records', 'seances', 'seanceEdit', 'jjb', 'rounds', 'amis', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
 
 function showView(name) {
-  if (!VIEWS.includes(name)) name = 'seance';
+  if (!VIEWS.includes(name)) name = 'accueil';
   for (const v of VIEWS) {
     document.getElementById('view-' + v).hidden = v !== name;
   }
@@ -17,7 +17,8 @@ function showView(name) {
   back.hidden = !parent;
   back.dataset.goto = parent || '';
   if (name === 'bibliotheque') renderLibrary();
-  if (name === 'seance') renderSession();
+  if (name === 'seance' || name === 'accueil') renderSession();
+  if (name === 'ceinture') renderBeltTab();
   if (name === 'historique') renderHistory();
   if (name === 'profil') renderProfile();
   if (name === 'techniques') renderTechniques();
@@ -30,8 +31,12 @@ function showView(name) {
   onWorkoutView(name === 'workout');
   onRoundsView(name === 'rounds');
   document.body.classList.toggle('in-workout', name === 'workout');
+  document.body.classList.toggle('on-home', name === 'accueil');
+  // L'onglet allumé est celui de l'écran racine (Sauvegarde → Réglages → Profil).
+  let root = name;
+  while (document.getElementById('view-' + root).dataset.parent) root = document.getElementById('view-' + root).dataset.parent;
   for (const b of document.querySelectorAll('.navbtn')) {
-    if (b.dataset.view === (parent || name)) b.setAttribute('aria-current', 'page');
+    if (b.dataset.view === root) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   }
   document.getElementById('viewTitle').textContent =
@@ -595,8 +600,9 @@ for (const [id, gen] of QUICK_SESSIONS) {
 function renderSession() {
   const box = document.getElementById('sessionBox');
   renderQuickButtons();
+  renderHomeTop();
   document.getElementById('templatesBtn').hidden = !settings.configured;
-  if (!settings.configured) { box.hidden = true; return; }
+  if (!settings.configured) { box.hidden = true; document.getElementById('homeBox').hidden = true; return; }
   const now = new Date();
   const choice = todayState(dateKey(now));
   let session = generateSession(settings, now, choice.shuffle);
@@ -667,8 +673,57 @@ function renderSession() {
   }
   const today = dateKey(now);
   renderBackupReminder();
-  document.getElementById('doneToday').hidden = !loadHistory().some((h) => h.date === today);
+  const done = loadHistory().some((h) => h.date === today);
+  document.getElementById('doneToday').hidden = !done;
+  renderHomeSession(session, done);
 }
+
+/* ---------- Accueil ---------- */
+
+// Haut de l'accueil : photo du perso, barre d'XP de la ceinture, bourse avec un « + ».
+function renderHomeTop() {
+  const state = gameState(settings, loadHistory(), loadMats(), new Date(), loadWeights());
+  const b = state.belt;
+  const av = document.getElementById('homeAvatar');
+  av.innerHTML = myMascot('idle', 'Mon profil');
+  av.dataset.rarity = bestRarity(loadChests(), myAvatar());
+  const xp = document.getElementById('homeXp');
+  xp.style.setProperty('--belt-color', BELT_COLORS[b.belt] || BELT_COLORS.blanche);
+  const bar = el('div', 'home-bar');
+  bar.setAttribute('role', 'progressbar');
+  bar.setAttribute('aria-label', `Ceinture ${b.beltLabel.toLowerCase()}, ${Math.round(b.progress * 100)} % vers la suite`);
+  bar.setAttribute('aria-valuenow', String(Math.round(b.progress * 100)));
+  const fill = el('span', 'home-fill');
+  fill.style.width = `${Math.round(b.progress * 100)}%`;
+  bar.append(fill);
+  xp.replaceChildren(bar, el('p', 'home-xp-text', `${fmtInt(Math.round(state.xp))} XP`));
+  const { coins } = shopWallet();
+  const purse = document.getElementById('homeCoins');
+  purse.setAttribute('aria-label', `${fmtCoins(coins)}, ouvrir la boutique`);
+  purse.replaceChildren(icon('coffre'), el('span', 'home-coins-n', fmtInt(coins)), el('span', 'home-plus', '+'));
+}
+
+function fmtInt(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+}
+
+// Carte « Ta séance du jour » : le résumé, le détail est dans l'onglet Séance.
+function renderHomeSession(session, done) {
+  document.getElementById('homeBox').hidden = false;
+  document.getElementById('homeDay').textContent = 'Ta séance du jour · ' + session.dayName;
+  document.getElementById('homeLabel').textContent = session.label;
+  document.getElementById('homeMinutes').textContent = '≈ ' + session.minutes + ' min';
+  document.getElementById('homeState').hidden = !done;
+  const go = document.getElementById('homeGo');
+  if (wo) setIconText(go, 'play', 'Reprendre ma séance');
+  else setIconText(go, done ? 'seance' : 'play', done ? 'Revoir ma séance' : 'Voir ma séance');
+}
+
+document.getElementById('homeCoins').addEventListener('click', () => {
+  profileTab = 'boutique';
+  shopTab = 'coins';
+  showView('profil');
+});
 
 // Liste « Ajouter un exercice » : ceux qui conviennent et ne sont pas déjà dans la séance, par famille.
 function renderAddExercise(session) {

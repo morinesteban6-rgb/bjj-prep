@@ -357,7 +357,7 @@ function initMatUI() {
       return;
     }
     toast('Entraînement enregistré');
-    showView('seance');
+    showView('accueil');
     if (typeof checkAchievements === 'function') checkAchievements();
     if (cardsBefore) announceCards(cardsBefore);
   });
