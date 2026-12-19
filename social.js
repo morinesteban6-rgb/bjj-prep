@@ -66,7 +66,7 @@ function publicStats(s, history, mats, today = new Date(), chests = null) {
     medals: state.medals.filter((m) => m.earned).map((m) => m.id),
     cards: { total: cards.length, rare: count('rare'), epique: count('epique'), legendaire: count('legendaire') },
     outfit: chests && typeof chestOutfit === 'function' ? chestOutfit(chests) : null,
-    avatar: s.avatar || null,
+    avatar: s.avatar && typeof sanitizeAvatar === 'function' ? sanitizeAvatar(s.avatar, chests && chests.shop ? chests.shop : []) : null,
   };
 }
 

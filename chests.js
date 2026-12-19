@@ -172,18 +172,58 @@ const UNLOCKS = [
   { id: 'nogi_bleu', kind: 'gi', name: 'No-gi bleu', nogi: true, front: '#1d3bff', back: '#1229b8', shorts: '#ffe14d' },
   { id: 'gi_violet', kind: 'gi', name: 'Kimono violet', front: '#6b2fbf', back: '#4a1f88' },
 ];
+// Boutique : achetés avec les pièces (1 pièce pour 20 XP, plus les coffres en trop).
+const SHOP_ITEMS = [
+  // Kimonos
+  { id: 'gi_marine', kind: 'gi', name: 'Kimono marine', price: 30, front: '#1f2f5c', back: '#121d3d' },
+  { id: 'gi_olive', kind: 'gi', name: 'Kimono olive', price: 35, front: '#5c6b3a', back: '#3d4826' },
+  { id: 'gi_rose', kind: 'gi', name: 'Kimono rose', price: 40, front: '#ff8fb8', back: '#d9638f' },
+  { id: 'gi_violet', kind: 'gi', name: 'Kimono violet', price: 45, front: '#7a4bff', back: '#5530c7' },
+  { id: 'gi_glace', kind: 'gi', name: 'Kimono glace', price: 60, front: '#bfefff', back: '#7fcde8' },
+  { id: 'gi_or', kind: 'gi', name: 'Kimono or', price: 90, front: '#f0c46c', back: '#c79a3c' },
+  // No-gi (rashguard + short)
+  { id: 'rash_noir', kind: 'gi', name: 'Rashguard noir et rouge', price: 30, nogi: true, front: '#26262e', back: '#e4002b', shorts: '#14141a' },
+  { id: 'rash_bleu', kind: 'gi', name: 'Rashguard bleu', price: 35, nogi: true, front: '#2f6fd6', back: '#ffffff', shorts: '#1b2b4f' },
+  { id: 'rash_blanc', kind: 'gi', name: 'Rashguard blanc', price: 40, nogi: true, front: '#f4f4fa', back: '#6a48f5', shorts: '#2b2b33' },
+  { id: 'rash_neon', kind: 'gi', name: 'Rashguard néon', price: 60, nogi: true, front: '#7dff6f', back: '#17132e', shorts: '#17132e' },
+  // Accessoires (un à la fois)
+  { id: 'casquette', kind: 'acc', name: 'Casquette', price: 25 },
+  { id: 'lunettes', kind: 'acc', name: 'Lunettes de soleil', price: 30 },
+  { id: 'oreilles', kind: 'acc', name: 'Protège-oreilles', price: 35 },
+  { id: 'chaine', kind: 'acc', name: 'Chaîne en or', price: 50 },
+  { id: 'couronne', kind: 'acc', name: 'Couronne de champion', price: 120 },
+  // Couleurs rares (cheveux, yeux, peau)
+  { id: 'cheveux_rose', kind: 'hair', name: 'Cheveux rose néon', price: 40, color: '#ff4fa3' },
+  { id: 'cheveux_glace', kind: 'hair', name: 'Cheveux bleu glace', price: 40, color: '#6fd3ff' },
+  { id: 'cheveux_violet', kind: 'hair', name: 'Cheveux violets', price: 45, color: '#9d86ff' },
+  { id: 'cheveux_vert', kind: 'hair', name: 'Cheveux vert toxique', price: 45, color: '#7dff6f' },
+  { id: 'yeux_or', kind: 'eyes', name: 'Yeux dorés', price: 35, color: '#f0c46c' },
+  { id: 'yeux_rouge', kind: 'eyes', name: 'Yeux rouges', price: 35, color: '#ff3355' },
+  { id: 'yeux_violet', kind: 'eyes', name: 'Yeux violets', price: 35, color: '#b08cff' },
+  { id: 'peau_bleue', kind: 'skin', name: 'Peau bleue (légende)', price: 150, color: '#6fa8ff' },
+  // Animations de victoire
+  { id: 'vic_tour', kind: 'victory', name: 'Tour sur soi', price: 40 },
+  { id: 'vic_danse', kind: 'victory', name: 'Petite danse', price: 45 },
+  { id: 'vic_oss', kind: 'victory', name: 'Salut « Oss »', price: 50 },
+  { id: 'vic_flex', kind: 'victory', name: 'Biceps', price: 60 },
+];
+const shopItem = (id) => SHOP_ITEMS.find((i) => i.id === id);
+
 const OUTFIT_KINDS = ['gi', 'band', 'bg'];
 
 function sanitizeChests(v) {
-  const s = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [] };
+  const s = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null };
   if (!v || typeof v !== 'object') return s;
+  if (Number.isInteger(v.opened) && v.opened > 0) s.opened = Math.min(v.opened, UNLOCKS.length);
   // Défis entre amis gagnés (identifiants) : un coffre chacun.
   if (Array.isArray(v.duels)) s.duels = [...new Set(v.duels.filter((d) => typeof d === 'string' && d))].slice(-1000);
-  if (Number.isInteger(v.opened) && v.opened > 0) s.opened = Math.min(v.opened, UNLOCKS.length);
-  const owned = UNLOCKS.slice(0, s.opened);
+  if (Array.isArray(v.shop)) s.shop = SHOP_ITEMS.map((i) => i.id).filter((id) => v.shop.includes(id));
+  const owned = [...UNLOCKS.slice(0, s.opened), ...SHOP_ITEMS.filter((i) => s.shop.includes(i.id))];
   for (const k of OUTFIT_KINDS) if (owned.some((u) => u.kind === k && u.id === v[k])) s[k] = v[k];
+  for (const k of ['acc', 'victory']) if (owned.some((u) => u.kind === k && u.id === v[k])) s[k] = v[k];
   if (Array.isArray(v.titles)) s.titles = TITLES.map((t) => t.id).filter((id) => v.titles.includes(id));
-  s.spent = TITLES.filter((t) => s.titles.includes(t.id)).reduce((n, t) => n + t.price, 0);
+  s.spent = TITLES.filter((t) => s.titles.includes(t.id)).reduce((n, t) => n + t.price, 0)
+    + SHOP_ITEMS.filter((i) => s.shop.includes(i.id)).reduce((n, i) => n + i.price, 0);
   if (s.titles.includes(v.title)) s.title = v.title;
   return s;
 }
@@ -203,16 +243,25 @@ const TITLES = [
   { id: 'legende', name: 'Légende du club', price: 8 },
 ];
 
-function coinsOf(s, earned) {
-  return Math.max(0, earned - UNLOCKS.length - s.spent);
+function coinsOf(s, earned, xp = 0) {
+  return Math.max(0, Math.floor(xp / 20) + Math.max(0, earned - UNLOCKS.length) - s.spent);
 }
 
 // Nouvel état après achat (titre porté tout de suite), ou null si impossible.
-function buyTitle(s, earned, id) {
+function buyTitle(s, earned, id, xp = 0) {
   const t = TITLES.find((x) => x.id === id);
-  if (!t || s.titles.includes(id) || coinsOf(s, earned) < t.price) return null;
+  if (!t || s.titles.includes(id) || coinsOf(s, earned, xp) < t.price) return null;
   const titles = TITLES.map((x) => x.id).filter((x) => x === id || s.titles.includes(x));
   return { ...s, titles, spent: s.spent + t.price, title: id };
+}
+
+// Achat dans la boutique : l'objet est porté tout de suite (tenue, accessoire, victoire).
+function buyItem(s, earned, xp, id) {
+  const item = shopItem(id);
+  if (!item || s.shop.includes(id) || coinsOf(s, earned, xp) < item.price) return null;
+  const next = { ...s, shop: [...s.shop, id], spent: s.spent + item.price };
+  if (['gi', 'acc', 'victory'].includes(item.kind)) next[item.kind] = id;
+  return next;
 }
 
 function loadChests() {
@@ -224,9 +273,12 @@ function saveChests(s) {
 
 // Couleurs à passer au dessin du personnage.
 function chestOutfit(s) {
-  const gi = UNLOCKS.find((u) => u.id === s.gi);
+  const gi = UNLOCKS.find((u) => u.id === s.gi) || shopItem(s.gi);
   const band = UNLOCKS.find((u) => u.id === s.band);
-  return { gi: gi ? { front: gi.front, back: gi.back, nogi: !!gi.nogi, shorts: gi.shorts || null } : GI_WHITE, band: band ? band.color : null, bg: s.bg || null };
+  return {
+    gi: gi ? { front: gi.front, back: gi.back, nogi: !!gi.nogi, shorts: gi.shorts || null } : GI_WHITE,
+    band: band ? band.color : null, bg: s.bg || null, acc: s.acc || null, victory: s.victory || null,
+  };
 }
 
 // Coffres gagnés pas encore ouverts (0 quand tout est débloqué).

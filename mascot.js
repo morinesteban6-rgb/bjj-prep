@@ -37,10 +37,18 @@ const AVATAR_EYES = [
 const DEFAULT_AVATAR = { skin: 'dore', hair: 'brun', style: 'court', eyes: 'marron' };
 const AVATAR_PARTS = { skin: AVATAR_SKINS, hair: AVATAR_HAIR_COLORS, style: AVATAR_STYLES, eyes: AVATAR_EYES };
 
-function sanitizeAvatar(v) {
+// Couleurs rares de la boutique (chests.js) : peau, cheveux, yeux.
+const avatarRare = (part) => (typeof SHOP_ITEMS === 'object' ? SHOP_ITEMS.filter((i) => i.kind === part) : []);
+const avatarChoices = (part) => [...AVATAR_PARTS[part], ...avatarRare(part)];
+
+// owned : achats de la boutique ; sans cette liste (fiche d'un ami), toute couleur connue est gardée.
+function sanitizeAvatar(v, owned = null) {
   const a = { ...DEFAULT_AVATAR };
   if (!v || typeof v !== 'object') return a;
-  for (const [k, list] of Object.entries(AVATAR_PARTS)) if (list.some((x) => x.id === v[k])) a[k] = v[k];
+  for (const k of Object.keys(AVATAR_PARTS)) {
+    if (AVATAR_PARTS[k].some((x) => x.id === v[k])) a[k] = v[k];
+    else if (avatarRare(k).some((x) => x.id === v[k]) && (!owned || owned.includes(v[k]))) a[k] = v[k];
+  }
   return a;
 }
 
@@ -71,6 +79,19 @@ const MASCOT_POSES = {
   effort: { l: [[56, 124], [36, 140], [46, 116]], r: [[144, 124], [164, 140], [154, 116]], face: 'grit', front: true },
 };
 
+// Accessoires de la boutique, dessinés par-dessus la tête (ou le cou pour la chaîne).
+const MASCOT_ACC = {
+  casquette: () => `<path d="M64 54 C62 22 138 22 136 54 C120 48 80 48 64 54Z" fill="#e4002b" ${mStroke()}/><path d="M120 50 L160 54 C160 60 150 62 136 58Z" fill="#a3001f" ${mStroke(3.5)}/><circle cx="100" cy="30" r="3" fill="#fff"/>`,
+  lunettes: () => `<g fill="#17132e" ${mStroke(3)}><rect x="75" y="64" width="24" height="15" rx="6"/><rect x="101" y="64" width="24" height="15" rx="6"/></g><path d="M99 69 L101 69 M69 68 L75 68 M125 68 L131 68" ${mStroke(3)}/><path d="M80 68 L86 68 M106 68 L112 68" stroke="#8fd3ff" stroke-width="2.5" stroke-linecap="round"/>`,
+  oreilles: () => `<path d="M66 72 C62 30 138 30 134 72" fill="none" stroke="#2f6fd6" stroke-width="7"/><path d="M66 80 C74 104 126 104 134 80" fill="none" stroke="#2f6fd6" stroke-width="5"/><g fill="#2f6fd6" ${mStroke(3.5)}><ellipse cx="64" cy="72" rx="9" ry="12"/><ellipse cx="136" cy="72" rx="9" ry="12"/></g>`,
+  couronne: () => `<path d="M76 30 L72 6 L86 18 L100 2 L114 18 L128 6 L124 30Z" fill="#f0c46c" ${mStroke(3.5)}/><circle cx="100" cy="20" r="3.5" fill="#e4002b" ${mStroke(2)}/>`,
+};
+const MASCOT_NECK_ACC = {
+  chaine: () => `<path d="M86 110 C88 130 112 130 114 110" fill="none" stroke="#f0c46c" stroke-width="4.5" stroke-dasharray="4 2"/><circle cx="100" cy="129" r="5.5" fill="#f0c46c" ${mStroke(2.5)}/>`,
+};
+// Bras de la victoire « Biceps ».
+const MASCOT_FLEX = { l: [[56, 122], [28, 112], [44, 84]], r: [[144, 122], [172, 112], [156, 84]], face: 'cheer' };
+
 function mascotArm(pts, color, skin, side) {
   const [a, b, c] = pts;
   const d = `M${a[0]} ${a[1]} Q${b[0]} ${b[1]} ${c[0]} ${c[1]}`;
@@ -82,12 +103,13 @@ function mascotArm(pts, color, skin, side) {
 // Le personnage en SVG. avatar : apparence ; beltId : ceinture ; outfit : tenue des coffres (gi, bandeau).
 function mascotSvg(avatar, beltId, outfit, pose = 'idle', label = 'Personnage') {
   const a = sanitizeAvatar(avatar);
-  const colorOf = (list, id) => list.find((x) => x.id === id).color;
-  const skin = colorOf(AVATAR_SKINS, a.skin);
-  const hair = colorOf(AVATAR_HAIR_COLORS, a.hair);
-  const eyes = colorOf(AVATAR_EYES, a.eyes);
+  const colorOf = (part, id) => avatarChoices(part).find((x) => x.id === id).color;
+  const skin = colorOf('skin', a.skin);
+  const hair = colorOf('hair', a.hair);
+  const eyes = colorOf('eyes', a.eyes);
   const poseId = MASCOT_POSES[pose] ? pose : 'idle';
-  const p = MASCOT_POSES[poseId];
+  const victory = outfit && outfit.victory ? outfit.victory : null;
+  const p = poseId === 'victoire' && victory === 'vic_flex' ? MASCOT_FLEX : MASCOT_POSES[poseId];
   const gi = outfit && outfit.gi ? outfit.gi : { front: '#ffffff', back: '#d9d9ec' };
   const nogi = !!gi.nogi;
   const top = gi.front;
@@ -117,6 +139,7 @@ function mascotSvg(avatar, beltId, outfit, pose = 'idle', label = 'Personnage') 
     q.push(`<path d="M86 110 C92 118 108 118 114 110" fill="none" ${mStroke()}/>`);
     q.push(`<path d="M60 150 L140 150" stroke="${topD}" stroke-width="9"/>`);
   }
+  if (outfit && MASCOT_NECK_ACC[outfit.acc]) q.push(`<g class="m-acc m-acc-${outfit.acc}">${MASCOT_NECK_ACC[outfit.acc]()}</g>`);
   if (p.front) q.push(mascotArm(p.l, sleeve, skin, 'l'), mascotArm(p.r, sleeve, skin, 'r'));
   q.push('</g><g class="m-head">');
   if (MASCOT_HAIR_BACK[a.style]) q.push(MASCOT_HAIR_BACK[a.style](hair));
@@ -139,12 +162,17 @@ function mascotSvg(avatar, beltId, outfit, pose = 'idle', label = 'Personnage') 
     cheer: `<path d="M89 91 C90 103 110 103 111 91Z" fill="#6b1a33" ${mStroke(3.5)}/><path d="M92 92 L108 92 L107 95 L93 95Z" fill="#fff"/>`,
     grit: `<rect x="89" y="90" width="22" height="9" rx="2" fill="#fff" ${mStroke(3)}/><path d="M94 90 V99 M100 90 V99 M106 90 V99" stroke="${MASCOT_INK}" stroke-width="1.8"/>`,
   }[f]);
+  if (outfit && MASCOT_ACC[outfit.acc]) q.push(`<g class="m-acc m-acc-${outfit.acc}">${MASCOT_ACC[outfit.acc]()}</g>`);
   q.push('</g>');
   const safe = String(label).replace(/[<>&"]/g, '');
-  return `<svg viewBox="16 -4 168 262" class="mascot figure" data-pose="${poseId}" role="img" aria-label="${safe}">${q.join('')}</svg>`;
+  return `<svg viewBox="16 -4 168 262" class="mascot figure" data-pose="${poseId}"${victory ? ` data-victory="${victory}"` : ''} role="img" aria-label="${safe}">${q.join('')}</svg>`;
 }
 
+// Mon apparence : les couleurs rares seulement si elles ont été achetées.
+function myAvatar() {
+  return sanitizeAvatar(settings.avatar, typeof loadChests === 'function' ? loadChests().shop : []);
+}
 // Mon personnage : mon apparence, ma ceinture, ma tenue.
 function myMascot(pose = 'idle', label = 'Ton personnage') {
-  return mascotSvg(settings.avatar, figureBelt(), figureOutfit(), pose, label);
+  return mascotSvg(myAvatar(), figureBelt(), figureOutfit(), pose, label);
 }

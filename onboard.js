@@ -111,7 +111,7 @@ const ACCOUNT_PAGES = {
 
 // Création du perso : aperçu + couleurs (peau, cheveux, coiffure, yeux), gratuites.
 function avatarDraft() {
-  return sanitizeAvatar(onboard.from === 'profile' ? onboard.avatar : (onboard.answers.avatar || settings.avatar));
+  return sanitizeAvatar(onboard.from === 'profile' ? onboard.avatar : (onboard.answers.avatar || settings.avatar), loadChests().shop);
 }
 function avatarPicker() {
   const a = avatarDraft();
@@ -120,7 +120,8 @@ function avatarPicker() {
   prev.id = 'avatarPreview';
   prev.innerHTML = mascotSvg(a, figureBelt(), figureOutfit(), 'idle', 'Ton personnage');
   wrap.append(prev);
-  const rows = [['skin', 'Peau', AVATAR_SKINS], ['hair', 'Couleur des cheveux', AVATAR_HAIR_COLORS], ['style', 'Coiffure', AVATAR_STYLES], ['eyes', 'Yeux', AVATAR_EYES]];
+  const owned = loadChests().shop;
+  const rows = [['skin', 'Peau', avatarChoices('skin')], ['hair', 'Couleur des cheveux', avatarChoices('hair')], ['style', 'Coiffure', AVATAR_STYLES], ['eyes', 'Yeux', avatarChoices('eyes')]];
   for (const [part, label, list] of rows) {
     const g = el('div', 'avatar-row');
     g.setAttribute('role', 'group');
@@ -133,6 +134,8 @@ function avatarPicker() {
       b.dataset.avatarPart = part;
       b.dataset.avatarId = o.id;
       if (o.color) { b.style.setProperty('--sw', o.color); b.setAttribute('aria-label', o.name); }
+      // Couleur rare pas encore achetée : cadenas, à débloquer dans la boutique.
+      if (o.price && !owned.includes(o.id)) { b.classList.add('is-locked'); b.dataset.price = o.price; b.setAttribute('aria-label', `${o.name} : ${o.price} pièces dans la boutique`); }
       b.setAttribute('aria-pressed', a[part] === o.id);
       opts.append(b);
     }
@@ -402,6 +405,7 @@ function initOnboardUI() {
   });
   box.addEventListener('click', async (e) => {
     const part = e.target.closest('[data-avatar-part]');
+    if (part && part.classList.contains('is-locked')) { toast(`Couleur rare : ${part.dataset.price} pièces dans la boutique du Profil`); return; }
     if (part) { setAvatarPart(part.dataset.avatarPart, part.dataset.avatarId); return; }
     if (e.target.closest('#onboardImport')) { document.getElementById('importInput').click(); return; }
     if (e.target.closest('#forgotBtn')) {

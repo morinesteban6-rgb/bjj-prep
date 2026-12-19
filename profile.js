@@ -200,7 +200,7 @@ function showBonus(now = new Date()) {
 /* ---------- Coffres et tenue ---------- */
 
 function outfitSvg(outfit, pose = 'idle') {
-  return mascotSvg(settings.avatar, figureBelt(), outfit, pose, 'Ton personnage');
+  return mascotSvg(myAvatar(), figureBelt(), outfit, pose, 'Ton personnage');
 }
 function chestSvg() {
   return '<svg viewBox="0 0 96 80" class="chest-svg" aria-hidden="true">'
@@ -256,49 +256,141 @@ function trophyCard() {
   return card;
 }
 
-// Boutique : les pièces (coffres en plus une fois la collection complète) achètent des titres.
-function shopCard() {
+// Boutique : les pièces (1 pour 20 XP, plus les coffres en trop) achètent tenues, accessoires,
+// couleurs rares, animations de victoire et titres. Aperçu : mon perso qui porte l'objet.
+const SHOP_TABS = [['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['victory', 'Victoires'], ['title', 'Titres']];
+let shopTab = 'gi';
+let shopConfirm = null;
+
+function shopWallet() {
   const s = loadChests();
   const earned = chestsEarned(settings, loadHistory(), loadMats(), new Date(), loadWeights());
-  const coins = coinsOf(s, earned);
-  // Tant que la collection n'est pas complète, la boutique n'apparaît pas (rien à y faire).
-  if (s.opened < UNLOCKS.length) return null;
+  const xp = gameState(settings, loadHistory(), loadMats(), new Date(), loadWeights()).xp;
+  return { s, earned, xp, coins: coinsOf(s, earned, xp) };
+}
+
+function shopTabItems(tab) {
+  if (tab === 'gi') return SHOP_ITEMS.filter((i) => i.kind === 'gi' && !i.nogi);
+  if (tab === 'nogi') return SHOP_ITEMS.filter((i) => i.kind === 'gi' && i.nogi);
+  if (tab === 'color') return SHOP_ITEMS.filter((i) => ['hair', 'eyes', 'skin'].includes(i.kind));
+  return SHOP_ITEMS.filter((i) => i.kind === tab);
+}
+
+function shopPreview(item) {
+  const base = figureOutfit();
+  if (item.kind === 'gi') return mascotSvg(myAvatar(), figureBelt(), { ...base, gi: { front: item.front, back: item.back, nogi: !!item.nogi, shorts: item.shorts || null } }, 'idle', item.name);
+  if (item.kind === 'acc') return mascotSvg(myAvatar(), figureBelt(), { ...base, acc: item.id }, 'idle', item.name);
+  if (item.kind === 'victory') return mascotSvg(myAvatar(), figureBelt(), { ...base, victory: item.id }, 'victoire', item.name);
+  return mascotSvg({ ...myAvatar(), [item.kind]: item.id }, figureBelt(), base, 'idle', item.name);
+}
+
+// Objet possédé : est-il porté (ou appliqué, pour une couleur) ?
+function shopWorn(item, s) {
+  if (['hair', 'eyes', 'skin'].includes(item.kind)) return myAvatar()[item.kind] === item.id;
+  return s[item.kind] === item.id;
+}
+
+function shopCard() {
+  const { s, coins } = shopWallet();
   const card = el('div', 'card shop-card');
-  card.append(el('h2', null, 'Boutique'));
-  card.append(el('p', 'shop-coins', `${coins} pièce${coins > 1 ? 's' : ''}`));
-  card.append(el('p', 'muted small', 'Chaque défi, tournoi ou mission réussi rapporte une pièce. Achète un titre, il s\'affiche sous ta ceinture.'));
-  const list = el('ul', 'shop-list');
-  for (const t of TITLES) {
-    const li = el('li');
-    li.append(el('span', 'shop-name', t.name));
-    const owned = s.titles.includes(t.id);
-    const worn = s.title === t.id;
-    const btn = el('button', 'chip shop-btn', worn ? 'Porté' : owned ? 'Porter' : `${t.price} pièce${t.price > 1 ? 's' : ''}`);
-    btn.type = 'button';
-    btn.dataset.title = t.id;
-    btn.setAttribute('aria-pressed', String(worn));
-    btn.disabled = !owned && coins < t.price;
-    btn.addEventListener('click', () => {
-      const cur = loadChests();
-      if (cur.titles.includes(t.id)) {
-        cur.title = cur.title === t.id ? null : t.id;
-        saveChests(cur);
-        playSfx('click');
-      } else {
-        const next = buyTitle(cur, chestsEarned(settings, loadHistory(), loadMats(), new Date(), loadWeights()), t.id);
-        if (!next) return;
-        saveChests(next);
-        unlockSound();
-        playSfx('coin');
-        toast(`Titre acheté : ${t.name}`);
-      }
-      renderProfile();
-    });
-    li.append(btn);
-    list.append(li);
+  card.id = 'shopCard';
+  const head = el('div', 'shop-head');
+  head.append(el('h2', null, 'Boutique'), iconEl('p', 'shop-coins', 'coffre', `${coins} pièce${coins > 1 ? 's' : ''}`));
+  card.append(head, el('p', 'muted small', '1 pièce pour 20 XP gagnés : chaque séance et chaque entraînement remplit ta bourse.'));
+  const tabs = el('div', 'shop-tabs');
+  tabs.setAttribute('role', 'tablist');
+  for (const [id, label] of SHOP_TABS) {
+    const t = el('button', 'shop-tab', label);
+    t.type = 'button';
+    t.dataset.shopTab = id;
+    t.setAttribute('role', 'tab');
+    t.setAttribute('aria-selected', shopTab === id);
+    tabs.append(t);
   }
-  card.append(list);
+  card.append(tabs);
+  const grid = el('ul', shopTab === 'title' ? 'shop-list' : 'shop-grid');
+  grid.id = 'shopGrid';
+  if (shopTab === 'title') {
+    for (const t of TITLES) {
+      const li = el('li');
+      li.append(el('span', 'shop-name', t.name));
+      const owned = s.titles.includes(t.id);
+      const worn = s.title === t.id;
+      const btn = el('button', 'chip shop-btn', worn ? 'Porté' : owned ? 'Porter' : shopConfirm === t.id ? 'Confirmer ?' : `${t.price} pièces`);
+      btn.type = 'button';
+      btn.dataset.title = t.id;
+      btn.setAttribute('aria-pressed', String(worn));
+      btn.disabled = !owned && coins < t.price;
+      li.append(btn);
+      grid.append(li);
+    }
+  } else {
+    for (const item of shopTabItems(shopTab)) {
+      const owned = s.shop.includes(item.id);
+      const worn = owned && shopWorn(item, s);
+      const li = el('li', `shop-item${owned ? ' is-owned' : ''}${worn ? ' is-worn' : ''}`);
+      const fig = el('div', 'shop-figure');
+      fig.innerHTML = shopPreview(item);
+      const btn = el('button', `btn btn-small ${owned ? 'btn-ghost' : 'btn-primary'} shop-buy`,
+        worn ? 'Porté' : owned ? (['hair', 'eyes', 'skin'].includes(item.kind) ? 'Appliquer' : 'Porter') : shopConfirm === item.id ? 'Confirmer ?' : `${item.price} pièces`);
+      btn.type = 'button';
+      btn.dataset.item = item.id;
+      btn.setAttribute('aria-pressed', String(worn));
+      btn.disabled = !owned && coins < item.price;
+      li.append(fig, el('p', 'shop-name', item.name), btn);
+      grid.append(li);
+    }
+  }
+  card.append(grid);
   return card;
+}
+
+// Un clic dans la boutique : onglet, achat (en deux temps), porter ou retirer.
+function shopClick(e) {
+  const tab = e.target.closest('[data-shop-tab]');
+  if (tab) { shopTab = tab.dataset.shopTab; shopConfirm = null; refreshShop(); return; }
+  const btn = e.target.closest('[data-item], [data-title]');
+  if (!btn || btn.disabled) return;
+  const { s, earned, xp } = shopWallet();
+  const id = btn.dataset.item || btn.dataset.title;
+  const isTitle = !!btn.dataset.title;
+  const owned = isTitle ? s.titles.includes(id) : s.shop.includes(id);
+  if (!owned) {
+    if (shopConfirm !== id) { shopConfirm = id; playSfx('click'); refreshShop(); return; }
+    const next = isTitle ? buyTitle(s, earned, id, xp) : buyItem(s, earned, xp, id);
+    shopConfirm = null;
+    if (!next) { refreshShop(); return; }
+    saveChests(next);
+    const item = isTitle ? TITLES.find((t) => t.id === id) : shopItem(id);
+    if (!isTitle && ['hair', 'eyes', 'skin'].includes(item.kind)) { settings.avatar = { ...myAvatar(), [item.kind]: id }; saveSettings(); }
+    unlockSound();
+    playSfx('coin');
+    toast(`Acheté : ${item.name}`);
+  } else if (isTitle) {
+    s.title = s.title === id ? null : id;
+    saveChests(s);
+    playSfx('click');
+  } else {
+    const item = shopItem(id);
+    if (['hair', 'eyes', 'skin'].includes(item.kind)) {
+      const free = { hair: DEFAULT_AVATAR.hair, eyes: DEFAULT_AVATAR.eyes, skin: DEFAULT_AVATAR.skin };
+      const cur = myAvatar();
+      settings.avatar = { ...cur, [item.kind]: cur[item.kind] === id ? free[item.kind] : id };
+      saveSettings();
+    } else {
+      s[item.kind] = s[item.kind] === id ? null : id;
+      saveChests(s);
+    }
+    playSfx('click');
+  }
+  renderProfile();
+  if (typeof renderCoach === 'function') renderCoach(new Date());
+}
+
+// Redessine seulement la boutique (garde la position dans la page).
+function refreshShop() {
+  const old = document.getElementById('shopCard');
+  if (old) old.replaceWith(shopCard());
 }
 
 function outfitCard() {

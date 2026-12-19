@@ -413,6 +413,10 @@ async function waitForServer(url) {
     // Mascotte : le perso créé à l'accueil est dans les réglages, le coach est la mascotte.
     assert.ok(await fresh.evaluate(() => settings.avatar && settings.avatar.skin));
     assert.ok(await page.isVisible('#coachFigure .mascot') || (await page.$$eval('#coachFigure .mascot', (e) => e.length)) === 1);
+    // Boutique : visible dans le Profil, avec la bourse.
+    await page.click('.navbtn[data-view=profil]');
+    while (await page.isVisible('#celebrateNext')) await page.click('#celebrateNext');
+    assert.ok(await page.isVisible('#shopCard .shop-coins'));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
