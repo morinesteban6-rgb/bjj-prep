@@ -464,6 +464,11 @@ async function waitForServer(url) {
     await page.click('#foodAdd');
     assert.match(await page.textContent('.nutri-meal[data-meal=diner]'), /Riz blanc cuit/);
     assert.match(await page.textContent('#nutriSum'), /260/);
+    // Étape 91 : conseils nutrition (entraînement, compétition, idées de repas).
+    await page.click('[data-ntab=conseils]');
+    await page.waitForSelector('#tipsFuel');
+    assert.ok(await page.isVisible('#tipsIdeas'));
+    assert.ok(await page.isVisible('#tipsComp'));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

@@ -1572,3 +1572,25 @@ body.sheet-open { overflow: hidden; }
 .food-grams .input { width: 120px; font-size: 1.3rem; font-family: var(--font-num); font-weight: 700; }
 .food-preview { padding: 12px 14px; border-radius: var(--radius-s); background: var(--surface); font-weight: 700; color: var(--bone); }
 @media (max-width: 340px) { .navbtn { font-size: .72rem; } }
+
+/* Nutrition : conseils */
+.nutri-tabs { margin-bottom: 2px; display: grid; grid-template-columns: 1fr 1fr; }
+.nutri-tabs .profile-tab { white-space: nowrap; }
+.tips-card h2 { margin-bottom: 4px; }
+.tips-card > p { margin: 0 0 10px; }
+.tips-time { list-style: none; margin: 6px 0 0; padding: 0 0 0 16px; border-left: 2px solid var(--surface-2); display: grid; gap: 12px; }
+.tips-time li { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.tips-time li::before { content: ""; position: absolute; left: -22px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--ring); }
+.tips-time strong { font-size: .95rem; }
+.tips-time span { color: var(--bone); line-height: 1.4; }
+.tips-big { font-family: var(--font-display); font-size: 1.5rem; }
+.tips-plan { padding: 12px 14px; border-radius: var(--radius-s); background: var(--surface-2); line-height: 1.4; }
+.tips-rapide, .tips-mineur { box-shadow: inset 3px 0 0 #d4833f; }
+.tips-ok, .tips-atteint { box-shadow: inset 3px 0 0 var(--ok); }
+.tips-list { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; color: var(--bone); line-height: 1.4; }
+.ideas { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.idea { padding: 12px 14px; border-radius: var(--radius-s); background: var(--surface-2); display: grid; gap: 4px; }
+.idea p { margin: 0; }
+.idea-name { font-weight: 800; }
+.idea-macros { font-family: var(--font-num); font-weight: 700; color: var(--ring); }
+.idea .btn { justify-self: start; margin-top: 4px; }

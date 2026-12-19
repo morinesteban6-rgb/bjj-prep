@@ -281,7 +281,24 @@ function mealCard(meal, label, entries) {
   return card;
 }
 
+let nutriTab = 'journal';
+
+function nutriTabs() {
+  const tabs = el('div', 'profile-tabs nutri-tabs');
+  tabs.setAttribute('role', 'tablist');
+  for (const [id, label] of [['journal', 'Mon journal'], ['conseils', 'Conseils']]) {
+    const t = el('button', 'profile-tab', label);
+    t.type = 'button';
+    t.dataset.ntab = id;
+    t.setAttribute('role', 'tab');
+    t.setAttribute('aria-selected', String(nutriTab === id));
+    tabs.append(t);
+  }
+  return tabs;
+}
+
 function renderNutrition() {
+  if (nutriTab === 'conseils') { document.getElementById('nutri').replaceChildren(nutriTabs(), ...nutriTipsCards()); return; }
   const date = nutriDate();
   const s = loadFood();
   const input = goalInput(settings, loadWeights());
@@ -299,7 +316,7 @@ function renderNutrition() {
   next.disabled = date >= dateKey(new Date());
   bar.append(prev, el('p', null, dayLabel(date)), next);
   const meals = MEALS.map(([k, label]) => mealCard(k, label, entries.filter((e) => e.meal === k)));
-  document.getElementById('nutri').replaceChildren(bar, nutriSummaryCard(goals, dayTotals(entries), input), ...meals, waterCard(goals, s.water[date] || 0));
+  document.getElementById('nutri').replaceChildren(nutriTabs(), bar, nutriSummaryCard(goals, dayTotals(entries), input), ...meals, waterCard(goals, s.water[date] || 0));
 }
 
 /* ----- Ajout d'un aliment ----- */
@@ -486,6 +503,9 @@ function addSelectedFood() {
 if (typeof document !== 'undefined' && document.getElementById('nutri')) {
   document.getElementById('nutri').addEventListener('click', (e) => {
     const t = e.target;
+    const tab = t.closest('[data-ntab]');
+    if (tab) { nutriTab = tab.dataset.ntab; renderNutrition(); return; }
+    if (typeof nutriTipsClick === 'function' && nutriTipsClick(t)) return;
     const day = t.closest('[data-nday]');
     if (day) {
       const d = toLocalDate(nutriDate());
