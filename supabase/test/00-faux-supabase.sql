@@ -7,3 +7,6 @@ grant usage on schema auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
 grant usage on schema public to anon, authenticated;
 insert into auth.users values ('00000000-0000-0000-0000-00000000000a','lea'),('00000000-0000-0000-0000-00000000000b','tom'),('00000000-0000-0000-0000-00000000000c','max');
+do $$ begin create role service_role nologin bypassrls; exception when duplicate_object then null; end $$;
+grant usage on schema public, auth to service_role;
+grant select, references on auth.users to service_role;

@@ -440,6 +440,13 @@ async function waitForServer(url) {
     assert.strictEqual(await page.locator('#oddsPanel:not([hidden]) .odds-list li').count(), 4);
     assert.match(await page.textContent('.chest-card .chest-pity'), /Légendaire garanti dans \d+ coffres?/);
     assert.ok(await page.evaluate(() => typeof spinWheel === 'function' && wheelStrip('rare').tiles.length > 30));
+    // Étapes 87-88 : économie à 2 XP par pièce, onglet Pièces (paiement pas encore branché).
+    assert.strictEqual(await page.evaluate(() => [XP_PER_COIN, rarityInfo('legendaire').price, COIN_PACKS.length, PAY_ENABLED].join()), '2,8000,5,false');
+    await page.click('[data-profile-tab=boutique]');
+    await page.click('.shop-plus');
+    assert.strictEqual(await page.locator('.pay-grid .pay-pack').count(), 5);
+    assert.match(await page.textContent('.pay-box'), /Bientôt/);
+    assert.match(await page.textContent('.pay-note'), /jamais de coffre payant/);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

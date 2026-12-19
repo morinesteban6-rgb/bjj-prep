@@ -328,7 +328,7 @@ function profileClick(e) {
 /* ---------- Animations ---------- */
 
 let celebrateQueue = [];
-const CELEBRATE_ICONS = { belt: 'profil', level: 'force', medal: 'medaille', chest: 'coffre', recap: 'stats', bonus: 'fete', card: 'bibliotheque' };
+const CELEBRATE_ICONS = { belt: 'profil', level: 'force', medal: 'medaille', chest: 'coffre', coins: 'coffre', recap: 'stats', bonus: 'fete', card: 'bibliotheque' };
 
 // Récap de la semaine : quatre cases de BD.
 function recapPanels(r) {
@@ -456,7 +456,7 @@ function trophyCard() {
 
 // Boutique : les pièces (1 pour 2 XP, plus les doublons et les pièces achetées) achètent tenues, accessoires,
 // couleurs rares, animations de victoire et titres. Aperçu : mon perso qui porte l'objet.
-const SHOP_TABS = [['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['victory', 'Victoires'], ['title', 'Titres']];
+const SHOP_TABS = [['coins', 'Pièces'], ['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['victory', 'Victoires'], ['title', 'Titres']];
 let shopTab = 'gi';
 let shopConfirm = null;
 
@@ -464,7 +464,8 @@ function shopWallet() {
   const s = loadChests();
   const earned = chestsEarned(settings, loadHistory(), loadMats(), new Date(), loadWeights());
   const xp = gameState(settings, loadHistory(), loadMats(), new Date(), loadWeights()).xp;
-  return { s, earned, xp, coins: coinsOf(s, earned, xp) };
+  const bought = typeof loadBought === 'function' ? loadBought() : 0;
+  return { s, earned, xp, bought, coins: coinsOf(s, earned, xp, bought) };
 }
 
 // Tout le catalogue, rangé du plus commun au légendaire.
@@ -500,7 +501,13 @@ function shopCard() {
   const card = el('div', 'card shop-card');
   card.id = 'shopCard';
   const head = el('div', 'shop-head');
-  head.append(el('h2', null, 'Boutique'), iconEl('p', 'shop-coins', 'coffre', fmtCoins(coins)));
+  const purse = el('div', 'shop-purse');
+  const plus = el('button', 'shop-plus', '+');
+  plus.type = 'button';
+  plus.dataset.shopTab = 'coins';
+  plus.setAttribute('aria-label', 'Acheter des pièces');
+  purse.append(iconEl('p', 'shop-coins', 'coffre', fmtCoins(coins)), plus);
+  head.append(el('h2', null, 'Boutique'), purse);
   card.append(head, el('p', 'muted small', '1 pièce pour 2 XP gagnés. Tout se trouve aussi dans les coffres : du commun au légendaire, plus c\'est rare, plus c\'est cher.'));
   const tabs = el('div', 'shop-tabs');
   tabs.setAttribute('role', 'tablist');
@@ -514,9 +521,11 @@ function shopCard() {
   }
   card.append(tabs);
   const mine = ownedItems(s);
-  const grid = el('ul', shopTab === 'title' ? 'shop-list' : 'shop-grid');
+  const grid = el('ul', shopTab === 'title' ? 'shop-list' : shopTab === 'coins' ? 'pay-grid' : 'shop-grid');
   grid.id = 'shopGrid';
-  if (shopTab === 'title') {
+  if (shopTab === 'coins') {
+    coinsShop(grid);
+  } else if (shopTab === 'title') {
     for (const t of TITLES) {
       const li = el('li');
       li.append(el('span', 'shop-name', t.name));
@@ -558,15 +567,19 @@ function shopCard() {
 function shopClick(e) {
   const tab = e.target.closest('[data-shop-tab]');
   if (tab) { shopTab = tab.dataset.shopTab; shopConfirm = null; refreshShop(); return; }
+  const pack = e.target.closest('[data-pack]');
+  if (pack) { if (!pack.disabled) buyPack(pack.dataset.pack); return; }
+  const check = e.target.closest('#payConsent, #payParent');
+  if (check) { payForm[check.id === 'payConsent' ? 'consent' : 'parent'] = check.checked; refreshShop(); return; }
   const btn = e.target.closest('[data-item], [data-title]');
   if (!btn || btn.disabled) return;
-  const { s, earned, xp } = shopWallet();
+  const { s, earned, xp, bought } = shopWallet();
   const id = btn.dataset.item || btn.dataset.title;
   const isTitle = !!btn.dataset.title;
   const owned = isTitle ? s.titles.includes(id) : ownedItems(s).includes(id);
   if (!owned) {
     if (shopConfirm !== id) { shopConfirm = id; playSfx('click'); refreshShop(); return; }
-    const next = isTitle ? buyTitle(s, earned, id, xp) : buyItem(s, earned, xp, id);
+    const next = isTitle ? buyTitle(s, earned, id, xp, bought) : buyItem(s, earned, xp, id, bought);
     shopConfirm = null;
     if (!next) { refreshShop(); return; }
     saveChests(next);

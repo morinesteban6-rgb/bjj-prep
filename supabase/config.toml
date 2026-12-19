@@ -1,0 +1,8 @@
+# Réglages des Edge Functions de BJJ Prep (utilisés par « supabase functions deploy »).
+# Les deux fonctions vérifient elles-mêmes qui appelle : le joueur connecté (create-checkout)
+# ou la signature de Stripe (stripe-webhook).
+[functions.create-checkout]
+verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
