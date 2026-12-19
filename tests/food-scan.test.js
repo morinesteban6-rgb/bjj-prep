@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
 const N = () => loadScripts(['settings.js', 'generator.js', 'foods.js', 'nutrition.js', 'scan.js'],
-  ['offToFood', 'sanitizeFood', 'nutritionLabel', 'offSearchUrl', 'offProductUrl', 'validBarcode', 'barcodeIn']);
+  ['offToFood', 'sanitizeFood', 'nutritionLabel', 'offSearchUrl', 'offProductUrl', 'validBarcode', 'barcodeIn', 'scanRegion', 'scanConfirm', 'upceToUpca', 'scanCode']);
 
 const NUTELLA = {
   code: '3017620422003', product_name_fr: 'Nutella', brands: 'Ferrero', serving_quantity: 15, nutriscore_grade: 'e',
@@ -82,4 +82,45 @@ test('recherche rapide : marques en étiquettes « xx:ferrero » remises au prop
   assert.strictEqual(offToFood({ ...NUTELLA, brands: ['xx:ferrero', 'xx:nutella'] }).brand, 'Ferrero');
   assert.strictEqual(offToFood({ ...NUTELLA, brands: ['en:Lidl'] }).brand, 'Lidl');
   assert.strictEqual(offToFood({ ...NUTELLA, brands: 'Ferrero, Nutella' }).brand, 'Ferrero');
+});
+
+test('scan : on analyse la zone du cadre, en pixels de la vidéo (vidéo rognée pour remplir le cadre)', () => {
+  const { scanRegion } = N();
+  // Vidéo 1920x1080 dans un cadre 4/3 de 400x300 : la vidéo est rognée sur les côtés.
+  const r = scanRegion(1920, 1080, 400, 300);
+  // Largeur visible : 1440 px (1080 * 4/3), centrée (décalage 240). Zone : 4 % à 96 % en largeur, 22 % à 78 % en hauteur.
+  assert.deepStrictEqual({ ...r }, { sx: 298, sy: 238, sw: 1325, sh: 605 });
+  // Vidéo verticale (téléphone) 1080x1920 dans le même cadre : rognée en haut et en bas.
+  const v = scanRegion(1080, 1920, 400, 300);
+  assert.strictEqual(v.sx, 43);
+  assert.strictEqual(v.sw, 994);
+  assert.ok(v.sy > 600 && v.sy + v.sh < 1320);
+  // Pas encore de taille : toute l'image.
+  assert.deepStrictEqual({ ...scanRegion(640, 480, 0, 0) }, { sx: 0, sy: 0, sw: 640, sh: 480 });
+});
+
+test('scan : un code n\'est retenu que lu deux fois de suite (moins de mauvais produits)', () => {
+  const { scanConfirm } = N();
+  const st = {};
+  assert.strictEqual(scanConfirm(st, '3017620422003', 1000), null);
+  assert.strictEqual(scanConfirm(st, '3017620422003', 1200), '3017620422003');
+  const st2 = {};
+  scanConfirm(st2, '3017620422003', 0);
+  assert.strictEqual(scanConfirm(st2, '5000159407236', 100), null, 'autre code : on recompte');
+  assert.strictEqual(scanConfirm(st2, '3017620422003', 200), null);
+  const st3 = {};
+  scanConfirm(st3, '3017620422003', 0);
+  assert.strictEqual(scanConfirm(st3, '3017620422003', 5000), null, 'trop espacé');
+});
+
+test('scan : UPC-E (8 chiffres) converti en UPC-A, codes faux écartés', () => {
+  const { upceToUpca, scanCode } = N();
+  assert.strictEqual(upceToUpca('04252614'), '042100005264');
+  assert.strictEqual(upceToUpca('01234565'), '012345000065');
+  assert.strictEqual(upceToUpca('22345678'), null, 'système 2 : pas un UPC-E');
+  assert.strictEqual(upceToUpca('04252615'), null, 'mauvaise clé');
+  assert.strictEqual(scanCode([{ rawValue: '04252614', format: 'upc_e' }]), '042100005264');
+  assert.strictEqual(scanCode([{ rawValue: '3017620422004', format: 'ean_13' }, { rawValue: '3017620422003', format: 'ean_13' }]), '3017620422003');
+  assert.strictEqual(scanCode([{ rawValue: '96385074', format: 'ean_8' }]), '96385074');
+  assert.strictEqual(scanCode([]), null);
 });

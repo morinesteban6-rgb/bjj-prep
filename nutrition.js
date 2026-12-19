@@ -685,6 +685,8 @@ if (typeof document !== 'undefined' && document.getElementById('nutri')) {
     if (t.closest('#foodAdd')) addSelectedFood();
     if (t.closest('#foodScan')) startScan();
     if (t.closest('#scanStop')) stopScan();
+    if (t.closest('#scanTorch')) toggleTorch();
+    if (t.closest('#scanType')) { stopScan(); document.getElementById('foodSearch').focus(); }
   });
   sheet.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeFoodSheet();

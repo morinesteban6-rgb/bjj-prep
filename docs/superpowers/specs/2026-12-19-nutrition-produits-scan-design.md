@@ -26,3 +26,13 @@ Les produits ajoutés sont gardés avec ces valeurs (récents, synchro), photo e
 ## Tests
 `tests/food-scan.test.js` ; navigateur : recherche, code tapé, produit inconnu, scan (détection simulée),
 moteur intégré qui lit un EAN-13 dessiné sans rien charger hors de l'appli.
+
+## Correctif 0.95.2 : le scan lisait mal
+Cause (reproduite avec une fausse caméra) : sans réglage, les téléphones filment en 640x480 ; un code tenu
+à 15-20 cm n'a alors que 1 à 2 pixels par barre et devient illisible. La même scène en 1920x1080 se lit en 0,2 s.
+- Caméra demandée en 1920x1080 (idéal), mise au point continue si le téléphone la propose.
+- Une image sur deux : seulement la zone du cadre, à pleine définition (agrandie si petite) : 10x plus rapide
+  que l'image entière, donc plus d'essais par seconde sur iPhone.
+- Code retenu après 2 lectures identiques en moins de 1,5 s (pas de mauvais produit sur une lecture ratée).
+- UPC-E (petits emballages) déplié en UPC-A.
+- Bouton Lampe (si le téléphone en a une), bouton « Taper le code », conseil après 7 s sans lecture.
