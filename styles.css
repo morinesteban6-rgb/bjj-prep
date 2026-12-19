@@ -1390,3 +1390,13 @@ body.onboarding { overflow: hidden; }
 @keyframes rarity-shine { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.12) saturate(1.15); } }
 .shop-figure[data-rarity="legendaire"], .celebrate-figure[data-rarity="legendaire"], .outfit-figure[data-rarity="legendaire"] { animation: rarity-shine 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { [data-rarity="legendaire"] { animation: none !important; } }
+
+/* ---------- Étape 85 : coffres aléatoires et coffre du jour ---------- */
+.chest-odds { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 6px 0 0; }
+.chest-odds .rarity-tag { margin: 0; font-size: .72rem; }
+.chest-art[data-rarity] .chest-svg { filter: drop-shadow(0 0 18px var(--rarity)) drop-shadow(0 0 6px var(--rarity)); }
+.celebrate-figure[data-rarity] { background: var(--spot); }
+.celebrate-figure[data-rarity="legendaire"] { box-shadow: 0 0 0 3px var(--rarity), 0 0 40px color-mix(in srgb, var(--rarity) 55%, transparent); }
+.profile-tab { position: relative; }
+.tab-dot { position: absolute; top: 8px; right: 12%; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+.celebrate[data-rarity] .celebrate-title { color: var(--rarity); }

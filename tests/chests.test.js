@@ -46,7 +46,7 @@ test('objets à débloquer dans un ordre fixe, tenue sûre même abîmée', () =
   const { UNLOCKS, sanitizeChests, chestOutfit } = C();
   assert.ok(UNLOCKS.length >= 6);
   assert.strictEqual(new Set(UNLOCKS.map((u) => u.id)).size, UNLOCKS.length);
-  const empty = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null };
+  const empty = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null };
   assert.deepStrictEqual(JSON.parse(JSON.stringify(sanitizeChests(null))), empty);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(sanitizeChests({ opened: -3, gi: 'nimporte', band: 5 }))), empty);
   const gi = UNLOCKS.find((u) => u.kind === 'gi');
@@ -148,17 +148,18 @@ test('tenues no-gi : rashguard et short, sans ceinture', () => {
   assert.ok(svg.includes('#111111'), 'short');
 });
 
-test('boutique : pièces après la collection complète, titres achetés et portés', () => {
+test('boutique : pièces de l\'XP et des doublons, titres achetés et portés', () => {
   const { UNLOCKS, TITLES, sanitizeChests, coinsOf, buyTitle } = loadScripts(FILES, ['UNLOCKS', 'TITLES', 'sanitizeChests', 'coinsOf', 'buyTitle']);
   const n = UNLOCKS.length;
   assert.ok(TITLES.length >= 6);
   const full = sanitizeChests({ opened: n });
-  assert.strictEqual(coinsOf(full, n - 1), 0);
-  assert.strictEqual(coinsOf(full, n + 5), 5, 'un coffre au-delà de la collection = une pièce');
-  assert.strictEqual(coinsOf(sanitizeChests({ opened: 3 }), n + 5), 5, 'même si des coffres restent à ouvrir');
+  assert.strictEqual(coinsOf(full, n + 5), 0, 'les coffres en trop restent des coffres à ouvrir');
+  assert.strictEqual(coinsOf(sanitizeChests({ coins: 5 }), 0), 5, 'les doublons donnent des pièces');
   const t = TITLES[0];
-  assert.strictEqual(buyTitle(full, n + t.price - 1, t.id), null, 'pas assez de pièces');
-  const after = buyTitle(full, n + t.price, t.id);
+  assert.strictEqual(buyTitle(full, n + t.price, t.id), null, 'pas assez de pièces');
+  const rich = sanitizeChests({ opened: n, coins: t.price });
+  assert.strictEqual(buyTitle(sanitizeChests({ coins: t.price - 1 }), 0, t.id), null, 'toujours pas assez');
+  const after = buyTitle(rich, n, t.id);
   assert.strictEqual(after.spent, t.price);
   assert.strictEqual(after.title, t.id, 'porté tout de suite');
   assert.strictEqual(coinsOf(after, n + t.price), 0);

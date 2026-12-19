@@ -277,6 +277,7 @@ function renderProfile() {
     t.dataset.profileTab = id;
     t.setAttribute('role', 'tab');
     t.setAttribute('aria-selected', profileTab === id);
+    if (id === 'collection' && chestsToOpen()) t.append(el('span', 'tab-dot'));
     tabs.append(t);
   }
   nodes.push(tabs);
@@ -372,19 +373,27 @@ function chestSvg() {
 function chestCard() {
   const s = loadChests();
   const n = chestsToOpen();
+  const daily = dailyChestReady(s);
   const card = el('div', 'card chest-card' + (n ? ' ready' : ''));
   const art = el('div', 'chest-art');
   art.innerHTML = chestSvg();
   card.append(art);
   const body = el('div', 'chest-body');
-  const all = s.opened >= UNLOCKS.length;
-  body.append(el('p', 'chest-title', all ? 'Collection complète !' : n ? `${n} coffre${n > 1 ? 's' : ''} à ouvrir` : 'Aucun coffre à ouvrir'));
-  body.append(el('p', 'muted small', all
-    ? 'Tous les objets sont débloqués. Bravo !'
-    : `Un coffre par défi, tournoi ou mission réussi. ${s.opened} / ${UNLOCKS.length} objets.`));
+  const title = daily ? (n > 1 ? `Coffre du jour + ${n - 1} à ouvrir` : 'Ton coffre du jour est prêt') : n ? `${n} coffre${n > 1 ? 's' : ''} à ouvrir` : 'Coffre du jour ouvert';
+  body.append(el('p', 'chest-title', title));
+  body.append(el('p', 'muted small', daily || n
+    ? `Un coffre gratuit chaque jour, plus un par défi, tournoi ou mission réussi. ${ownedItems(s).length} / ${COSMETICS.length} objets.`
+    : `Reviens demain pour le suivant. ${ownedItems(s).length} / ${COSMETICS.length} objets.`));
+  const odds = el('p', 'chest-odds');
+  for (const r of RARITIES) {
+    const t = el('span', 'rarity-tag', `${r.name} ${CHEST_ODDS[r.id]} %`);
+    t.dataset.rarity = r.id;
+    odds.append(t);
+  }
+  body.append(odds);
   card.append(body);
   if (n) {
-    const btn = iconEl('button', 'btn btn-primary chest-btn', 'coffre', 'Ouvrir un coffre');
+    const btn = iconEl('button', 'btn btn-primary chest-btn', 'coffre', daily ? 'Ouvrir le coffre du jour' : 'Ouvrir un coffre');
     btn.id = 'openChestBtn';
     btn.type = 'button';
     btn.addEventListener('click', openChest);
@@ -607,32 +616,43 @@ let chestOpening = false;
 function openChest() {
   if (!chestsToOpen() || chestOpening) return;
   unlockSound(); // l'appui sur le bouton autorise le son
+  const s = loadChests();
+  const opened = openChestState(s, { daily: dailyChestReady(s) });
   const svg = document.querySelector('.chest-card .chest-svg');
   if (reducedMotion() || !svg) {
-    revealChest();
+    revealChest(opened);
     return;
   }
+  // la lueur du coffre qui tremble annonce déjà la rareté
+  document.querySelector('.chest-card .chest-art').dataset.rarity = opened.result.rarity;
   chestOpening = true;
   document.getElementById('openChestBtn').disabled = true;
   svg.classList.add('opening');
   playSfx('drum');
   setTimeout(() => {
     chestOpening = false;
-    revealChest();
+    revealChest(opened);
   }, 950);
 }
 
-function revealChest() {
-  const s = loadChests();
-  const item = UNLOCKS[s.opened];
-  s.opened++;
-  s[item.kind] = item.id; // le nouvel objet est porté tout de suite
-  saveChests(s);
-  const r = rarityInfo(item.rarity);
-  celebrateQueue.push({ kind: 'chest', title: `${r.name} !`, text: `${item.name} débloqué. Ton personnage le porte déjà.`, outfit: chestOutfit(s), rarity: item.rarity });
+function revealChest({ state, result }) {
+  saveChests(sanitizeChests(state));
+  const r = rarityInfo(result.rarity);
+  const item = result.item && shopItem(result.item);
+  // une couleur rare sortie du coffre s'applique tout de suite au perso
+  if (item && ['hair', 'eyes', 'skin'].includes(item.kind)) {
+    settings.avatar = { ...myAvatar(), [item.kind]: item.id };
+    saveSettings();
+  }
+  const text = item
+    ? `${item.name} débloqué${['gi', 'band', 'bg', 'acc'].includes(item.kind) ? '. Ton perso le porte déjà.' : item.kind === 'victory' ? '. Ta nouvelle victoire est prête.' : ' et appliqué à ton perso.'}`
+    : `Tu as déjà tous les objets ${r.name.toLowerCase()}s : +${result.coins} pièces.`;
+  celebrateQueue.push({ kind: 'chest', title: `${r.name} !`, text, outfit: chestOutfit(loadChests()), rarity: result.rarity });
   showNextCelebration();
+  if (result.rarity === 'epique' || result.rarity === 'legendaire') playSfx('exploit');
   renderProfile();
   renderChestDot();
+  if (typeof renderCoach === 'function') renderCoach(new Date());
 }
 
 function loadSeen() {
@@ -686,6 +706,7 @@ function showNextCelebration() {
     if (item.rarity) figBox.dataset.rarity = item.rarity; else delete figBox.dataset.rarity;
     if (happy && !reducedMotion()) confetti();
   }
+  if (item.rarity) box.dataset.rarity = item.rarity; else delete box.dataset.rarity;
   box.hidden = false;
   box.classList.remove('pop');
   void box.offsetWidth; // relance l'animation

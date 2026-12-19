@@ -236,7 +236,39 @@ const WEARABLE = ['gi', 'band', 'bg', 'acc', 'victory'];
 
 // Objets possédés : sortis des coffres ou achetés.
 function ownedItems(s) {
-  return [...new Set([...UNLOCKS.slice(0, s.opened || 0).map((u) => u.id), ...(s.shop || [])])];
+  return [...new Set([...(s.items || []), ...(s.shop || [])])];
+}
+
+/* ---------- Tirage des coffres ---------- */
+
+// Chances de chaque rareté, en %. Un objet déjà possédé ne ressort jamais : si toute la rareté tirée
+// est déjà là, le coffre donne la moitié de son prix en pièces.
+const CHEST_ODDS = { commun: 60, rare: 28, epique: 10, legendaire: 2 };
+
+function rollChest(s, rng = Math.random) {
+  let x = rng() * 100;
+  const rarity = RARITIES.map((r) => r.id).find((id) => (x -= CHEST_ODDS[id]) < 0) || 'legendaire';
+  const owned = ownedItems(s);
+  const pool = COSMETICS.filter((i) => i.rarity === rarity && !owned.includes(i.id));
+  if (!pool.length) return { rarity, item: null, coins: rarityInfo(rarity).price / 2 };
+  return { rarity, item: pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))].id, coins: 0 };
+}
+
+// Le coffre gratuit du jour : un par jour, repos compris, sans rien à faire pour l'avoir.
+const dailyChestReady = (s, today = new Date()) => s.daily !== dateKey(today);
+
+// Ouvre un coffre (celui du jour ou un coffre gagné). L'objet est porté tout de suite.
+function openChestState(s, { daily = false, today = new Date(), rng = Math.random } = {}) {
+  const result = rollChest(s, rng);
+  const state = { ...s, items: [...s.items], coins: s.coins + result.coins };
+  if (daily) state.daily = dateKey(today);
+  else state.opened = s.opened + 1;
+  if (result.item) {
+    state.items.push(result.item);
+    const item = shopItem(result.item);
+    if (WEARABLE.includes(item.kind)) state[item.kind] = item.id;
+  }
+  return { state, result };
 }
 
 // La rareté la plus haute de ce qui est porté (tenue, accessoire, victoire, couleurs du perso).
@@ -249,9 +281,14 @@ function bestRarity(s, avatar = null) {
 
 
 function sanitizeChests(v) {
-  const s = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null };
+  const s = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null };
   if (!v || typeof v !== 'object') return s;
-  if (Number.isInteger(v.opened) && v.opened > 0) s.opened = Math.min(v.opened, UNLOCKS.length);
+  if (Number.isInteger(v.opened) && v.opened > 0) s.opened = Math.min(v.opened, 100000);
+  // Objets sortis des coffres. Avant les tirages, ils sortaient dans l'ordre de UNLOCKS.
+  if (Array.isArray(v.items)) s.items = [...new Set(v.items.filter((id) => typeof id === 'string' && shopItem(id)))];
+  else s.items = UNLOCKS.slice(0, s.opened).map((u) => u.id);
+  if (Number.isInteger(v.coins) && v.coins > 0) s.coins = Math.min(v.coins, 1000000);
+  if (isDateKey(v.daily)) s.daily = v.daily;
   // Défis entre amis gagnés (identifiants) : un coffre chacun.
   if (Array.isArray(v.duels)) s.duels = [...new Set(v.duels.filter((d) => typeof d === 'string' && d))].slice(-1000);
   if (Array.isArray(v.shop)) {
@@ -271,7 +308,7 @@ function sanitizeChests(v) {
 
 /* ---------- Boutique ---------- */
 
-// Une fois les objets tous sortis, chaque coffre gagné en plus devient une pièce.
+// Les pièces (1 pour 20 XP, plus les doublons des coffres) achètent aussi des titres affichés sous la ceinture.
 // Les pièces achètent des titres affichés sous la ceinture.
 const TITLES = [
   { id: 'machine_rounds', name: 'Machine à rounds', price: 2 },
@@ -285,7 +322,7 @@ const TITLES = [
 ];
 
 function coinsOf(s, earned, xp = 0) {
-  return Math.max(0, Math.floor(xp / 20) + Math.max(0, earned - UNLOCKS.length) - s.spent);
+  return Math.max(0, Math.floor(xp / 20) + (s.coins || 0) - s.spent);
 }
 
 // Nouvel état après achat (titre porté tout de suite), ou null si impossible.
@@ -322,10 +359,9 @@ function chestOutfit(s) {
   };
 }
 
-// Coffres gagnés pas encore ouverts (0 quand tout est débloqué).
+// Coffres à ouvrir : ceux gagnés pas encore ouverts, plus le coffre gratuit du jour.
 function chestsToOpen(now = new Date()) {
   const s = loadChests();
-  const left = UNLOCKS.length - s.opened;
-  if (left <= 0) return 0;
-  return Math.max(0, Math.min(left, chestsEarned(settings, loadHistory(), loadMats(), now, loadWeights()) - s.opened));
+  const earned = Math.max(0, chestsEarned(settings, loadHistory(), loadMats(), now, loadWeights()) - s.opened);
+  return earned + (dailyChestReady(s, now) ? 1 : 0);
 }

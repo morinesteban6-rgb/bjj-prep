@@ -5,12 +5,12 @@ const { loadScripts } = require('./helpers/load');
 const FILES = ['settings.js', 'chests.js', 'figure.js', 'mascot.js'];
 const S = () => loadScripts(FILES, ['SHOP_ITEMS', 'UNLOCKS', 'TITLES', 'coinsOf', 'buyTitle', 'buyItem', 'sanitizeChests', 'chestOutfit', 'sanitizeAvatar', 'mascotSvg', 'shopItem']);
 
-test('pièces : 1 pour 20 XP, plus les coffres en trop, moins les achats', () => {
+test('pièces : 1 pour 20 XP, plus les doublons des coffres, moins les achats', () => {
   const { coinsOf, sanitizeChests, UNLOCKS } = S();
   const s = sanitizeChests(null);
   assert.strictEqual(coinsOf(s, 0, 0), 0);
   assert.strictEqual(coinsOf(s, 0, 419), 20);
-  assert.strictEqual(coinsOf(s, UNLOCKS.length + 3, 400), 23);
+  assert.strictEqual(coinsOf(sanitizeChests({ coins: 3 }), UNLOCKS.length + 3, 400), 23);
 });
 
 test('catalogue : kimonos, no-gi, accessoires, couleurs rares, victoires', () => {

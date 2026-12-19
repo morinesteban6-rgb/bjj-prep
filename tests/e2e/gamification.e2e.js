@@ -432,6 +432,10 @@ async function waitForServer(url) {
     await page.click('[data-profile-tab=boutique]');
     await page.click('[data-shop-tab=acc]');
     assert.ok(await page.isVisible('#shopGrid .shop-item[data-rarity=legendaire] .rarity-tag'));
+    // Étape 85 : coffres au tirage (légendaire 2 %) et coffre gratuit chaque jour.
+    assert.strictEqual(await page.evaluate(() => [CHEST_ODDS.legendaire, typeof dailyChestReady(loadChests())].join()), '2,boolean');
+    await page.click('[data-profile-tab=collection]');
+    assert.strictEqual(await page.locator('.chest-card .chest-odds .rarity-tag').count(), 4);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
