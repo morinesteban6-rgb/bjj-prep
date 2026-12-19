@@ -150,6 +150,8 @@ function renderOnboarding() {
       form.append(forgot, imp);
     }
     body.replaceChildren(form);
+    const emailField = form.querySelector('#accountEmail');
+    if (emailField && onboard.email) emailField.value = onboard.email;
     next.textContent = cfg.next;
     if (page === 'login') skip.textContent = onboard.from === 'settings' ? 'Pas de compte ? En créer un' : 'Pas de compte ? Commencer';
     else if (page === 'signup') skip.textContent = onboard.from === 'settings' ? 'J\'ai déjà un compte' : 'Plus tard';
@@ -157,10 +159,11 @@ function renderOnboarding() {
   } else if (page === 'checkmail') {
     const p = el('div', 'onboard-hero');
     p.append(onboardLogo('onboard-logo-small'), el('h2', 'onboard-title', 'Vérifie tes e-mails'),
-      el('p', 'onboard-note', `On t'a envoyé un lien à ${onboard.email || 'ton adresse'}. Ouvre-le pour activer ton compte : ta progression sera alors sauvegardée.`));
+      el('p', 'onboard-note', `On t'a envoyé un lien à ${onboard.email || 'ton adresse'}. Ouvre-le pour activer ton compte : ta progression sera alors sauvegardée.`),
+      el('p', 'onboard-note', 'Rien reçu ? Si tu as déjà activé un compte avec cet e-mail, connecte-toi simplement.'));
     body.replaceChildren(p);
     next.textContent = 'C\'est parti';
-    skip.hidden = true;
+    skip.textContent = 'J\'ai déjà un compte : me connecter';
   } else if (page === 'done') {
     const p = el('div', 'onboard-hero');
     p.append(onboardLogo('onboard-logo-small'), el('h2', 'onboard-title', 'Ta prépa est prête'), el('p', 'onboard-note', 'Une séance du jour adaptée à tes jours de JJB et à ton matériel. Tu pourras tout changer dans Réglages.'));
@@ -308,6 +311,7 @@ function initOnboardUI() {
   document.getElementById('onboardSkip').addEventListener('click', () => {
     const page = onboard.page;
     if (page === 'welcome') goOnboard('login');
+    else if (page === 'checkmail') goOnboard('login');
     else if (page === 'login') goOnboard(onboard.from === 'settings' ? 'signup' : 0);
     else if (page === 'signup') {
       if (onboard.from === 'settings') goOnboard('login');
