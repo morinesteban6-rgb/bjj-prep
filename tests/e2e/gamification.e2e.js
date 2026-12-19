@@ -477,6 +477,13 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [validBarcode('3017620422003'), validBarcode('3017620422004'), barcodeIn(' 3017 6204 22003 '), nutritionLabel({ kcal: 539, p: 6.3, c: 57.5, f: 30.9, more: { sugars: 56.3 } }, 15).length]), [true, false, '3017620422003', 5]);
     // Étape 96 : plus de produits (populaires d'abord, une valeur manquante = 0) et produits créés à la main.
     assert.deepStrictEqual(await page.evaluate(() => [new URL(offSearchUrl('skyr', 2)).searchParams.get('sort_by'), offToFood({ code: '3302740044786', product_name: 'Blanc de poulet', nutriments: { 'energy-kcal_100g': 105, proteins_100g: 21, fat_100g: 2.1 } }).c, ownFood('2000000000008', { name: 'Galette', kcal: '380', p: '12', c: '60', f: '9' }).mine]), ['-unique_scans_n', 0, true]);
+    // Étape 97 : aliments génériques de la table Ciqual (Anses) dans la recherche.
+    await page.click('.navbtn[data-view=nutrition]');
+    await page.click('[data-ntab=journal]');
+    await page.click('.nutri-meal[data-meal=diner] .nutri-add');
+    await page.fill('#foodSearch', 'oeuf dur');
+    await page.waitForSelector('#foodResults [data-food="cq:22010"]');
+    await page.keyboard.press('Escape');
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

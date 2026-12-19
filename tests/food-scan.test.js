@@ -172,3 +172,10 @@ test('mes produits : créés à la main, retrouvés par code-barres et dans la r
   assert.deepStrictEqual(searchMine(s, 'moi maison').length, 1);
   assert.deepStrictEqual(searchMine(s, 'nutella').length, 0);
 });
+
+test('produit connu sans valeurs : nom et marque repris pour le créer', () => {
+  const { offPartial } = loadScripts(['settings.js', 'generator.js', 'foods.js', 'nutrition.js', 'scan.js'], ['offPartial']);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(offPartial({ product_name_fr: 'Galettes bretonnes', brands: 'xx:st michel' }))), { name: 'Galettes bretonnes', brand: 'St michel' });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(offPartial({ brands: 'Lu' }))), { name: '', brand: 'Lu' });
+  assert.strictEqual(offPartial(null), null);
+});

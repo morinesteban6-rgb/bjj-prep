@@ -31,6 +31,40 @@ function searchFoods(query, foods = FOODS, limit = 30) {
 }
 
 const r1 = (n) => Math.round(n * 10) / 10;
+
+/* ----- Aliments génériques : table Ciqual de l'Anses (data/ciqual.json, Licence Ouverte) ----- */
+
+const CIQUAL_URL = 'data/ciqual.json';
+const CIQUAL_SOURCE = 'Anses. 2025. Table de composition nutritionnelle des aliments Ciqual';
+let CIQUAL = null; // chargée à la première ouverture de la recherche d'aliments
+let ciqualLoading = null;
+
+// [code, nom, kcal, protéines, glucides, lipides, sucres, saturés, fibres, sel] -> aliment de l'appli (pour 100 g).
+function ciqualFoods(data) {
+  const rows = data && Array.isArray(data.foods) ? data.foods : [];
+  return rows.map(([code, name, kcal, p, c, f, sugars, sat, fiber, salt]) => {
+    const food = { id: `cq:${code}`, name, kcal, p: p ?? 0, c: c ?? 0, f: f ?? 0, portion: { label: '100 g', g: 100 } };
+    const more = cleanMore({ sugars, sat, fiber, salt });
+    if (more) food.more = more;
+    food.src = 'ciqual';
+    return food;
+  });
+}
+
+function setCiqual(list) { CIQUAL = list; }
+
+function loadCiqual() {
+  if (CIQUAL || ciqualLoading || typeof fetch !== 'function') return ciqualLoading;
+  ciqualLoading = fetch(CIQUAL_URL).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .then((data) => { CIQUAL = ciqualFoods(data); })
+    .catch(() => { ciqualLoading = null; });
+  return ciqualLoading;
+}
+
+// Aliments de base de l'appli (avec portions) d'abord, puis ceux de la table Ciqual.
+function searchGeneric(query, base = FOODS, table = CIQUAL || [], limit = 60) {
+  return [...searchFoods(query, base, 30), ...searchFoods(query, table, limit)];
+}
 function macrosFor(food, grams) {
   const k = grams / 100;
   return { kcal: Math.round(food.kcal * k), p: r1(food.p * k), c: r1(food.c * k), f: r1(food.f * k) };
@@ -96,7 +130,7 @@ function sanitizeFood(saved) {
   if (Array.isArray(saved.recent)) s.recent = saved.recent.filter((r) => typeof r === 'string').slice(0, RECENT_MAX);
   // aliments du commerce déjà choisis (pour les « récents »)
   for (const [k, f] of Object.entries(saved.custom || {})) {
-    if (!/^off:\d{4,20}$/.test(k) || !f || typeof f.name !== 'string') continue;
+    if (!/^(off:\d{4,20}|cq:\d{1,7})$/.test(k) || !f || typeof f.name !== 'string') continue;
     if (![f.kcal, f.p, f.c, f.f].every((v) => foodNum(v, 1000))) continue;
     const c = { id: k, name: f.name.slice(0, 80), brand: typeof f.brand === 'string' ? f.brand.slice(0, 40) : undefined, kcal: f.kcal, p: f.p, c: f.c, f: f.f, portion: f.portion && foodNum(f.portion.g, 2000) && f.portion.g > 0 ? { label: String(f.portion.label).slice(0, 30), g: f.portion.g } : { label: '100 g', g: 100 } };
     const more = cleanMore(f.more);
@@ -104,6 +138,7 @@ function sanitizeFood(saved) {
     if (/^[a-e]$/.test(f.nutriscore)) c.nutriscore = f.nutriscore;
     if (typeof f.image === 'string' && OFF_IMAGE.test(f.image)) c.image = f.image;
     if (f.mine === true) c.mine = true;
+    if (f.src === 'ciqual' && k.startsWith('cq:')) c.src = 'ciqual';
     s.custom[k] = c;
   }
   return s;
@@ -131,7 +166,7 @@ function addFoodEntry(s, date, meal, food, grams, uid = foodUid) {
   const entry = { id: uid(), meal, name: food.brand ? `${food.name} (${food.brand})` : food.name, g: Math.round(grams), ...macrosFor(food, grams), ref: food.id };
   const days = { ...s.days, [date]: [...(s.days[date] || []), entry] };
   const recent = [food.id, ...s.recent.filter((r) => r !== food.id)].slice(0, RECENT_MAX);
-  const custom = String(food.id).startsWith('off:') ? { ...s.custom, [food.id]: food } : s.custom;
+  const custom = /^(off|cq):/.test(String(food.id)) ? { ...s.custom, [food.id]: food } : s.custom;
   return { ...s, days, recent, custom };
 }
 
@@ -161,6 +196,20 @@ function offText(v) {
   return '';
 }
 
+// Première marque ; la recherche rapide renvoie des étiquettes (« xx:ferrero ») : préfixe retiré, majuscule remise.
+function offBrand(p) {
+  const brands = Array.isArray(p.brands) ? p.brands.join(',') : p.brands;
+  const first = typeof brands === 'string' && brands.trim() ? brands.split(',')[0].trim() : '';
+  const tag = first.match(/^[a-z]{2}:(.+)$/);
+  return tag ? tag[1].charAt(0).toUpperCase() + tag[1].slice(1) : first || undefined;
+}
+
+// Produit présent dans Open Food Facts mais sans valeurs : on garde le nom et la marque pour le créer.
+function offPartial(p) {
+  if (!p || typeof p !== 'object') return null;
+  return { name: (offText(p.product_name_fr) || offText(p.product_name)).slice(0, 80), brand: (offBrand(p) || '').slice(0, 40) };
+}
+
 function offToFood(p) {
   if (!p || !p.code) return null;
   const name = offText(p.product_name_fr) || offText(p.product_name);
@@ -172,11 +221,7 @@ function offToFood(p) {
   // Une seule valeur oubliée sur la fiche (souvent les glucides d'une viande) : comptée à 0.
   if (!name || !ok(kcal) || macros.filter(ok).length < 2) return null;
   const [mp, mc, mf] = macros.map((v) => (ok(v) ? v : 0));
-  const brands = Array.isArray(p.brands) ? p.brands.join(',') : p.brands;
-  const first = typeof brands === 'string' && brands.trim() ? brands.split(',')[0].trim() : '';
-  // La recherche rapide renvoie des étiquettes (« xx:ferrero ») : on retire le préfixe et on remet la majuscule.
-  const tag = first.match(/^[a-z]{2}:(.+)$/);
-  const brand = tag ? tag[1].charAt(0).toUpperCase() + tag[1].slice(1) : first || undefined;
+  const brand = offBrand(p);
   const serving = Number(p.serving_quantity);
   const food = {
     id: `off:${p.code}`,
@@ -241,7 +286,8 @@ function rankOff(list, q) {
 
 // Mes produits (créés à la main ou déjà choisis) qui correspondent à la recherche.
 function searchMine(s, q) {
-  return searchFoods(q, Object.values(s.custom).map((f) => ({ ...f, words: f.brand || '' })), 10).map((f) => s.custom[f.id]);
+  const mine = Object.values(s.custom).filter((f) => f.id.startsWith('off:'));
+  return searchFoods(q, mine.map((f) => ({ ...f, words: f.brand || '' })), 10).map((f) => s.custom[f.id]);
 }
 
 // Produit créé à la main pour un code-barres absent d'Open Food Facts (valeurs pour 100 g).
@@ -265,7 +311,7 @@ function offProductUrl(code) {
 
 const MACRO_ROWS = [['p', 'Protéines', '#5b9dff'], ['c', 'Glucides', '#d4833f'], ['f', 'Lipides', '#b86ce8']];
 let nutriDay = null;                 // jour affiché, 'YYYY-MM-DD' (null : aujourd'hui)
-const foodSheet = { meal: null, food: null, query: '', off: null, offState: 'idle', timer: null, ctrl: null, offShown: 20, offPage: 1, offPages: 1, ownCode: null };
+const foodSheet = { meal: null, food: null, query: '', off: null, offState: 'idle', timer: null, ctrl: null, offShown: 20, cqShown: 8, offPage: 1, offPages: 1, ownCode: null };
 const offCache = new Map();
 
 const fmtG = (n) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')}`;
@@ -423,7 +469,7 @@ function renderNutrition() {
 /* ----- Ajout d'un aliment ----- */
 
 function knownFood(id, s = loadFood()) {
-  return FOODS.find((f) => f.id === id) || s.custom[id] || null;
+  return FOODS.find((f) => f.id === id) || s.custom[id] || (CIQUAL && String(id).startsWith('cq:') ? CIQUAL.find((f) => f.id === id) : null) || null;
 }
 
 function foodRow(f) {
@@ -454,7 +500,9 @@ function renderFoodResults() {
     else if (st === 'error') nodes.push(el('li', 'food-off-note muted small', 'Produits du commerce indisponibles (hors ligne ?).'));
     else if (foodSheet.off && foodSheet.off.length) nodes.push(el('li', 'food-group', 'Produit scanné'), ...foodSheet.off.map(foodRow), el('li', 'food-off-note muted small', 'Source : Open Food Facts'));
     else {
-      const li = el('li', 'food-empty muted', 'Ce produit n\'est pas encore dans Open Food Facts. Crée-le avec les valeurs de l\'étiquette (pour 100 g) : il sera reconnu au prochain scan.');
+      const part = offPartials.get(barcodeIn(q));
+      const known = part && part.name ? `« ${part.name} » est dans Open Food Facts, mais sans valeurs nutritionnelles.` : 'Ce produit n\'est pas encore dans Open Food Facts.';
+      const li = el('li', 'food-empty muted', `${known} Crée-le avec les valeurs de l'étiquette (pour 100 g) : il sera reconnu au prochain scan.`);
       const b = el('button', 'btn btn-primary own-create', 'Créer ce produit');
       b.type = 'button';
       b.id = 'ownCreate';
@@ -465,6 +513,19 @@ function renderFoodResults() {
   } else {
     const local = searchFoods(q);
     if (local.length) nodes.push(el('li', 'food-group', 'Aliments et plats'), ...local.map(foodRow));
+    const table = CIQUAL ? searchFoods(q, CIQUAL, 120) : [];
+    if (table.length) {
+      nodes.push(el('li', 'food-group', 'Tous les aliments'), ...table.slice(0, foodSheet.cqShown).map(foodRow));
+      if (table.length > foodSheet.cqShown) {
+        const b = el('button', 'chip', 'Plus d\'aliments');
+        b.type = 'button';
+        b.id = 'cqMore';
+        const li = el('li', 'food-more');
+        li.append(b);
+        nodes.push(li);
+      }
+      nodes.push(el('li', 'food-off-note muted small', 'Source : Anses, table Ciqual 2025'));
+    }
     const mine = searchMine(loadFood(), q);
     if (mine.length) nodes.push(el('li', 'food-group', 'Mes produits'), ...mine.map(foodRow));
     if (q.length >= 3) {
@@ -530,7 +591,12 @@ function ownFoodForm(code) {
   save.id = 'ownSave';
   form.append(err, save);
   sheet.replaceChildren(head, form);
-  document.getElementById('own_name').focus();
+  const part = offPartials.get(code);
+  if (part) {
+    document.getElementById('own_name').value = part.name;
+    document.getElementById('own_brand').value = part.brand;
+  }
+  document.getElementById(part && part.name ? 'own_kcal' : 'own_name').focus();
 }
 
 function saveOwnFood() {
@@ -551,7 +617,9 @@ function saveOwnFood() {
   toast('Produit enregistré : il sera reconnu au prochain scan');
 }
 
+const offPartials = new Map(); // code-barres -> { name, brand } des produits sans valeurs
 const OFF_SHOW = 20;
+const CQ_SHOW = 8;
 
 // Recherche par pages de 50 ; les résultats déjà reçus sont gardés (offCache) et affichés 20 par 20.
 async function searchOff(q, page = 1) {
@@ -596,6 +664,7 @@ function onFoodSearch(value) {
   foodSheet.off = null;
   foodSheet.offState = 'idle';
   foodSheet.offShown = OFF_SHOW;
+  foodSheet.cqShown = CQ_SHOW;
   clearTimeout(foodSheet.timer);
   const q = value.trim();
   const code = typeof barcodeIn === 'function' ? barcodeIn(q) : null;
@@ -615,6 +684,9 @@ function openFoodSheet(meal) {
   foodSheet.query = '';
   foodSheet.off = null;
   foodSheet.offState = 'idle';
+  // Table Ciqual chargée une fois (gardée hors ligne par le service worker), puis la liste se met à jour.
+  const cq = loadCiqual();
+  if (cq) cq.then(() => { if (CIQUAL && document.getElementById('foodResults') && foodSheet.query.trim() && !barcodeIn(foodSheet.query)) renderFoodResults(); });
   const label = MEALS.find(([k]) => k === meal)[1].toLowerCase();
   const sheet = document.getElementById('foodSheet');
   const head = el('div', 'food-head');
@@ -830,6 +902,7 @@ if (typeof document !== 'undefined' && document.getElementById('nutri')) {
     if (t.closest('#scanStop')) stopScan();
     if (t.closest('#scanTorch')) toggleTorch();
     if (t.closest('#offMore')) moreOff();
+    if (t.closest('#cqMore')) { foodSheet.cqShown += 30; renderFoodResults(); }
     if (t.closest('#ownCreate')) ownFoodForm(barcodeIn(foodSheet.query));
     if (t.closest('#ownSave')) saveOwnFood();
     if (t.closest('#ownBack')) backToSearch(foodSheet.ownCode || '');

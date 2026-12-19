@@ -91,6 +91,7 @@ async function lookupBarcode(code, { open = false } = {}) {
     if (!res.ok && res.status !== 404) throw new Error(String(res.status));
     const data = res.ok ? await res.json() : null;
     const food = data && data.product ? offToFood({ ...data.product, code }) : null;
+    if (data && data.product && !food) offPartials.set(code, offPartial(data.product));
     const list = food ? [food] : [];
     offCache.set(key, list);
     done(list);
