@@ -70,6 +70,7 @@ const DEFAULT_SETTINGS = {
   bjjSince: null,      // depuis combien de temps tu fais du JJB (questions de départ)
   ageGroup: null,      // tranche d'âge (questions de départ)
   height: null,        // taille en cm
+  avatar: null,        // apparence du personnage (mascot.js)
   configured: false,   // passe à true dès le premier réglage touché
 };
 
@@ -105,6 +106,7 @@ function sanitizeSettings(saved) {
   if (okWeight(bw)) s.bodyweight = bw;
   if (okWeight(saved.targetWeight)) s.targetWeight = saved.targetWeight;
   if (isDateKey(saved.compDate)) s.compDate = saved.compDate;
+  if (saved.avatar && typeof saved.avatar === 'object' && typeof sanitizeAvatar === 'function') s.avatar = sanitizeAvatar(saved.avatar);
   if (typeof saved.height === 'number' && Number.isFinite(saved.height) && saved.height >= 100 && saved.height <= 250) s.height = Math.round(saved.height);
   if (Array.isArray(saved.toReview)) {
     const keys = saved.toReview.filter((k) => typeof k === 'string').map((k) => k.trim()).filter((k) => k && k.length <= 80);

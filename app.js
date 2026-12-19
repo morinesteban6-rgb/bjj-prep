@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.80.0';
+const APP_VERSION = '0.81.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -490,7 +490,7 @@ function renderCoach(now) {
   const done = dayStreak(loadHistory(), loadMats(), settings, now).todayDone;
   const box = document.getElementById('coachFigure');
   box.classList.toggle('happy', done);
-  stopCoach = animateFigure(box, done ? FIGURE_COACH_HAPPY : FIGURE_COACH, figureBelt(), { ...figureOutfit(), bg: null }, { stepMs: 650, viewBox: '50 -28 100 188' });
+  box.innerHTML = myMascot(done ? 'victoire' : 'garde');
 }
 
 // Défi du jour : un coffre à la clé. Pas de défi les jours de repos prévus.

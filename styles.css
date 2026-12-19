@@ -1263,3 +1263,28 @@ body.onboarding { overflow: hidden; }
 .request-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .request-actions { grid-column: 1 / -1; display: flex; gap: 8px; }
 .request-actions .btn { flex: 1 1 0; }
+
+/* ---------- Mascotte ---------- */
+.coach-figure .mascot { width: auto; height: 96%; }
+.mascot .m-head, .mascot .m-eyes { transform-box: fill-box; }
+.mascot .m-head { transform-origin: 50% 100%; animation: m-bob 2.6s ease-in-out infinite; }
+.mascot .m-eyes { transform-origin: center; animation: m-blink 5s infinite; }
+.mascot[data-pose="victoire"] { animation: m-jump 1s ease-in-out infinite; }
+@keyframes m-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(1.5px) rotate(-1.5deg); } }
+@keyframes m-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes m-jump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .mascot .m-head, .mascot .m-eyes, .mascot[data-pose="victoire"] { animation: none; } }
+.avatar-maker { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.avatar-preview { align-self: center; border-radius: 50%; background: var(--spot); padding: 6px 26px 0; }
+.avatar-preview .mascot { display: block; height: min(190px, 24vh); width: auto; }
+.avatar-label { margin: 0 0 6px; color: var(--muted); font-weight: 700; font-size: .9rem; }
+.avatar-swatches { display: grid; grid-template-columns: repeat(7, minmax(0, 44px)); gap: 6px; }
+.avatar-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.avatar-chips .chip[aria-pressed="true"]::before { content: none; }
+.swatch {
+  width: 100%; aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 50%; border: 3px solid var(--surface); background: var(--sw);
+  box-shadow: 0 0 0 2px var(--line); touch-action: manipulation; cursor: pointer;
+}
+.swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ring); }
+.swatch:focus-visible { outline: 3px solid var(--ring); outline-offset: 3px; }
+#editAvatar { display: block; margin: 0 auto 12px; }

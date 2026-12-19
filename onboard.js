@@ -109,6 +109,61 @@ const ACCOUNT_PAGES = {
   newpass: { title: 'Nouveau mot de passe', note: 'Choisis ton nouveau mot de passe (6 caractères minimum).', next: 'Enregistrer', pw: 'new-password' },
 };
 
+// Création du perso : aperçu + couleurs (peau, cheveux, coiffure, yeux), gratuites.
+function avatarDraft() {
+  return sanitizeAvatar(onboard.from === 'profile' ? onboard.avatar : (onboard.answers.avatar || settings.avatar));
+}
+function avatarPicker() {
+  const a = avatarDraft();
+  const wrap = el('div', 'avatar-maker');
+  const prev = el('div', 'avatar-preview');
+  prev.id = 'avatarPreview';
+  prev.innerHTML = mascotSvg(a, figureBelt(), figureOutfit(), 'idle', 'Ton personnage');
+  wrap.append(prev);
+  const rows = [['skin', 'Peau', AVATAR_SKINS], ['hair', 'Couleur des cheveux', AVATAR_HAIR_COLORS], ['style', 'Coiffure', AVATAR_STYLES], ['eyes', 'Yeux', AVATAR_EYES]];
+  for (const [part, label, list] of rows) {
+    const g = el('div', 'avatar-row');
+    g.setAttribute('role', 'group');
+    g.setAttribute('aria-label', label);
+    g.append(el('p', 'avatar-label', label));
+    const opts = el('div', part === 'style' ? 'avatar-chips' : 'avatar-swatches');
+    for (const o of list) {
+      const b = el('button', o.color ? 'swatch' : 'chip', o.color ? '' : o.name);
+      b.type = 'button';
+      b.dataset.avatarPart = part;
+      b.dataset.avatarId = o.id;
+      if (o.color) { b.style.setProperty('--sw', o.color); b.setAttribute('aria-label', o.name); }
+      b.setAttribute('aria-pressed', a[part] === o.id);
+      opts.append(b);
+    }
+    g.append(opts);
+    wrap.append(g);
+  }
+  return wrap;
+}
+function setAvatarPart(part, id) {
+  const a = { ...avatarDraft(), [part]: id };
+  if (onboard.from === 'profile') onboard.avatar = a; else onboard.answers.avatar = a;
+  document.getElementById('avatarPreview').innerHTML = mascotSvg(a, figureBelt(), figureOutfit(), 'victoire', 'Ton personnage');
+  document.querySelectorAll(`[data-avatar-part="${part}"]`).forEach((b) => b.setAttribute('aria-pressed', b.dataset.avatarId === id));
+  if (typeof playSfx === 'function') playSfx('click');
+}
+// Depuis le Profil : modifier son perso.
+function openAvatarEditor() {
+  onboard.page = 'avatar';
+  onboard.from = 'profile';
+  onboard.avatar = sanitizeAvatar(settings.avatar);
+  showOverlay();
+}
+function saveAvatarEditor() {
+  settings.avatar = sanitizeAvatar(onboard.avatar);
+  saveSettings();
+  closeOnboarding();
+  renderProfile();
+  if (typeof renderCoach === 'function') renderCoach(new Date());
+  toast('Perso enregistré ✓');
+}
+
 function renderOnboarding() {
   const box = document.getElementById('onboard');
   const body = document.getElementById('onboardBody');
@@ -164,6 +219,12 @@ function renderOnboarding() {
     body.replaceChildren(p);
     next.textContent = 'C\'est parti';
     skip.textContent = 'J\'ai déjà un compte : me connecter';
+  } else if (page === 'avatar') {
+    const q = el('div', 'onboard-question');
+    q.append(el('h2', 'onboard-title', 'Crée ton perso'), el('p', 'onboard-note', 'Il portera ta ceinture et les tenues que tu gagneras.'), avatarPicker());
+    body.replaceChildren(q);
+    next.textContent = onboard.from === 'profile' ? 'Enregistrer' : 'Continuer';
+    skip.hidden = true;
   } else if (page === 'done') {
     const p = el('div', 'onboard-hero');
     p.append(onboardLogo('onboard-logo-small'), el('h2', 'onboard-title', 'Ta prépa est prête'), el('p', 'onboard-note', 'Une séance du jour adaptée à tes jours de JJB et à ton matériel. Tu pourras tout changer dans Réglages.'));
@@ -306,8 +367,11 @@ function initOnboardUI() {
     if (page === 'welcome') goOnboard(0);
     else if (ACCOUNT_PAGES[page]) submitAccount();
     else if (page === 'done' || page === 'checkmail') endOnboarding();
-    else if (page + 1 < ONBOARD_STEPS.length) goOnboard(page + 1);
-    else afterQuestions();
+    else if (page === 'avatar') {
+      if (onboard.from === 'profile') saveAvatarEditor();
+      else { onboard.answers.avatar = avatarDraft(); afterQuestions(); }
+    } else if (page + 1 < ONBOARD_STEPS.length) goOnboard(page + 1);
+    else goOnboard('avatar');
   });
   document.getElementById('onboardSkip').addEventListener('click', () => {
     const page = onboard.page;
@@ -320,14 +384,16 @@ function initOnboardUI() {
     } else if (typeof page === 'number') {
       delete onboard.answers[ONBOARD_STEPS[page].key];
       if (page + 1 < ONBOARD_STEPS.length) goOnboard(page + 1);
-      else afterQuestions();
+      else goOnboard('avatar');
     }
   });
   document.getElementById('onboardBack').addEventListener('click', () => {
     const page = onboard.page;
     if (onboard.from === 'settings' && ACCOUNT_PAGES[page]) closeOnboarding();
+    else if (page === 'avatar' && onboard.from === 'profile') closeOnboarding();
+    else if (page === 'avatar') goOnboard(ONBOARD_STEPS.length - 1);
     else if (page === 'login' || page === 0) goOnboard('welcome');
-    else if (page === 'signup' || page === 'done') goOnboard(ONBOARD_STEPS.length - 1);
+    else if (page === 'signup' || page === 'done') goOnboard('avatar');
     else goOnboard(page - 1);
   });
   box.addEventListener('submit', (e) => {
@@ -335,6 +401,8 @@ function initOnboardUI() {
     if (!document.getElementById('onboardNext').disabled) submitAccount();
   });
   box.addEventListener('click', async (e) => {
+    const part = e.target.closest('[data-avatar-part]');
+    if (part) { setAvatarPart(part.dataset.avatarPart, part.dataset.avatarId); return; }
     if (e.target.closest('#onboardImport')) { document.getElementById('importInput').click(); return; }
     if (e.target.closest('#forgotBtn')) {
       const email = document.getElementById('accountEmail').value.trim();

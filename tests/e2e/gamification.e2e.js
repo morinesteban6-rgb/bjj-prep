@@ -410,6 +410,9 @@ async function waitForServer(url) {
     assert.strictEqual(await page.evaluate(() => duelGoal('mat', 180)), '3 h de tatami');
     // Demandes d'amis : messages prêts.
     assert.strictEqual(await page.evaluate(() => friendAddMessage({ status: 'sent', pseudo: 'x' })), "Demande envoyée à x : vous serez amis dès qu'il l'accepte");
+    // Mascotte : le perso créé à l'accueil est dans les réglages, le coach est la mascotte.
+    assert.ok(await fresh.evaluate(() => settings.avatar && settings.avatar.skin));
+    assert.ok(await page.isVisible('#coachFigure .mascot') || (await page.$$eval('#coachFigure .mascot', (e) => e.length)) === 1);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

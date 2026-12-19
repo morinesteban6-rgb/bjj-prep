@@ -199,8 +199,8 @@ function showBonus(now = new Date()) {
 
 /* ---------- Coffres et tenue ---------- */
 
-function outfitSvg(outfit, pose = FIGURE_VICTORY) {
-  return `<svg viewBox="0 -28 200 188" class="figure" role="img" aria-label="Ton personnage">${figureMarkup(pose, figureBelt(), outfit)}</svg>`;
+function outfitSvg(outfit, pose = 'idle') {
+  return mascotSvg(settings.avatar, figureBelt(), outfit, pose, 'Ton personnage');
 }
 function chestSvg() {
   return '<svg viewBox="0 0 96 80" class="chest-svg" aria-hidden="true">'
@@ -308,7 +308,11 @@ function outfitCard() {
   const fig = el('div', 'outfit-figure');
   fig.innerHTML = outfitSvg(chestOutfit(s));
   setFigureBg(fig, chestOutfit(s));
-  card.append(fig);
+  const edit = el('button', 'btn btn-small', 'Modifier mon perso');
+  edit.type = 'button';
+  edit.id = 'editAvatar';
+  edit.addEventListener('click', openAvatarEditor);
+  card.append(fig, edit);
   const owned = UNLOCKS.slice(0, s.opened);
   const row = (label, kind, none) => {
     card.append(el('p', 'muted small', label));
@@ -413,7 +417,7 @@ function showNextCelebration() {
   if (withFigure) {
     const outfit = item.outfit || figureOutfit();
     const happy = item.kind !== 'recap' || item.recap.goalMet;
-    figBox.innerHTML = outfitSvg(outfit, happy ? FIGURE_VICTORY : FIGURE_COACH[0]);
+    figBox.innerHTML = outfitSvg(outfit, happy ? 'victoire' : 'idle');
     setFigureBg(figBox, outfit);
     if (happy && !reducedMotion()) confetti();
   }
