@@ -172,7 +172,7 @@ const UNLOCKS = [
   { id: 'nogi_bleu', kind: 'gi', name: 'No-gi bleu', nogi: true, front: '#1d3bff', back: '#1229b8', shorts: '#ffe14d' },
   { id: 'gi_violet', kind: 'gi', name: 'Kimono violet', front: '#6b2fbf', back: '#4a1f88' },
 ];
-// Boutique : achetés avec les pièces (1 pièce pour 20 XP, plus les coffres en trop).
+// Boutique : achetés avec les pièces (voir coinsOf).
 const SHOP_ITEMS = [
   // Kimonos
   { id: 'gi_marine', kind: 'gi', name: 'Kimono marine', front: '#1f2f5c', back: '#121d3d' },
@@ -210,10 +210,10 @@ const SHOP_ITEMS = [
 // Raretés : la lumière derrière l'objet (blanche, bleue, violette, dorée) et son prix en pièces.
 // Plus c'est rare, moins il y en a. Tout se trouve dans les coffres et s'achète dans la boutique.
 const RARITIES = [
-  { id: 'commun', name: 'Commun', price: 20, color: '#f4f4fa' },
-  { id: 'rare', name: 'Rare', price: 40, color: '#4d8dff' },
-  { id: 'epique', name: 'Épique', price: 80, color: '#a46bff' },
-  { id: 'legendaire', name: 'Légendaire', price: 200, color: '#f0c46c' },
+  { id: 'commun', name: 'Commun', price: 500, color: '#f4f4fa' },
+  { id: 'rare', name: 'Rare', price: 1200, color: '#4d8dff' },
+  { id: 'epique', name: 'Épique', price: 3000, color: '#a46bff' },
+  { id: 'legendaire', name: 'Légendaire', price: 8000, color: '#f0c46c' },
 ];
 const RARITY_GROUPS = {
   commun: ['bandeau_rouge', 'bandeau_jaune', 'bandeau_bleu', 'bandeau_noir', 'gi_bleu', 'gi_noir', 'gi_rouge', 'gi_jaune',
@@ -337,35 +337,40 @@ function sanitizeChests(v) {
 
 /* ---------- Boutique ---------- */
 
-// Les pièces (1 pour 20 XP, plus les doublons des coffres) achètent aussi des titres affichés sous la ceinture.
+// Les pièces achètent aussi des titres affichés sous la ceinture.
 // Les pièces achètent des titres affichés sous la ceinture.
 const TITLES = [
-  { id: 'machine_rounds', name: 'Machine à rounds', price: 2 },
-  { id: 'roi_garde', name: 'Roi de la garde', price: 2 },
-  { id: 'bulldozer', name: 'Bulldozer du tatami', price: 3 },
-  { id: 'chasseur_dos', name: 'Chasseur de dos', price: 3 },
-  { id: 'grip_acier', name: 'Grip d\'acier', price: 4 },
-  { id: 'cardio_infini', name: 'Cardio infini', price: 4 },
-  { id: 'samourai', name: 'Samouraï du dimanche', price: 5 },
-  { id: 'legende', name: 'Légende du club', price: 8 },
+  { id: 'machine_rounds', name: 'Machine à rounds', price: 400 },
+  { id: 'roi_garde', name: 'Roi de la garde', price: 400 },
+  { id: 'bulldozer', name: 'Bulldozer du tatami', price: 600 },
+  { id: 'chasseur_dos', name: 'Chasseur de dos', price: 600 },
+  { id: 'grip_acier', name: 'Grip d\'acier', price: 800 },
+  { id: 'cardio_infini', name: 'Cardio infini', price: 800 },
+  { id: 'samourai', name: 'Samouraï du dimanche', price: 1000 },
+  { id: 'legende', name: 'Légende du club', price: 2500 },
 ];
 
-function coinsOf(s, earned, xp = 0) {
-  return Math.max(0, Math.floor(xp / 20) + (s.coins || 0) - s.spent);
+// Économie : 1 pièce pour 2 XP (une semaine type ≈ 230 pièces), plus les doublons des coffres,
+// plus les pièces achetées en vrai argent (bought, gardées sur le serveur), moins les achats.
+const XP_PER_COIN = 2;
+// « 8 000 pièces » : espace fine insécable entre les milliers.
+const fmtCoins = (n) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')} pièce${n > 1 ? 's' : ''}`;
+function coinsOf(s, earned, xp = 0, bought = 0) {
+  return Math.max(0, Math.floor(xp / XP_PER_COIN) + (s.coins || 0) + (bought || 0) - s.spent);
 }
 
 // Nouvel état après achat (titre porté tout de suite), ou null si impossible.
-function buyTitle(s, earned, id, xp = 0) {
+function buyTitle(s, earned, id, xp = 0, bought = 0) {
   const t = TITLES.find((x) => x.id === id);
-  if (!t || s.titles.includes(id) || coinsOf(s, earned, xp) < t.price) return null;
+  if (!t || s.titles.includes(id) || coinsOf(s, earned, xp, bought) < t.price) return null;
   const titles = TITLES.map((x) => x.id).filter((x) => x === id || s.titles.includes(x));
   return { ...s, titles, spent: s.spent + t.price, title: id };
 }
 
 // Achat dans la boutique : l'objet est porté tout de suite (tenue, accessoire, victoire).
-function buyItem(s, earned, xp, id) {
+function buyItem(s, earned, xp, id, bought = 0) {
   const item = shopItem(id);
-  if (!item || ownedItems(s).includes(id) || coinsOf(s, earned, xp) < item.price) return null;
+  if (!item || ownedItems(s).includes(id) || coinsOf(s, earned, xp, bought) < item.price) return null;
   const next = { ...s, shop: [...s.shop, id], spent: s.spent + item.price };
   if (WEARABLE.includes(item.kind)) next[item.kind] = id;
   return next;

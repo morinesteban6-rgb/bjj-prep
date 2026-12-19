@@ -55,7 +55,7 @@ function profileHero(state) {
   edit.id = 'editAvatar';
   edit.setAttribute('aria-label', 'Modifier mon perso');
   const { coins } = shopWallet();
-  const purse = iconEl('button', 'btn btn-small hero-coins', 'coffre', `${coins} pièce${coins > 1 ? 's' : ''}`);
+  const purse = iconEl('button', 'btn btn-small hero-coins', 'coffre', fmtCoins(coins));
   purse.type = 'button';
   purse.id = 'heroCoins';
   actions.append(edit, purse);
@@ -454,7 +454,7 @@ function trophyCard() {
   return card;
 }
 
-// Boutique : les pièces (1 pour 20 XP, plus les coffres en trop) achètent tenues, accessoires,
+// Boutique : les pièces (1 pour 2 XP, plus les doublons et les pièces achetées) achètent tenues, accessoires,
 // couleurs rares, animations de victoire et titres. Aperçu : mon perso qui porte l'objet.
 const SHOP_TABS = [['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['victory', 'Victoires'], ['title', 'Titres']];
 let shopTab = 'gi';
@@ -500,8 +500,8 @@ function shopCard() {
   const card = el('div', 'card shop-card');
   card.id = 'shopCard';
   const head = el('div', 'shop-head');
-  head.append(el('h2', null, 'Boutique'), iconEl('p', 'shop-coins', 'coffre', `${coins} pièce${coins > 1 ? 's' : ''}`));
-  card.append(head, el('p', 'muted small', '1 pièce pour 20 XP gagnés. Tout se trouve aussi dans les coffres : du commun au légendaire, plus c\'est rare, plus c\'est cher.'));
+  head.append(el('h2', null, 'Boutique'), iconEl('p', 'shop-coins', 'coffre', fmtCoins(coins)));
+  card.append(head, el('p', 'muted small', '1 pièce pour 2 XP gagnés. Tout se trouve aussi dans les coffres : du commun au légendaire, plus c\'est rare, plus c\'est cher.'));
   const tabs = el('div', 'shop-tabs');
   tabs.setAttribute('role', 'tablist');
   for (const [id, label] of SHOP_TABS) {
@@ -522,7 +522,7 @@ function shopCard() {
       li.append(el('span', 'shop-name', t.name));
       const owned = s.titles.includes(t.id);
       const worn = s.title === t.id;
-      const btn = el('button', 'chip shop-btn', worn ? 'Porté' : owned ? 'Porter' : shopConfirm === t.id ? 'Confirmer ?' : `${t.price} pièces`);
+      const btn = el('button', 'chip shop-btn', worn ? 'Porté' : owned ? 'Porter' : shopConfirm === t.id ? 'Confirmer ?' : fmtCoins(t.price));
       btn.type = 'button';
       btn.dataset.title = t.id;
       btn.setAttribute('aria-pressed', String(worn));
@@ -541,7 +541,7 @@ function shopCard() {
       fig.innerHTML = shopPreview(item);
       if (item.kind === 'bg') fig.dataset.bg = item.id;
       const btn = el('button', `btn btn-small ${owned ? 'btn-ghost' : 'btn-primary'} shop-buy`,
-        worn ? 'Porté' : owned ? (['hair', 'eyes', 'skin'].includes(item.kind) ? 'Appliquer' : 'Porter') : shopConfirm === item.id ? 'Confirmer ?' : `${item.price} pièces`);
+        worn ? 'Porté' : owned ? (['hair', 'eyes', 'skin'].includes(item.kind) ? 'Appliquer' : 'Porter') : shopConfirm === item.id ? 'Confirmer ?' : fmtCoins(item.price));
       btn.type = 'button';
       btn.dataset.item = item.id;
       btn.setAttribute('aria-pressed', String(worn));
@@ -724,7 +724,7 @@ function revealChest({ state, result }) {
   }
   const text = item
     ? `${item.name} débloqué${['gi', 'band', 'bg', 'acc'].includes(item.kind) ? '. Ton perso le porte déjà.' : item.kind === 'victory' ? '. Ta nouvelle victoire est prête.' : ' et appliqué à ton perso.'}`
-    : `Tu as déjà tous les objets ${r.name.toLowerCase()}s : +${result.coins} pièces.`;
+    : `Tu as déjà tous les objets ${r.name.toLowerCase()}s : +${fmtCoins(result.coins)}.`;
   celebrateQueue.push({ kind: 'chest', title: `${r.name} !`, text, outfit: chestOutfit(loadChests()), rarity: result.rarity });
   showNextCelebration();
   if (result.rarity === 'epique' || result.rarity === 'legendaire') playSfx('exploit');

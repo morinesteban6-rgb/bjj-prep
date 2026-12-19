@@ -23,7 +23,7 @@ test('raretés : chaque cosmétique en a une, du commun au légendaire, et son p
 test('la boutique vend aussi les objets des coffres (bandeaux, fonds)', () => {
   const { buyItem, sanitizeChests, chestOutfit, shopItem } = R();
   const band = shopItem('bandeau_noir');
-  const s = buyItem(sanitizeChests(null), 0, band.price * 20, 'bandeau_noir');
+  const s = buyItem(sanitizeChests(null), 0, band.price * 2, 'bandeau_noir');
   assert.ok(s && s.shop.includes('bandeau_noir'));
   assert.strictEqual(s.band, 'bandeau_noir', 'porté tout de suite');
   assert.strictEqual(chestOutfit(sanitizeChests(s)).band, '#000000');
