@@ -473,6 +473,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [audienceOptions({ ageGroup: 'lt18' }).map((o) => o[0]).join(), feedAudience(settings)]), ['private,friends', 'friends']);
     // Étape 93 : le personnage montre le trajet du mouvement (flèche) et la pose d'arrivée.
     assert.deepStrictEqual(await page.evaluate(() => [figureTrail(figurePoses('developpe_militaire')).key, !!figureGuides(figurePoses('squat_pdc')), figureGuides(figurePoses('planche'))]), ['ha1', true, null]);
+    // Étape 95 : produits du commerce (code-barres vérifié, étiquette complète).
+    assert.deepStrictEqual(await page.evaluate(() => [validBarcode('3017620422003'), validBarcode('3017620422004'), barcodeIn(' 3017 6204 22003 '), nutritionLabel({ kcal: 539, p: 6.3, c: 57.5, f: 30.9, more: { sugars: 56.3 } }, 15).length]), [true, false, '3017620422003', 5]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

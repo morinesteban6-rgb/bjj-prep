@@ -98,7 +98,12 @@ function sanitizeFood(saved) {
   for (const [k, f] of Object.entries(saved.custom || {})) {
     if (!/^off:\d{4,20}$/.test(k) || !f || typeof f.name !== 'string') continue;
     if (![f.kcal, f.p, f.c, f.f].every((v) => foodNum(v, 1000))) continue;
-    s.custom[k] = { id: k, name: f.name.slice(0, 80), brand: typeof f.brand === 'string' ? f.brand.slice(0, 40) : undefined, kcal: f.kcal, p: f.p, c: f.c, f: f.f, portion: f.portion && foodNum(f.portion.g, 2000) && f.portion.g > 0 ? { label: String(f.portion.label).slice(0, 30), g: f.portion.g } : { label: '100 g', g: 100 } };
+    const c = { id: k, name: f.name.slice(0, 80), brand: typeof f.brand === 'string' ? f.brand.slice(0, 40) : undefined, kcal: f.kcal, p: f.p, c: f.c, f: f.f, portion: f.portion && foodNum(f.portion.g, 2000) && f.portion.g > 0 ? { label: String(f.portion.label).slice(0, 30), g: f.portion.g } : { label: '100 g', g: 100 } };
+    const more = cleanMore(f.more);
+    if (more) c.more = more;
+    if (/^[a-e]$/.test(f.nutriscore)) c.nutriscore = f.nutriscore;
+    if (typeof f.image === 'string' && OFF_IMAGE.test(f.image)) c.image = f.image;
+    s.custom[k] = c;
   }
   return s;
 }
@@ -137,17 +142,36 @@ function removeFoodEntry(s, date, id) {
 }
 
 // Produit d'Open Food Facts (produits du commerce) → aliment de l'appli.
+// Valeurs en plus (pour 100 g) lues sur l'étiquette, quand le produit les donne.
+const MORE_FIELDS = [['sat', 'saturated-fat_100g'], ['sugars', 'sugars_100g'], ['fiber', 'fiber_100g'], ['salt', 'salt_100g']];
+const OFF_IMAGE = /^https:\/\/images\.openfoodfacts\.org\/[\w./-]+\.(jpg|png|webp)$/;
+const r2 = (n) => Math.round(n * 100) / 100;
+
+function cleanMore(m) {
+  const out = {};
+  for (const [k] of MORE_FIELDS) if (m && foodNum(m[k], 100)) out[k] = k === 'salt' ? r2(m[k]) : r1(m[k]);
+  return Object.keys(out).length ? out : null;
+}
+
+// Le texte dans la langue voulue : chaîne simple, ou objet par langue (nouvelle recherche).
+function offText(v) {
+  if (typeof v === 'string') return v.trim();
+  if (v && typeof v === 'object') return String(v.fr || v.main || v.en || Object.values(v).find((x) => typeof x === 'string') || '').trim();
+  return '';
+}
+
 function offToFood(p) {
   if (!p || !p.code) return null;
-  const name = (p.product_name_fr || p.product_name || '').trim();
+  const name = offText(p.product_name_fr) || offText(p.product_name);
   const n = p.nutriments || {};
   let kcal = n['energy-kcal_100g'];
   if (typeof kcal !== 'number' && typeof n.energy_100g === 'number') kcal = n.energy_100g / 4.184;
   const vals = [kcal, n.proteins_100g, n.carbohydrates_100g, n.fat_100g];
   if (!name || !vals.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1000)) return null;
-  const brand = typeof p.brands === 'string' && p.brands.trim() ? p.brands.split(',')[0].trim() : undefined;
+  const brands = Array.isArray(p.brands) ? p.brands.join(',') : p.brands;
+  const brand = typeof brands === 'string' && brands.trim() ? brands.split(',')[0].trim() : undefined;
   const serving = Number(p.serving_quantity);
-  return {
+  const food = {
     id: `off:${p.code}`,
     name: name.slice(0, 80),
     brand,
@@ -157,12 +181,45 @@ function offToFood(p) {
     f: r1(n.fat_100g),
     portion: serving > 0 && serving < 2000 ? { label: '1 portion', g: serving } : { label: '100 g', g: 100 },
   };
+  const more = cleanMore(Object.fromEntries(MORE_FIELDS.map(([k, key]) => [k, n[key]])));
+  if (more) food.more = more;
+  if (/^[a-e]$/.test(p.nutriscore_grade)) food.nutriscore = p.nutriscore_grade;
+  const img = p.image_front_small_url || p.image_small_url;
+  if (typeof img === 'string' && OFF_IMAGE.test(img)) food.image = img;
+  return food;
+}
+
+// Étiquette : [nom, pour 100 g, pour la quantité] — seulement les lignes connues.
+function nutritionLabel(food, grams) {
+  const k = grams / 100;
+  const num = (v) => {
+    const x = v >= 100 ? Math.round(v) : v > 0 && v < 1 ? r2(v) : r1(v);
+    return String(x).replace('.', ',');
+  };
+  const g = (v) => [`${num(v)} g`, `${num(v * k)} g`];
+  const m = food.more || {};
+  const rows = [['Énergie', `${fmtG(food.kcal)} kcal`, `${fmtG(food.kcal * k)} kcal`], ['Matières grasses', ...g(food.f)]];
+  if (m.sat != null) rows.push(['dont acides gras saturés', ...g(m.sat)]);
+  rows.push(['Glucides', ...g(food.c)]);
+  if (m.sugars != null) rows.push(['dont sucres', ...g(m.sugars)]);
+  if (m.fiber != null) rows.push(['Fibres', ...g(m.fiber)]);
+  rows.push(['Protéines', ...g(food.p)]);
+  if (m.salt != null) rows.push(['Sel', ...g(m.salt)]);
+  return rows;
+}
+
+const OFF_FIELDS = 'code,product_name,product_name_fr,brands,nutriments,serving_quantity,nutriscore_grade,image_front_small_url';
+// Recherche « au fil de la frappe » : Search-a-licious (l'ancienne recherche est limitée à 10 par minute).
+function offSearchUrl(q) {
+  return `https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&langs=fr,en&page_size=20&fields=${OFF_FIELDS}`;
+}
+function offProductUrl(code) {
+  return `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${OFF_FIELDS}`;
 }
 
 /* ---------- Affichage ---------- */
 
 const MACRO_ROWS = [['p', 'Protéines', '#5b9dff'], ['c', 'Glucides', '#d4833f'], ['f', 'Lipides', '#b86ce8']];
-const OFF_URL = 'https://fr.openfoodfacts.org/cgi/search.pl';
 let nutriDay = null;                 // jour affiché, 'YYYY-MM-DD' (null : aujourd'hui)
 const foodSheet = { meal: null, food: null, query: '', off: null, offState: 'idle', timer: null, ctrl: null };
 const offCache = new Map();
@@ -346,7 +403,13 @@ function renderFoodResults() {
     const s = loadFood();
     const recent = s.recent.map((id) => knownFood(id, s)).filter(Boolean);
     if (recent.length) nodes.push(el('li', 'food-group', 'Récents'), ...recent.map(foodRow));
-    else nodes.push(el('li', 'food-empty muted', 'Tape un aliment ou un plat : riz, poulet, kebab, yaourt…'));
+    else nodes.push(el('li', 'food-empty muted', 'Tape un aliment, un plat ou une marque, ou scanne le code-barres d\'un produit.'));
+  } else if (typeof barcodeIn === 'function' && barcodeIn(q)) {
+    const st = foodSheet.offState;
+    if (st === 'loading') nodes.push(el('li', 'food-off-note muted small', 'Recherche du code-barres…'));
+    else if (st === 'error') nodes.push(el('li', 'food-off-note muted small', 'Produits du commerce indisponibles (hors ligne ?).'));
+    else if (foodSheet.off && foodSheet.off.length) nodes.push(el('li', 'food-group', 'Produit scanné'), ...foodSheet.off.map(foodRow), el('li', 'food-off-note muted small', 'Source : Open Food Facts'));
+    else nodes.push(el('li', 'food-empty muted', 'Ce code-barres n\'est pas encore dans Open Food Facts. Cherche le produit par son nom.'));
   } else {
     const local = searchFoods(q);
     if (local.length) nodes.push(el('li', 'food-group', 'Aliments et plats'), ...local.map(foodRow));
@@ -367,12 +430,11 @@ async function searchOff(q) {
   foodSheet.ctrl = ctrl;
   foodSheet.offState = 'loading';
   renderFoodResults();
-  const url = `${OFF_URL}?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=15&fields=code,product_name,product_name_fr,brands,nutriments,serving_quantity`;
   try {
-    const res = await fetch(url, { signal: ctrl.signal });
+    const res = await fetch(offSearchUrl(q), { signal: ctrl.signal });
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.json();
-    const list = (data.products || []).map(offToFood).filter(Boolean).slice(0, 12);
+    const list = (data.hits || data.products || []).map(offToFood).filter(Boolean).slice(0, 15);
     offCache.set(q, list);
     if (foodSheet.query.trim() !== q) return;
     foodSheet.off = list;
@@ -391,9 +453,13 @@ function onFoodSearch(value) {
   foodSheet.offState = 'idle';
   clearTimeout(foodSheet.timer);
   const q = value.trim();
-  if (q.length >= 3) {
+  const code = typeof barcodeIn === 'function' ? barcodeIn(q) : null;
+  if (code) {
     foodSheet.offState = 'loading';
-    foodSheet.timer = setTimeout(() => searchOff(q), 450);
+    foodSheet.timer = setTimeout(() => lookupBarcode(code), 300);
+  } else if (q.length >= 3) {
+    foodSheet.offState = 'loading';
+    foodSheet.timer = setTimeout(() => searchOff(q), 350);
   }
   renderFoodResults();
 }
@@ -417,12 +483,19 @@ function openFoodSheet(meal) {
   const input = el('input', 'input food-search');
   input.id = 'foodSearch';
   input.type = 'search';
-  input.placeholder = 'Riz, poulet, kebab, yaourt…';
+  input.placeholder = 'Aliment ou code-barres';
   input.autocomplete = 'off';
   input.setAttribute('aria-label', 'Chercher un aliment');
+  const scan = el('button', 'btn food-scan-btn');
+  scan.type = 'button';
+  scan.id = 'foodScan';
+  scan.append(icon('scan'), el('span', 'food-scan-txt', 'Scanner'));
+  scan.setAttribute('aria-label', 'Scanner un code-barres');
+  const bar = el('div', 'food-search-row');
+  bar.append(input, scan);
   const results = el('ul', 'food-results');
   results.id = 'foodResults';
-  sheet.replaceChildren(head, input, results);
+  sheet.replaceChildren(head, bar, results);
   sheet.hidden = false;
   document.body.classList.add('sheet-open');
   renderFoodResults();
@@ -430,6 +503,7 @@ function openFoodSheet(meal) {
 }
 
 function closeFoodSheet() {
+  if (typeof stopScan === 'function') stopScan();
   clearTimeout(foodSheet.timer);
   if (foodSheet.ctrl) foodSheet.ctrl.abort();
   document.getElementById('foodSheet').hidden = true;
@@ -454,7 +528,26 @@ function showFoodQty(food) {
   head.append(back, title);
   const box = el('div', 'food-qty');
   box.id = 'foodQty';
-  if (food.brand) box.append(el('p', 'muted small', food.brand));
+  if (food.brand || food.image || food.nutriscore) {
+    const prod = el('div', 'food-prod');
+    if (food.image) {
+      const img = el('img', 'food-img');
+      img.src = food.image;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      prod.append(img);
+    }
+    const txt = el('div', 'food-prod-txt');
+    if (food.brand) txt.append(el('p', 'muted small', food.brand));
+    if (food.nutriscore) {
+      const ns = el('span', 'nutriscore', `Nutri-Score ${food.nutriscore.toUpperCase()}`);
+      ns.dataset.grade = food.nutriscore;
+      txt.append(ns);
+    }
+    prod.append(txt);
+    box.append(prod);
+  }
   box.append(el('p', 'food-q', 'Quelle quantité ?'));
   const chips = el('div', 'chips food-portions');
   const portions = [[`${food.portion.label} (${food.portion.g} g)`, food.portion.g]];
@@ -481,8 +574,36 @@ function showFoodQty(food) {
   const add = el('button', 'btn btn-primary btn-big', 'Ajouter');
   add.type = 'button';
   add.id = 'foodAdd';
-  box.append(chips, row, preview, add);
+  const label = el('table', 'food-label');
+  label.id = 'foodLabel';
+  box.append(chips, row, preview, add, label);
+  if (/^off:/.test(food.id)) box.append(el('p', 'food-off-note muted small', 'Source : Open Food Facts'));
   sheet.replaceChildren(head, box);
+  renderFoodLabel(food.portion.g);
+}
+
+// Étiquette nutritionnelle (pour 100 g et pour la quantité choisie).
+function renderFoodLabel(grams) {
+  const t = document.getElementById('foodLabel');
+  if (!t || !foodSheet.food) return;
+  const g = grams || 0;
+  const head = el('tr');
+  head.append(el('th', null, 'Valeurs'), el('th', null, '100 g'), el('th', null, `${fmtG(g)} g`));
+  const rows = nutritionLabel(foodSheet.food, g).map(([name, a, b]) => {
+    const tr = el('tr', /^dont/.test(name) ? 'sub' : null);
+    tr.append(el('td', null, name), el('td', null, a), el('td', null, b));
+    return tr;
+  });
+  const thead = el('thead');
+  thead.append(head);
+  const tbody = el('tbody');
+  tbody.append(...rows);
+  t.replaceChildren(thead, tbody);
+}
+
+function updateFoodQty() {
+  document.getElementById('foodPreview').textContent = foodPreviewText(foodSheet.food, gramsValue());
+  renderFoodLabel(gramsValue());
 }
 
 function gramsValue() {
@@ -537,7 +658,7 @@ if (typeof document !== 'undefined' && document.getElementById('nutri')) {
   const sheet = document.getElementById('foodSheet');
   sheet.addEventListener('input', (e) => {
     if (e.target.id === 'foodSearch') onFoodSearch(e.target.value);
-    if (e.target.id === 'foodGrams' && foodSheet.food) document.getElementById('foodPreview').textContent = foodPreviewText(foodSheet.food, gramsValue());
+    if (e.target.id === 'foodGrams' && foodSheet.food) updateFoodQty();
   });
   sheet.addEventListener('click', (e) => {
     const t = e.target;
@@ -553,10 +674,12 @@ if (typeof document !== 'undefined' && document.getElementById('nutri')) {
     const chip = t.closest('[data-grams]');
     if (chip) {
       document.getElementById('foodGrams').value = chip.dataset.grams;
-      document.getElementById('foodPreview').textContent = foodPreviewText(foodSheet.food, gramsValue());
+      updateFoodQty();
       return;
     }
     if (t.closest('#foodAdd')) addSelectedFood();
+    if (t.closest('#foodScan')) startScan();
+    if (t.closest('#scanStop')) stopScan();
   });
   sheet.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeFoodSheet();
