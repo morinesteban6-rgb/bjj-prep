@@ -402,6 +402,9 @@ async function waitForServer(url) {
     // Fil d'activité : rien sans compte ; les textes partagés sont prêts.
     assert.strictEqual(await page.$$eval('#feed', (e) => e.length), 0);
     assert.strictEqual(await page.evaluate(() => activityText({ kind: 'mat', payload: { minutes: 45, type: 'openmat' } })), "a fait 45 min d'open mat");
+    // Fiche publique : fermée par défaut, textes prêts.
+    assert.strictEqual(await page.evaluate(() => document.getElementById('friendSheet').open), false);
+    assert.strictEqual(await page.evaluate(() => friendProfile({}, 'x').belt), 'Ceinture blanche');
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

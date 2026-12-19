@@ -1199,3 +1199,36 @@ body.onboarding { overflow: hidden; }
 .oss-count { min-width: 44px; text-align: right; color: var(--gold); font-weight: 800; font-size: .9rem; }
 @keyframes oss-pop { 0% { transform: scale(1); } 40% { transform: scale(1.22) rotate(-4deg); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .oss-btn.oss-pop { animation: none; } }
+
+/* ---------- Amis : fiche publique ---------- */
+.board-row, .feed-row .board-avatar, .feed-text strong { cursor: pointer; }
+.board-row:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.friend-sheet {
+  width: min(100% - 24px, 460px); max-height: calc(100dvh - 24px); margin: auto auto 12px; padding: 18px 20px 20px;
+  border: 0; border-radius: 28px; background: var(--surface); color: var(--text); box-shadow: 0 -10px 40px rgba(0, 0, 0, .5);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.friend-sheet[open] { animation: sheet-up .45s var(--ease); }
+.friend-sheet::backdrop { background: rgba(8, 9, 22, .72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.friend-figure { margin: 0 auto 6px; width: fit-content; border-radius: 50%; background: var(--spot); padding: 4px 22px 0; }
+.friend-figure .figure { display: block; height: min(130px, 16vh); width: auto; }
+.friend-name { margin: 0; text-align: center; font-size: 1.7rem; overflow-wrap: anywhere; }
+.friend-note { text-align: center; margin: 4px 0 0; }
+.friend-belt { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface-2); box-shadow: inset 6px 0 0 var(--belt, #fff); }
+.friend-belt-name { margin: 0 0 8px; font-weight: 800; font-size: 1.1rem; }
+.friend-belt .muted { margin: 6px 0 0; }
+.friend-bar { height: 10px; border-radius: 999px; background: var(--bg); overflow: hidden; }
+.friend-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ring); }
+.friend-flame, .friend-cards { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-weight: 700; }
+.friend-flame .ico { color: var(--gold); }
+.friend-h { margin: 16px 0 8px; font-size: 1rem; color: var(--muted); font-weight: 700; }
+.friend-week { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.friend-stat { display: flex; flex-direction: column; align-items: center; padding: 10px 4px; border-radius: 14px; background: var(--surface-2); }
+.friend-stat-v { font-family: var(--font-num); font-weight: 800; font-size: 1.35rem; white-space: nowrap; }
+.friend-stat-k { color: var(--muted); font-size: .78rem; text-align: center; }
+.friend-medals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.friend-medal { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: rgba(240, 196, 108, .1); box-shadow: inset 0 0 0 1.5px rgba(240, 196, 108, .45); font-size: .88rem; font-weight: 600; }
+.friend-medal .ico { color: var(--gold); }
+.friend-close { width: 100%; margin-top: 18px; }
+@media (prefers-reduced-motion: reduce) { .friend-sheet[open] { animation: none; } }
+.friend-name:focus { outline: none; }

@@ -182,6 +182,34 @@ function timeAgo(t, now = Date.now()) {
   return `il y a ${Math.floor(s / 86400)} jours`;
 }
 
+/* ---------- Profil public d'un ami ---------- */
+
+// Ce qu'on affiche sur la fiche d'un ami, à partir de ses chiffres publics.
+function friendProfile(stats, week) {
+  const st = stats || {};
+  const b = st.belt || { beltLabel: 'Blanche', stripes: 0, progress: 0 };
+  const label = String(b.beltLabel || 'Blanche').toLowerCase();
+  const fresh = st.week === week;
+  const n = (k) => (fresh ? st[k] || 0 : 0);
+  const names = new Map(MEDALS.map((m) => [m.id, m.name]));
+  const c = st.cards || {};
+  const extra = [];
+  if (c.rare) extra.push(nPlural(c.rare, 'rare', 'rares'));
+  if (c.epique) extra.push(nPlural(c.epique, 'épique', 'épiques'));
+  if (c.legendaire) extra.push(nPlural(c.legendaire, 'légendaire', 'légendaires'));
+  const extraText = extra.length > 1 ? `${extra.slice(0, -1).join(', ')} et ${extra[extra.length - 1]}` : extra[0];
+  return {
+    belt: `Ceinture ${label}${b.stripes ? `, ${nPlural(b.stripes, 'barrette', 'barrettes')}` : ''}`,
+    beltId: b.belt || 'blanche',
+    progress: Math.round((b.progress || 0) * 100),
+    flame: st.flame ? `Flamme de ${nPlural(st.flame, 'jour', 'jours')}${st.flameBest > st.flame ? ` (record ${st.flameBest})` : ''}` : 'Pas de flamme en ce moment',
+    week: [['XP', String(n('xpWeek'))], ['Jours actifs', String(n('daysWeek'))], ['Tatami', durationText(n('matWeek'))]],
+    medals: (st.medals || []).filter((id) => names.has(id)).map((id) => names.get(id)),
+    cards: c.total ? `${nPlural(c.total, 'carte de technique', 'cartes de techniques')}${extraText ? `, dont ${extraText}` : ''}` : 'Aucune carte de technique',
+    xp: st.xp || 0,
+  };
+}
+
 /* ---------- Serveur ---------- */
 
 const loadProfile = () => readJson(PROFILE_KEY);
@@ -334,6 +362,8 @@ function metricText(metric, v) {
 function boardRow(r) {
   const li = el('li', 'board-row' + (r.me ? ' is-me' : '') + (r.rank <= 3 && r.value > 0 ? ` podium-${r.rank}` : ''));
   li.dataset.user = r.id;
+  li.tabIndex = 0;
+  li.setAttribute('role', 'button');
   li.append(el('span', 'board-rank', String(r.rank)));
   // Pastille : l'initiale entourée de la couleur de sa ceinture.
   const av = el('span', 'board-avatar', r.pseudo.charAt(0));
@@ -353,6 +383,7 @@ function boardRow(r) {
 function feedRow(a, names, myId, now) {
   const li = el('li', 'feed-row');
   li.dataset.activity = a.id;
+  li.dataset.user = a.user_id;
   const who = names.get(a.user_id) || { pseudo: '?', stats: {} };
   const av = el('span', 'board-avatar', who.pseudo.charAt(0));
   av.setAttribute('aria-hidden', 'true');
@@ -391,6 +422,63 @@ function feedCard(rows, profile) {
   ul.append(...feed.slice(0, 30).map((a) => feedRow(a, names, profile.user_id, now)));
   card.append(ul);
   return card;
+}
+
+// Fiche d'un ami : son personnage, sa ceinture, sa flamme, sa semaine, ses médailles et ses cartes.
+function openFriendSheet(userId) {
+  const dlg = document.getElementById('friendSheet');
+  const profile = loadProfile();
+  if (!dlg || !profile) return;
+  const isMe = userId === profile.user_id;
+  const row = isMe ? { user_id: userId, pseudo: profile.pseudo, stats: myPublicStats() } : loadFriendsCache().find((r) => r.user_id === userId);
+  if (!row) return;
+  const p = friendProfile(row.stats, weekKey(new Date()));
+  const nodes = [];
+  const fig = el('div', 'friend-figure');
+  fig.innerHTML = `<svg viewBox="0 -28 200 188" class="figure" role="img" aria-label="Personnage de ${row.pseudo}">${figureMarkup(FIGURE_VICTORY, p.beltId, (row.stats && row.stats.outfit) || null)}</svg>`;
+  const name = el('h2', 'friend-name', isMe ? `${row.pseudo} (toi)` : row.pseudo);
+  name.id = 'friendSheetName';
+  name.tabIndex = -1;
+  name.autofocus = true; // le focus va sur le nom, pas sur « Fermer » tout en bas
+  nodes.push(fig, name);
+  if (isMe) nodes.push(el('p', 'muted small friend-note', 'C\'est ce que voient tes amis. Ton poids, ta taille, tes notes et tes zones sensibles restent privés.'));
+  const belt = el('div', 'friend-belt');
+  belt.style.setProperty('--belt', BELT_COLORS[p.beltId] || BELT_COLORS.blanche);
+  belt.append(el('p', 'friend-belt-name', p.belt));
+  const bar = el('div', 'friend-bar');
+  bar.setAttribute('role', 'progressbar');
+  bar.setAttribute('aria-valuenow', p.progress);
+  bar.setAttribute('aria-valuemin', 0);
+  bar.setAttribute('aria-valuemax', 100);
+  bar.setAttribute('aria-label', 'Vers la suite');
+  const fill = el('i');
+  fill.style.width = `${p.progress}%`;
+  bar.append(fill);
+  belt.append(bar, el('p', 'muted small', `${p.xp} XP au total`));
+  nodes.push(belt, iconEl('p', 'friend-flame', 'flamme', p.flame));
+  const wk = el('div', 'friend-week');
+  wk.setAttribute('aria-label', 'Cette semaine');
+  for (const [k, v] of p.week) {
+    const c = el('div', 'friend-stat');
+    c.append(el('span', 'friend-stat-v', v), el('span', 'friend-stat-k', k));
+    wk.append(c);
+  }
+  nodes.push(el('h3', 'friend-h', 'Cette semaine'), wk);
+  nodes.push(el('h3', 'friend-h', `Médailles (${p.medals.length})`));
+  if (p.medals.length) {
+    const ul = el('ul', 'friend-medals');
+    for (const m of p.medals) ul.append(iconEl('li', 'friend-medal', 'medaille', m));
+    nodes.push(ul);
+  } else nodes.push(el('p', 'muted small', 'Pas encore de médaille.'));
+  nodes.push(iconEl('p', 'friend-cards', 'bibliotheque', p.cards));
+  const close = el('button', 'btn btn-primary friend-close', 'Fermer');
+  close.type = 'button';
+  close.id = 'friendClose';
+  nodes.push(close);
+  dlg.replaceChildren(...nodes);
+  dlg.dataset.user = userId;
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0;
 }
 
 function renderSocial() {
@@ -629,6 +717,9 @@ function initSocialUI() {
         if (nb) nb.classList.add('oss-pop');
       }
       try { await socialOss(id, on); } catch { update(!on); renderSocial(); toast('Pas de connexion : « Oss » non envoyé'); }
+    } else if (t.closest('.board-row, .feed-row .board-avatar, .feed-text strong')) {
+      const r = t.closest('[data-user]');
+      if (r) openFriendSheet(r.dataset.user);
     } else if (t.closest('#renamePseudo')) {
       const next = prompt('Nouveau pseudo (3 à 20 caractères)', loadProfile().pseudo);
       if (next == null) return;
@@ -641,7 +732,13 @@ function initSocialUI() {
       } catch { toast('Impossible pour le moment'); }
     }
   });
+  const dlg = document.getElementById('friendSheet');
+  dlg.addEventListener('click', (e) => {
+    // Bouton Fermer, ou clic sur le fond (hors de la feuille).
+    if (e.target.closest('#friendClose') || e.target === dlg) dlg.close();
+  });
   box.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.closest('.board-row')) { e.preventDefault(); openFriendSheet(e.target.closest('.board-row').dataset.user); return; }
     if (e.key !== 'Enter') return;
     if (e.target.id === 'pseudoInput') document.getElementById('pseudoSave').click();
     if (e.target.id === 'friendCodeInput') document.getElementById('addFriendBtn').click();

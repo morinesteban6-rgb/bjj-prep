@@ -121,3 +121,28 @@ test('fil : il y a combien de temps', () => {
   assert.strictEqual(timeAgo(now - 30 * 3600e3, now), 'hier');
   assert.strictEqual(timeAgo(now - 4 * 86400e3, now), 'il y a 4 jours');
 });
+
+test('profil public : ce qu\'on montre d\'un ami', () => {
+  const { friendProfile } = loadScripts(FILES, ['friendProfile'], { URLSearchParams });
+  const stats = {
+    week: '2026-W51', xpWeek: 190, daysWeek: 2, activitiesWeek: 3, matWeek: 90, xp: 2400,
+    belt: { step: 7, belt: 'bleue', beltLabel: 'Bleue', stripes: 2, progress: 0.4 },
+    flame: 12, flameBest: 30, medals: ['premiere_seance', 'premier_jjb', 'inconnue'],
+    cards: { total: 12, rare: 3, epique: 1, legendaire: 0 },
+  };
+  const p = friendProfile(stats, '2026-W51');
+  assert.strictEqual(p.belt, 'Ceinture bleue, 2 barrettes');
+  assert.strictEqual(p.progress, 40);
+  assert.strictEqual(p.flame, 'Flamme de 12 jours (record 30)');
+  assert.strictEqual(p.week.map(([k, v]) => `${k}=${v}`).join(), 'XP=190,Jours actifs=2,Tatami=1 h 30');
+  assert.strictEqual(p.medals.join(), 'Premier pas,Sur le tatami');
+  assert.strictEqual(p.cards, '12 cartes de techniques, dont 3 rares et 1 épique');
+  // semaine passée : compteurs à zéro ; profil presque vide
+  const old = friendProfile({ ...stats, week: '2026-W49' }, '2026-W51');
+  assert.strictEqual(old.week.map(([, v]) => v).join(), '0,0,0 min');
+  const empty = friendProfile({}, '2026-W51');
+  assert.strictEqual(empty.belt, 'Ceinture blanche');
+  assert.strictEqual(empty.flame, 'Pas de flamme en ce moment');
+  assert.strictEqual(empty.cards, 'Aucune carte de technique');
+  assert.strictEqual(empty.medals.length, 0);
+});
