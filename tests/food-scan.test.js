@@ -76,3 +76,10 @@ test('adresses Open Food Facts : recherche rapide et produit par code-barres', (
   assert.strictEqual(p.origin + p.pathname, 'https://world.openfoodfacts.org/api/v2/product/3017620422003.json');
   assert.match(p.searchParams.get('fields'), /nutriscore_grade/);
 });
+
+test('recherche rapide : marques en étiquettes « xx:ferrero » remises au propre', () => {
+  const { offToFood } = N();
+  assert.strictEqual(offToFood({ ...NUTELLA, brands: ['xx:ferrero', 'xx:nutella'] }).brand, 'Ferrero');
+  assert.strictEqual(offToFood({ ...NUTELLA, brands: ['en:Lidl'] }).brand, 'Lidl');
+  assert.strictEqual(offToFood({ ...NUTELLA, brands: 'Ferrero, Nutella' }).brand, 'Ferrero');
+});

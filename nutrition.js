@@ -169,7 +169,10 @@ function offToFood(p) {
   const vals = [kcal, n.proteins_100g, n.carbohydrates_100g, n.fat_100g];
   if (!name || !vals.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 1000)) return null;
   const brands = Array.isArray(p.brands) ? p.brands.join(',') : p.brands;
-  const brand = typeof brands === 'string' && brands.trim() ? brands.split(',')[0].trim() : undefined;
+  const first = typeof brands === 'string' && brands.trim() ? brands.split(',')[0].trim() : '';
+  // La recherche rapide renvoie des étiquettes (« xx:ferrero ») : on retire le préfixe et on remet la majuscule.
+  const tag = first.match(/^[a-z]{2}:(.+)$/);
+  const brand = tag ? tag[1].charAt(0).toUpperCase() + tag[1].slice(1) : first || undefined;
   const serving = Number(p.serving_quantity);
   const food = {
     id: `off:${p.code}`,
@@ -536,6 +539,7 @@ function showFoodQty(food) {
       img.alt = '';
       img.loading = 'lazy';
       img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', () => img.remove());
       prod.append(img);
     }
     const txt = el('div', 'food-prod-txt');
@@ -550,7 +554,8 @@ function showFoodQty(food) {
   }
   box.append(el('p', 'food-q', 'Quelle quantité ?'));
   const chips = el('div', 'chips food-portions');
-  const portions = [[`${food.portion.label} (${food.portion.g} g)`, food.portion.g]];
+  const same = food.portion.label === `${food.portion.g} g`;
+  const portions = [[same ? food.portion.label : `${food.portion.label} (${food.portion.g} g)`, food.portion.g]];
   if (food.portion.g !== 100) portions.push(['100 g', 100]);
   if (food.portion.g * 2 <= 2000) portions.push([`× 2 (${food.portion.g * 2} g)`, food.portion.g * 2]);
   for (const [label, g] of portions) {
