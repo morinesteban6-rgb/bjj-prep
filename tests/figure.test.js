@@ -56,3 +56,33 @@ test('coach de l\'écran Séance : en garde, bras levés une fois la journée va
   const mid = figurePoseAt(FIGURE_COACH, 325, 650).hip[1];
   assert.ok(mid > FIGURE_COACH[0].hip[1] && mid < FIGURE_COACH[1].hip[1]);
 });
+
+test('flèche de mouvement : suit la partie qui bouge le plus, dans le bon sens', () => {
+  const { figureTrail, FIGURE_POSES } = loadScripts(['exercises.js', 'figure.js'], ['figureTrail', 'FIGURE_POSES']);
+  const squat = figureTrail(FIGURE_POSES.squat_pdc);
+  assert.ok(['hip', 'head'].includes(squat.key), squat.key);
+  assert.ok(squat.points.at(-1)[1] > squat.points[0][1] + 20, 'le squat descend');
+  const press = figureTrail(FIGURE_POSES.developpe_militaire);
+  assert.strictEqual(press.key, 'ha1', 'main côté proche');
+  assert.ok(press.points.at(-1)[1] < press.points[0][1] - 20, 'le développé monte');
+  assert.ok(press.points.length >= 8, 'un trajet, pas une ligne droite');
+  // Positions tenues : pas de flèche
+  assert.strictEqual(figureTrail(FIGURE_POSES.planche), null);
+  assert.strictEqual(figureTrail(FIGURE_POSES.suspension), null);
+  assert.strictEqual(figureTrail([FIGURE_POSES.pompes[0]]), null);
+  // Pose d'arrivée : la plus éloignée du départ sur le trajet
+  const burpees = figureTrail(FIGURE_POSES.burpees);
+  assert.ok(burpees.end >= 1 && burpees.end < FIGURE_POSES.burpees.length);
+});
+
+test('dessin d\'un exercice : mains, pieds, flèche et pose d\'arrivée en fantôme', () => {
+  const { figureMarkup, figureGuides, FIGURE_POSES } = loadScripts(['exercises.js', 'figure.js'], ['figureMarkup', 'figureGuides', 'FIGURE_POSES']);
+  const m = figureMarkup(FIGURE_POSES.pompes[0], 'bleue');
+  assert.strictEqual((m.match(/class="fig-hand"/g) || []).length, 2);
+  assert.strictEqual((m.match(/class="fig-foot"/g) || []).length, 2);
+  const g = figureGuides(FIGURE_POSES.developpe_militaire, 'bleue');
+  assert.match(g.under, /class="fig-ghost"/, 'fantôme derrière le personnage');
+  assert.match(g.over, /class="fig-trail"/, 'flèche devant');
+  assert.strictEqual((g.over.match(/class="fig-arrow"/g) || []).length, 2, 'aller et retour');
+  assert.strictEqual(figureGuides(FIGURE_POSES.planche, 'bleue'), null, 'rien pour une position tenue');
+});

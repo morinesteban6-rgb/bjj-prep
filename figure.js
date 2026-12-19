@@ -244,7 +244,7 @@ const BELT_COLORS = { blanche: '#ffffff', bleue: '#1d3bff', violette: '#6b2fbf',
 
 function figLimb(pts, width, fill) {
   const d = pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
-  return `<polyline points="${d}" fill="none" stroke="${FIG_INK}" stroke-width="${width + 6}" stroke-linecap="round" stroke-linejoin="round"/>`
+  return `<polyline points="${d}" fill="none" stroke="${FIG_INK}" stroke-width="${width + 5}" stroke-linecap="round" stroke-linejoin="round"/>`
     + `<polyline points="${d}" fill="none" stroke="${fill}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
@@ -281,21 +281,49 @@ function figProp(kind, j) {
 }
 
 // Dessin SVG (contenu) d'une pose.
-function figureMarkup(p, belt = 'blanche', outfit = null) {
+const figGround = () => `<line x1="0" y1="${FIG_GROUND + 3}" x2="200" y2="${FIG_GROUND + 3}" stroke="${FIG_INK}" stroke-width="3"/>`;
+const FIG_SKIN = '#ffffff';
+const FIG_SKIN_FAR = '#c9cdd8';
+
+// Main : un petit poing au bout de l'avant-bras.
+function figHand(el, ha, far) {
+  const r = 4.6;
+  const dx = ha[0] - el[0];
+  const dy = ha[1] - el[1];
+  const n = Math.hypot(dx, dy) || 1;
+  const c = [ha[0] + (dx / n) * 2, ha[1] + (dy / n) * 2];
+  return `<circle class="fig-hand" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${r}" fill="${far ? FIG_SKIN_FAR : FIG_SKIN}" stroke="${FIG_INK}" stroke-width="2.6"/>`;
+}
+
+// Pied : orteils vers l'avant du tibia (le personnage regarde à droite).
+function figFoot(kn, ft, far) {
+  const dx = ft[0] - kn[0];
+  const dy = ft[1] - kn[1];
+  const n = Math.hypot(dx, dy) || 1;
+  const toe = [ft[0] + (dy / n) * 9, ft[1] - (dx / n) * 9];
+  const heel = [ft[0] - (dy / n) * 2, ft[1] + (dx / n) * 2];
+  const d = [heel, toe].map((q) => q.map((v) => v.toFixed(1)).join(',')).join(' ');
+  return `<g class="fig-foot"><polyline points="${d}" fill="none" stroke="${FIG_INK}" stroke-width="10" stroke-linecap="round"/>`
+    + `<polyline points="${d}" fill="none" stroke="${far ? FIG_SKIN_FAR : FIG_SKIN}" stroke-width="5" stroke-linecap="round"/></g>`;
+}
+
+function figureMarkup(p, belt = 'blanche', outfit = null, opts = {}) {
   const j = figurePoints(p);
-  const far = outfit && outfit.gi ? outfit.gi.back : '#d6d6d6';
+  const far = outfit && outfit.gi ? outfit.gi.back : '#b9bfcc';
   const gi = outfit && outfit.gi ? outfit.gi.front : '#ffffff';
   // No-gi : rashguard et short, pas de ceinture ni de revers ; tibias nus.
   const nogi = !!(outfit && outfit.gi && outfit.gi.nogi);
   const shorts = nogi ? outfit.gi.shorts : null;
-  const shin = (k, f, c) => (nogi ? figLimb([j.hip, k, f], 14, c === far ? '#d6d6d6' : '#ffffff') + figLimb([j.hip, k], 15, shorts) : figLimb([j.hip, k, f], 14, c));
+  const shin = (k, f, c) => (nogi ? figLimb([j.hip, k, f], 12, c === far ? FIG_SKIN_FAR : FIG_SKIN) + figLimb([j.hip, k], 13, shorts) : figLimb([j.hip, k, f], 12, c));
   const beltColor = BELT_COLORS[belt] || BELT_COLORS.blanche;
   const kind = p.prop || '';
   const parts = [];
-  parts.push(`<line x1="0" y1="${FIG_GROUND + 3}" x2="200" y2="${FIG_GROUND + 3}" stroke="${FIG_INK}" stroke-width="3"/>`);
+  if (opts.ground !== false) parts.push(figGround());
   if (/bench|wall|lowbar/.test(kind)) parts.push(figProp(kind.split(' ').filter((w) => /bench|wall|lowbar/.test(w)).join(' '), j));
-  parts.push(figLimb([j.sho, j.el2, j.ha2], 12, far));
+  parts.push(figFoot(j.kn2, j.ft2, true));
   parts.push(shin(j.kn2, j.ft2, far));
+  parts.push(figLimb([j.sho, j.el2, j.ha2], 10, far));
+  parts.push(figHand(j.el2, j.ha2, true));
   // Veste de kimono : un tronc épais, revers en V
   parts.push(figLimb([j.hip, j.sho], nogi ? 22 : 26, gi));
   const mid = [(j.hip[0] + j.sho[0] * 2) / 3, (j.hip[1] + j.sho[1] * 2) / 3];
@@ -321,9 +349,11 @@ function figureMarkup(p, belt = 'blanche', outfit = null) {
   const eye = figAdd(j.head, 180 - (p.t || 0) - 100, 5);
   parts.push(`<circle cx="${eye[0].toFixed(1)}" cy="${eye[1].toFixed(1)}" r="2" fill="${FIG_INK}"/>`);
   if (outfit && outfit.band) parts.push(figBand(j.head, p.t || 0, outfit.band));
+  parts.push(figFoot(j.kn1, j.ft1, false));
   parts.push(shin(j.kn1, j.ft1, gi));
   if (!nogi) parts.push(beltTail);
-  parts.push(figLimb([j.sho, j.el1, j.ha1], 12, gi));
+  parts.push(figLimb([j.sho, j.el1, j.ha1], 10, gi));
+  parts.push(figHand(j.el1, j.ha1, false));
   const rest = kind.split(' ').filter((w) => w && !/bench|wall|lowbar/.test(w)).join(' ');
   if (rest) parts.push(figProp(rest, j));
   return parts.join('');
@@ -361,6 +391,75 @@ function figurePoseAt(poses, t, stepMs = 1100) {
   return blendPose(seq[k], seq[(k + 1) % n], e);
 }
 
+/* ---------- Guides : flèche du mouvement et pose d'arrivée ---------- */
+const FIG_GUIDE = '#d63a12';
+const FIG_TRACK = ['ha1', 'ha2', 'ft1', 'ft2', 'head', 'hip'];
+// À mouvement égal : le corps (tête, hanche) avant les membres, le côté proche avant le côté loin.
+const FIG_TRACK_WEIGHT = { ha2: 0.85, ft2: 0.85, head: 1.4, hip: 1.4 };
+
+// La partie du corps qui voyage le plus sur un aller (première → dernière pose), et son trajet.
+// null pour une position tenue (presque rien ne bouge).
+function figureTrail(poses, samples = 16) {
+  if (!poses || poses.length < 2) return null;
+  const steps = poses.length - 1;
+  const frames = [];
+  for (let i = 0; i <= samples; i++) frames.push(figurePoints(figurePoseAt(poses, (i / samples) * steps * 1000, 1000)));
+  let best = null;
+  for (const key of FIG_TRACK) {
+    let len = 0;
+    for (let i = 1; i < frames.length; i++) len += Math.hypot(frames[i][key][0] - frames[i - 1][key][0], frames[i][key][1] - frames[i - 1][key][1]);
+    const score = len * (FIG_TRACK_WEIGHT[key] || 1);
+    if (!best || score > best.score) best = { key, score, len };
+  }
+  if (best.len < 12) return null;
+  const points = frames.map((f) => f[best.key]);
+  // Pose d'arrivée : celle où la partie suivie est la plus loin de son départ.
+  let end = 1;
+  let far = -1;
+  poses.forEach((p, i) => {
+    if (!i) return;
+    const q = figurePoints(p)[best.key];
+    const d = Math.hypot(q[0] - points[0][0], q[1] - points[0][1]);
+    if (d > far) { far = d; end = i; }
+  });
+  return { key: best.key, points, end };
+}
+
+// Ce qui reste fixe pendant l'animation : la pose d'arrivée en fantôme (derrière) et la flèche du trajet (devant).
+function figureGuides(poses, belt = 'blanche', outfit = null) {
+  const tr = figureTrail(poses);
+  if (!tr) return null;
+  // Flèche à côté du trajet (pas sur le membre) : décalée à l'opposé du centre du corps.
+  const raw = tr.points;
+  const j0 = figurePoints(poses[0]);
+  const body = ['hip', 'sho', 'head', 'kn1', 'kn2', 'ft1', 'ft2', 'ha1', 'ha2'].filter((k) => k !== tr.key).map((k) => j0[k]);
+  const hip = [body.reduce((n, q) => n + q[0], 0) / body.length, body.reduce((n, q) => n + q[1], 0) / body.length];
+  const m = [raw.at(-1)[0] - raw[0][0], raw.at(-1)[1] - raw[0][1]];
+  const ml = Math.hypot(m[0], m[1]) || 1;
+  let nx = -m[1] / ml;
+  let ny = m[0] / ml;
+  const mid = raw[Math.floor(raw.length / 2)];
+  const side = (mid[0] - hip[0]) * nx + (mid[1] - hip[1]) * ny;
+  if (side < -2 || (Math.abs(side) <= 2 && nx < 0)) { nx = -nx; ny = -ny; }
+  const pts = raw.map((q) => [q[0] + nx * 16, q[1] + ny * 16]);
+  const d = pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' ');
+  // Une pointe à chaque bout : le mouvement fait l'aller et le retour.
+  const arrow = (a, from) => {
+    let k = from;
+    const step = from < pts.length / 2 ? 1 : -1;
+    while (k > 0 && k < pts.length - 1 && Math.hypot(a[0] - pts[k][0], a[1] - pts[k][1]) < 8) k += step;
+    const ang = Math.atan2(a[1] - pts[k][1], a[0] - pts[k][0]);
+    const tip = (r, da) => [a[0] + Math.cos(ang + da) * r, a[1] + Math.sin(ang + da) * r];
+    const pp = [tip(4, 0), tip(13, Math.PI * 0.8), tip(13, -Math.PI * 0.8)].map((q) => q.map((v) => v.toFixed(1)).join(',')).join(' ');
+    return `<polygon class="fig-arrow" points="${pp}" fill="${FIG_GUIDE}" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>`;
+  };
+  const under = figGround() + `<g class="fig-ghost" opacity="0.2">${figureMarkup(poses[tr.end], belt, outfit, { ground: false })}</g>`;
+  const over = `<path class="fig-trail" d="${d}" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>`
+    + `<path d="${d}" fill="none" stroke="${FIG_GUIDE}" stroke-width="3.5" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round"/>`
+    + arrow(pts.at(-1), pts.length - 2) + arrow(pts[0], 1);
+  return { under, over };
+}
+
 // Anime un personnage dans `box` ; renvoie une fonction pour l'arrêter.
 // Fond de case débloqué (dessiné en CSS selon data-bg).
 function setFigureBg(box, outfit) {
@@ -380,13 +479,15 @@ function animateFigure(box, src, belt, outfit = null, opts = {}) {
   box.replaceChildren(svgEl);
   setFigureBg(box, outfit);
   const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  svgEl.innerHTML = figureMarkup(poses[0], belt, outfit);
+  const g = opts.guides === false || !(typeof src === 'string' || opts.guides) ? null : figureGuides(poses, belt, outfit);
+  const draw = (q) => (g ? g.under + figureMarkup(q, belt, outfit, { ground: false }) + g.over : figureMarkup(q, belt, outfit));
+  svgEl.innerHTML = draw(poses[0]);
   if (still || typeof requestAnimationFrame !== 'function') return () => {};
   const start = performance.now();
   let raf = 0;
   let last = -1;
   const frame = (now) => {
-    if (now - last >= 33) { last = now; svgEl.innerHTML = figureMarkup(figurePoseAt(poses, now - start, stepMs), belt, outfit); }
+    if (now - last >= 33) { last = now; svgEl.innerHTML = draw(figurePoseAt(poses, now - start, stepMs)); }
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);

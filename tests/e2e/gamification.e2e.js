@@ -471,6 +471,8 @@ async function waitForServer(url) {
     assert.ok(await page.isVisible('#tipsComp'));
     // Étape 92 : qui peut voir mes publications (jamais « tout le monde » avant 18 ans).
     assert.deepStrictEqual(await page.evaluate(() => [audienceOptions({ ageGroup: 'lt18' }).map((o) => o[0]).join(), feedAudience(settings)]), ['private,friends', 'friends']);
+    // Étape 93 : le personnage montre le trajet du mouvement (flèche) et la pose d'arrivée.
+    assert.deepStrictEqual(await page.evaluate(() => [figureTrail(figurePoses('developpe_militaire')).key, !!figureGuides(figurePoses('squat_pdc')), figureGuides(figurePoses('planche'))]), ['ha1', true, null]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
