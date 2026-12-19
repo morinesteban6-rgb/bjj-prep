@@ -212,6 +212,7 @@ async function accountSignOut() {
   const s = loadSession();
   writeJson(SESSION_KEY, null);
   writeJson(SYNC_KEY, null);
+  for (const k of ['bjjprep.profile', 'bjjprep.friends', 'bjjprep.statsHash']) writeJson(k, null);
   if (s) supaFetch('/auth/v1/logout', { method: 'POST', token: s.access_token }).catch(() => {});
 }
 
@@ -297,6 +298,9 @@ async function runSync() {
       remoteAt = saved && saved[0] ? saved[0].updated_at : remoteAt;
     }
     writeJson(SYNC_KEY, { hash: payloadHash(localPayload()), remoteAt, at: Date.now() });
+    if (typeof socialPushStats === 'function') {
+      try { await socialPushStats(); } catch { /* le social attendra la prochaine fois */ }
+    }
     return plan;
   } catch (err) {
     writeJson(SYNC_KEY, { ...state, error: err.info ? 'server' : 'offline' });

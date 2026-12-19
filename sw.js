@@ -1,6 +1,6 @@
 // Garde une copie de l'appli dans le téléphone pour qu'elle marche sans internet.
 // À chaque nouvelle version de l'appli, changer CACHE pour forcer la mise à jour.
-const CACHE = 'bjj-prep-v0.75.2';
+const CACHE = 'bjj-prep-v0.76.0';
 
 const FILES = [
   './',
@@ -37,6 +37,7 @@ const FILES = [
   'backup.js',
   'install.js',
   'account.js',
+  'social.js',
   'onboard.js',
   'app.js',
   'manifest.webmanifest',

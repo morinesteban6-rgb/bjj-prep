@@ -395,6 +395,10 @@ async function waitForServer(url) {
       await fresh.click((await fresh.isVisible('#onboardSkip')) ? '#onboardSkip' : '#onboardNext');
     }
     assert.strictEqual(await fresh.evaluate(() => [settings.configured, settings.level, settings.standard].join()), 'true,debutant,f');
+    // Onglet Amis : sans compte, invitation à en créer un.
+    await page.click('.navbtn[data-view=amis]');
+    assert.strictEqual(await page.textContent('#viewTitle'), 'Amis');
+    assert.ok(await page.isVisible('#socialSignup'));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

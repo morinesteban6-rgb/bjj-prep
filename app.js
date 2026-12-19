@@ -1,10 +1,10 @@
 'use strict';
 
-const APP_VERSION = '0.75.2';
+const APP_VERSION = '0.76.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
-const VIEWS = ['seance', 'historique', 'profil', 'techniques', 'records', 'seances', 'seanceEdit', 'jjb', 'rounds', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
+const VIEWS = ['seance', 'historique', 'profil', 'techniques', 'records', 'seances', 'seanceEdit', 'jjb', 'rounds', 'amis', 'reglages', 'sauvegarde', 'bibliotheque', 'workout'];
 
 function showView(name) {
   if (!VIEWS.includes(name)) name = 'seance';
@@ -25,6 +25,7 @@ function showView(name) {
   if (name === 'jjb') renderMatReview();
   if (name === 'seances') renderTemplates();
   if (name === 'sauvegarde') renderBackup();
+  if (name === 'amis') showSocial();
   if (name !== 'seance') stopCoach();
   onWorkoutView(name === 'workout');
   onRoundsView(name === 'rounds');
@@ -836,11 +837,13 @@ initInstallUI();
 initRoundsUI();
 hydrateIcons(document);
 initProfileUI();
+handleFriendLink(); // lien d'invitation « #ami=OSS-… » : gardé jusqu'à ce qu'on puisse l'utiliser
 const authLink = handleAuthRedirect(); // avant showView : l'adresse peut porter une session
 renderSettings();
 showView(location.hash.slice(1));
 initOnboardUI();
 initAccountUI();
+initSocialUI();
 checkAchievements(); // au tout premier lancement : mémorise l'état sans rien fêter
 if (authLink === 'recovery') openAccountPage('newpass');
 else if (!authLink && onboardNeeded(settings, loadHistory(), loadMats())) openOnboarding();
