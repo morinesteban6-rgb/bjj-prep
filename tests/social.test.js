@@ -186,3 +186,12 @@ test('défis gagnés : un coffre chacun, gardés avec les coffres', () => {
   assert.strictEqual(sanitizeChests({ duels: ['a', 'b', 'a', 3, null] }).duels.join(), 'a,b');
   assert.strictEqual(sanitizeChests(null).duels.length, 0);
 });
+
+test('demandes d\'amis : message selon la réponse du serveur', () => {
+  const { friendAddMessage } = loadScripts(FILES, ['friendAddMessage'], { URLSearchParams });
+  assert.strictEqual(friendAddMessage({ status: 'sent', pseudo: 'tom92' }), 'Demande envoyée à tom92 : vous serez amis dès qu\'il l\'accepte');
+  assert.strictEqual(friendAddMessage({ status: 'friends', pseudo: 'tom92' }), 'Tu es maintenant ami avec tom92');
+  assert.strictEqual(friendAddMessage({ status: 'already', pseudo: 'tom92' }), 'tom92 est déjà ton ami');
+  // ancien script SQL (sans demandes) : l'ajout était direct
+  assert.strictEqual(friendAddMessage({ pseudo: 'tom92', user_id: 'x' }), 'Tu es maintenant ami avec tom92');
+});

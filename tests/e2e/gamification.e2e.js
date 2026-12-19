@@ -408,6 +408,8 @@ async function waitForServer(url) {
     // Défis : pas de point sans compte, objectifs lisibles.
     assert.ok(await page.evaluate(() => document.getElementById('duelDot').hidden));
     assert.strictEqual(await page.evaluate(() => duelGoal('mat', 180)), '3 h de tatami');
+    // Demandes d'amis : messages prêts.
+    assert.strictEqual(await page.evaluate(() => friendAddMessage({ status: 'sent', pseudo: 'x' })), "Demande envoyée à x : vous serez amis dès qu'il l'accepte");
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

@@ -212,7 +212,7 @@ async function accountSignOut() {
   const s = loadSession();
   writeJson(SESSION_KEY, null);
   writeJson(SYNC_KEY, null);
-  for (const k of ['bjjprep.profile', 'bjjprep.friends', 'bjjprep.statsHash', 'bjjprep.published', 'bjjprep.feed', 'bjjprep.duels']) writeJson(k, null);
+  for (const k of ['bjjprep.profile', 'bjjprep.friends', 'bjjprep.statsHash', 'bjjprep.published', 'bjjprep.feed', 'bjjprep.duels', 'bjjprep.friendRequests']) writeJson(k, null);
   if (s) supaFetch('/auth/v1/logout', { method: 'POST', token: s.access_token }).catch(() => {});
 }
 

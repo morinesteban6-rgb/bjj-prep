@@ -1,5 +1,5 @@
 -- BJJ Prep : partie sociale (amis, classement, fil d'activité, réactions « Oss », défis).
--- À coller une seule fois dans Supabase : SQL Editor → New query → Run (après schema.sql).
+-- À coller dans Supabase : SQL Editor → New query → Run (après schema.sql). À relancer après chaque mise à jour du fichier.
 -- On peut le relancer sans risque : il ne casse rien de ce qui existe.
 
 /* ---------- Profils publics (visibles par soi et ses amis) ---------- */
@@ -46,7 +46,24 @@ drop policy if exists "voir ses amitiés" on public.friendships;
 create policy "voir ses amitiés" on public.friendships
   for select to authenticated using ((select auth.uid()) in (user_a, user_b));
 
--- Ajouter un ami avec son code (donner son code = accepter).
+/* ---------- Demandes d'amis : l'autre doit accepter ---------- */
+create table if not exists public.friend_requests (
+  from_user uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  to_user uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (from_user, to_user),
+  check (from_user <> to_user)
+);
+alter table public.friend_requests enable row level security;
+drop policy if exists "voir ses demandes" on public.friend_requests;
+create policy "voir ses demandes" on public.friend_requests
+  for select to authenticated using ((select auth.uid()) in (from_user, to_user));
+drop policy if exists "annuler ou refuser une demande" on public.friend_requests;
+create policy "annuler ou refuser une demande" on public.friend_requests
+  for delete to authenticated using ((select auth.uid()) in (from_user, to_user));
+
+-- Envoyer une demande avec le code d'un ami. Si lui m'avait déjà demandé, on devient amis tout de suite.
+-- Renvoie {status: sent | friends | already, user_id, pseudo} ou {error: ...}.
 create or replace function public.add_friend(code text) returns json
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -59,11 +76,58 @@ begin
   select p.user_id, p.pseudo into other, pseudo_other from public.profiles p where p.friend_code = upper(trim(code));
   if other is null then return json_build_object('error', 'not_found'); end if;
   if other = me then return json_build_object('error', 'self'); end if;
+  if exists (select 1 from public.friendships f where f.user_a = least(me, other) and f.user_b = greatest(me, other)) then
+    return json_build_object('status', 'already', 'user_id', other, 'pseudo', pseudo_other);
+  end if;
   if (select count(*) from public.friendships f where me in (f.user_a, f.user_b)) >= 200 then
     return json_build_object('error', 'too_many');
   end if;
-  insert into public.friendships (user_a, user_b) values (least(me, other), greatest(me, other)) on conflict do nothing;
-  return json_build_object('user_id', other, 'pseudo', pseudo_other);
+  if exists (select 1 from public.friend_requests r where r.from_user = other and r.to_user = me) then
+    delete from public.friend_requests r where r.from_user = other and r.to_user = me;
+    insert into public.friendships (user_a, user_b) values (least(me, other), greatest(me, other)) on conflict do nothing;
+    return json_build_object('status', 'friends', 'user_id', other, 'pseudo', pseudo_other);
+  end if;
+  if (select count(*) from public.friend_requests r where r.from_user = me) >= 50 then
+    return json_build_object('error', 'too_many_requests');
+  end if;
+  insert into public.friend_requests (from_user, to_user) values (me, other) on conflict do nothing;
+  return json_build_object('status', 'sent', 'user_id', other, 'pseudo', pseudo_other);
+end;
+$$;
+
+-- Mes demandes reçues et envoyées, avec le pseudo de l'autre (les profils ne sont visibles qu'entre amis).
+create or replace function public.list_friend_requests() returns json
+language sql stable security definer set search_path = '' as $$
+  select coalesce(json_agg(json_build_object(
+    'user_id', case when r.to_user = (select auth.uid()) then r.from_user else r.to_user end,
+    'pseudo', p.pseudo,
+    'incoming', r.to_user = (select auth.uid()),
+    'created_at', r.created_at
+  ) order by r.created_at desc), '[]'::json)
+  from public.friend_requests r
+  join public.profiles p on p.user_id = case when r.to_user = (select auth.uid()) then r.from_user else r.to_user end
+  where (select auth.uid()) in (r.from_user, r.to_user);
+$$;
+
+-- Accepter ou refuser une demande reçue.
+create or replace function public.answer_friend_request(other uuid, accept boolean) returns json
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then return json_build_object('error', 'not_authenticated'); end if;
+  if not exists (select 1 from public.friend_requests r where r.from_user = other and r.to_user = me) then
+    return json_build_object('error', 'not_found');
+  end if;
+  if accept and (select count(*) from public.friendships f where me in (f.user_a, f.user_b)) >= 200 then
+    return json_build_object('error', 'too_many');
+  end if;
+  delete from public.friend_requests r where r.from_user = other and r.to_user = me;
+  if accept then
+    insert into public.friendships (user_a, user_b) values (least(me, other), greatest(me, other)) on conflict do nothing;
+    return json_build_object('status', 'friends');
+  end if;
+  return json_build_object('status', 'declined');
 end;
 $$;
 
@@ -144,6 +208,7 @@ create policy "répondre à ses défis" on public.challenges
 /* ---------- Droits ---------- */
 grant select, insert, update on public.profiles to authenticated;
 grant select on public.friendships to authenticated;
+grant select, delete on public.friend_requests to authenticated;
 grant select, insert, delete on public.activities to authenticated;
 grant select, insert, delete on public.reactions to authenticated;
 grant select, insert, update on public.challenges to authenticated;
@@ -153,3 +218,7 @@ revoke execute on function public.remove_friend(uuid) from anon, public;
 grant execute on function public.is_friend(uuid) to authenticated;
 grant execute on function public.add_friend(text) to authenticated;
 grant execute on function public.remove_friend(uuid) to authenticated;
+revoke execute on function public.list_friend_requests() from anon, public;
+revoke execute on function public.answer_friend_request(uuid, boolean) from anon, public;
+grant execute on function public.list_friend_requests() to authenticated;
+grant execute on function public.answer_friend_request(uuid, boolean) to authenticated;

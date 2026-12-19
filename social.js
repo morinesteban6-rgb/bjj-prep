@@ -14,6 +14,7 @@ const PENDING_FRIEND_KEY = 'bjjprep.pendingFriend';
 const PUBLISHED_KEY = 'bjjprep.published';
 const FEED_KEY = 'bjjprep.feed';
 const DUELS_KEY = 'bjjprep.duels';
+const REQUESTS_KEY = 'bjjprep.friendRequests';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans I, O, 0, 1 : faciles à lire et à dicter
 
 function pseudoOk(v) {
@@ -448,7 +449,9 @@ function updateDuelDot() {
   const p = loadProfile();
   if (!dot) return;
   const week = weekKey(new Date());
-  dot.hidden = !p || !(readJson(DUELS_KEY) || []).some((d) => duelStatus(d, p.user_id, {}, week).state === 'invited');
+  const duel = (readJson(DUELS_KEY) || []).some((d) => duelStatus(d, p ? p.user_id : '', {}, week).state === 'invited');
+  const request = (readJson(REQUESTS_KEY) || []).some((r) => r.incoming);
+  dot.hidden = !p || !(duel || request);
 }
 
 const ADD_FRIEND_ERRORS = {
@@ -456,6 +459,7 @@ const ADD_FRIEND_ERRORS = {
   self: 'C\'est ton propre code !',
   no_profile: 'Choisis d\'abord ton pseudo.',
   too_many: 'Tu as atteint 200 amis.',
+  too_many_requests: 'Tu as déjà 50 demandes en attente.',
   not_authenticated: 'Connecte-toi d\'abord.',
 };
 
@@ -464,7 +468,36 @@ async function socialAddFriend(code) {
   if (!t) return { error: ADD_FRIEND_ERRORS.not_authenticated };
   const res = await supaFetch('/rest/v1/rpc/add_friend', { method: 'POST', token: t.token, body: { code } });
   if (res && res.error) return { error: ADD_FRIEND_ERRORS[res.error] || 'Impossible d\'ajouter cet ami.' };
-  return { ok: true, pseudo: res.pseudo };
+  return { ok: true, pseudo: res.pseudo, status: res.status || 'friends', text: friendAddMessage(res) };
+}
+
+function friendAddMessage(res) {
+  const status = res.status || 'friends';
+  if (status === 'sent') return `Demande envoyée à ${res.pseudo} : vous serez amis dès qu'il l'accepte`;
+  if (status === 'already') return `${res.pseudo} est déjà ton ami`;
+  return `Tu es maintenant ami avec ${res.pseudo}`;
+}
+
+// Demandes reçues (incoming) et envoyées, avec le pseudo de l'autre.
+async function socialFetchRequests() {
+  const t = await socialToken();
+  if (!t) return [];
+  const rows = await supaFetch('/rest/v1/rpc/list_friend_requests', { method: 'POST', token: t.token, body: {} });
+  writeJson(REQUESTS_KEY, Array.isArray(rows) ? rows : []);
+  return rows || [];
+}
+
+async function socialAnswerRequest(other, accept) {
+  const t = await socialToken();
+  const res = await supaFetch('/rest/v1/rpc/answer_friend_request', { method: 'POST', token: t.token, body: { other, accept } });
+  writeJson(REQUESTS_KEY, (readJson(REQUESTS_KEY) || []).filter((r) => r.user_id !== other));
+  return res || {};
+}
+
+async function socialCancelRequest(other) {
+  const t = await socialToken();
+  await supaFetch(`/rest/v1/friend_requests?from_user=eq.${t.id}&to_user=eq.${other}`, { method: 'DELETE', token: t.token });
+  writeJson(REQUESTS_KEY, (readJson(REQUESTS_KEY) || []).filter((r) => r.user_id !== other));
 }
 
 async function socialRemoveFriend(id) {
@@ -709,6 +742,36 @@ function openFriendSheet(userId) {
   dlg.scrollTop = 0;
 }
 
+// Demandes d'amis reçues (en haut de l'écran) : accepter ou refuser.
+function requestsCard() {
+  const incoming = (readJson(REQUESTS_KEY) || []).filter((r) => r.incoming);
+  if (!incoming.length) return null;
+  const card = el('div', 'card social-requests');
+  card.append(el('h2', null, incoming.length > 1 ? `${incoming.length} demandes d'amis` : 'Demande d\'ami'));
+  const ul = el('ul', 'request-list');
+  ul.id = 'requests';
+  for (const r of incoming) {
+    const li = el('li', 'request');
+    li.dataset.request = r.user_id;
+    const av = el('span', 'board-avatar', String(r.pseudo || '?').charAt(0));
+    av.setAttribute('aria-hidden', 'true');
+    const who = el('span', 'request-who');
+    who.append(el('strong', null, r.pseudo), el('span', 'muted small', 'veut être ton ami'));
+    const ok = el('button', 'btn btn-primary btn-small', 'Accepter');
+    ok.type = 'button';
+    ok.dataset.requestAnswer = 'yes';
+    const no = el('button', 'btn btn-small btn-ghost', 'Refuser');
+    no.type = 'button';
+    no.dataset.requestAnswer = 'no';
+    const actions = el('span', 'request-actions');
+    actions.append(ok, no);
+    li.append(av, who, actions);
+    ul.append(li);
+  }
+  card.append(ul);
+  return card;
+}
+
 function renderSocial() {
   const box = document.getElementById('social');
   if (!box) return;
@@ -751,6 +814,8 @@ function renderSocial() {
     let rows = loadFriendsCache();
     if (!rows.some((r) => r.user_id === profile.user_id)) rows = [...rows, { user_id: profile.user_id, pseudo: profile.pseudo, stats: myPublicStats() }];
     else rows = rows.map((r) => (r.user_id === profile.user_id ? { ...r, pseudo: profile.pseudo, stats: myPublicStats() } : r));
+    const req = requestsCard();
+    if (req) nodes.push(req);
     const board = el('div', 'card social-board');
     board.append(el('h2', null, 'Classement de la semaine'));
     const chips = el('div', 'chips social-metrics');
@@ -775,7 +840,7 @@ function renderSocial() {
 
     const inv = el('div', 'card social-invite');
     inv.append(el('h2', null, 'Ajouter un ami'));
-    inv.append(el('p', 'muted small', 'Donne ton code ou ton lien à un partenaire : vous serez amis dès qu\'il l\'utilise.'));
+    inv.append(el('p', 'muted small', 'Donne ton code ou ton lien à un partenaire : sa demande d\'ami arrivera ici, tu n\'auras qu\'à l\'accepter. Ou entre son code pour lui envoyer une demande.'));
     const code = el('p', 'friend-code', profile.friend_code);
     code.id = 'myFriendCode';
     const share = el('button', 'btn btn-primary', 'Partager mon lien');
@@ -799,6 +864,21 @@ function renderSocial() {
     err.id = 'friendError';
     err.setAttribute('role', 'alert');
     inv.append(row, err);
+    const sent = (readJson(REQUESTS_KEY) || []).filter((r) => !r.incoming);
+    if (sent.length) {
+      inv.append(el('p', 'friend-h', 'Demandes envoyées'));
+      const ul = el('ul', 'friend-list');
+      ul.id = 'sentRequests';
+      for (const r of sent) {
+        const li = el('li');
+        const cancel = el('button', 'btn btn-small btn-ghost', 'Annuler');
+        cancel.type = 'button';
+        cancel.dataset.cancelRequest = r.user_id;
+        li.append(el('span', null, `${r.pseudo} (en attente)`), cancel);
+        ul.append(li);
+      }
+      inv.append(ul);
+    }
     nodes.push(inv);
 
     if (friends.length) {
@@ -841,6 +921,7 @@ async function refreshSocial() {
       // Le fil ne doit pas bloquer le classement s'il échoue.
       try { await socialPublish(); await socialFetchFeed(); } catch (e) { if (!e.info) throw e; }
       try { await socialDuelsTick(); } catch (e) { if (!e.info) throw e; }
+      try { await socialFetchRequests(); updateDuelDot(); } catch (e) { if (!e.info) throw e; }
     }
     social.error = '';
   } catch (e) {
@@ -858,7 +939,7 @@ async function socialHandlePending() {
   const r = await socialAddFriend(code);
   localStorage.removeItem(PENDING_FRIEND_KEY);
   if (r.ok) {
-    toast(`Tu es maintenant ami avec ${r.pseudo}`);
+    toast(r.text);
     await socialFetchFriends();
   } else if (!/propre code/.test(r.error)) toast(r.error);
 }
@@ -916,8 +997,10 @@ function initSocialUI() {
       try {
         const r = await socialAddFriend(code);
         if (r.error) { err.textContent = r.error; return; }
-        toast(`Tu es maintenant ami avec ${r.pseudo}`);
+        toast(r.text);
+        document.getElementById('friendCodeInput').value = '';
         await socialFetchFriends();
+        try { await socialFetchRequests(); } catch { /* affichées au prochain passage */ }
         renderSocial();
       } catch (ex) {
         err.textContent = ex.info ? 'Impossible d\'ajouter cet ami pour le moment.' : 'Pas de connexion : réessaie quand tu as du réseau.';
@@ -961,6 +1044,24 @@ function initSocialUI() {
         updateDuelDot();
         renderSocial();
       } catch { b.disabled = false; toast('Pas de connexion : réessaie plus tard'); }
+    } else if (t.closest('[data-request-answer]')) {
+      const b = t.closest('[data-request-answer]');
+      const li = b.closest('[data-request]');
+      const yes = b.dataset.requestAnswer === 'yes';
+      const pseudo = li.querySelector('strong').textContent;
+      li.querySelectorAll('button').forEach((x) => { x.disabled = true; });
+      try {
+        const r = await socialAnswerRequest(li.dataset.request, yes);
+        if (r.error === 'too_many') toast(ADD_FRIEND_ERRORS.too_many);
+        else toast(yes ? `Tu es maintenant ami avec ${pseudo}` : 'Demande refusée');
+        if (yes) await socialFetchFriends();
+        updateDuelDot();
+        renderSocial();
+      } catch { li.querySelectorAll('button').forEach((x) => { x.disabled = false; }); toast('Pas de connexion : réessaie plus tard'); }
+    } else if (t.closest('[data-cancel-request]')) {
+      const b = t.closest('[data-cancel-request]');
+      b.disabled = true;
+      try { await socialCancelRequest(b.dataset.cancelRequest); toast('Demande annulée'); renderSocial(); } catch { b.disabled = false; toast('Pas de connexion : réessaie plus tard'); }
     } else if (t.closest('#renamePseudo')) {
       const next = prompt('Nouveau pseudo (3 à 20 caractères)', loadProfile().pseudo);
       if (next == null) return;
