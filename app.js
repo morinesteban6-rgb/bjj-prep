@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.117.0';
+const APP_VERSION = '0.118.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -27,6 +27,7 @@ function showView(name) {
   if (name === 'jjb') renderMatReview();
   if (name === 'seances') renderTemplates();
   if (name === 'sauvegarde') renderBackup();
+  if (name !== 'amis') document.body.classList.remove('has-fab');
   if (name === 'amis') showSocial();
   if (name !== 'seance') stopCoach();
   onWorkoutView(name === 'workout');

@@ -141,8 +141,24 @@ function buildPost(item, photos, caption, now = Date.now(), rand = Math.random()
     created_at: new Date(item ? item.at : now).toISOString(),
   };
 }
-function composerReady({ item, photos }) {
-  return Boolean(item) || photos > 0;
+function composerReady({ item, photos, caption = '' }) {
+  return Boolean(item) || photos > 0 || String(caption).trim().length > 0;
+}
+// Bouton « Poster » : ma dernière séance et mon dernier succès (nouveau, déjà posté, ou rien).
+const WIN_ORDER = ['belt', 'flame', 'medal'];
+function postChoices(items, handled) {
+  const done = new Set(handled || []);
+  const sessions = items.filter((i) => i.kind === 'session' || i.kind === 'mat').sort((a, b) => b.at - a.at);
+  const last = sessions[0] || null;
+  const wins = items.filter((i) => WIN_ORDER.includes(i.kind))
+    .sort((a, b) => WIN_ORDER.indexOf(a.kind) - WIN_ORDER.indexOf(b.kind) || (b.payload.days || 0) - (a.payload.days || 0));
+  const freshWin = wins.find((i) => !done.has(i.key));
+  const win = freshWin || wins[0] || null;
+  const state = (i, fresh) => (!i ? 'none' : fresh ? 'new' : 'shared');
+  return {
+    session: { item: last, state: state(last, last && !done.has(last.key)) },
+    win: { item: win, state: state(win, Boolean(freshWin)) },
+  };
 }
 // En haut du fil : les amis qui ont publié ces 48 dernières heures, le plus récent d'abord.
 const STORY_HOURS = 48;
@@ -1094,7 +1110,18 @@ function audienceLabel(v) {
 }
 
 // Nouveau post, plein écran, comme une story : photos, légende, séance, qui voit, « Publier ».
-const composer = { files: [], urls: [], pick: '', caption: '', audience: 'friends', busy: false };
+const composer = { step: 'choose', files: [], urls: [], pick: '', caption: '', audience: 'friends', busy: false };
+
+// Tout ce que je pourrais poster (7 derniers jours), et ce qui l'est déjà.
+function postOptions() {
+  sharePending(); // range la première fois les vieux exploits comme déjà traités
+  return postChoices(feedItems(settings, loadHistory(), loadMats(), new Date()), readJson(PUBLISHED_KEY) || []);
+}
+function composerItem() {
+  if (!composer.pick) return null;
+  const c = postOptions();
+  return [c.session, c.win].map((x) => x.item).find((i) => i && i.key === composer.pick) || null;
+}
 
 function composerDialog() {
   let dlg = document.getElementById('composer');
@@ -1121,6 +1148,11 @@ function composerDialog() {
     composer.caption = e.target.value;
     const n = dlg.querySelector('#composerCount');
     if (n) n.textContent = `${composer.caption.length}/${CAPTION_MAX}`;
+    const go = dlg.querySelector('#composerPublish');
+    const ready = composerReady({ item: composerItem(), photos: composer.files.length, caption: composer.caption });
+    if (go && !composer.busy) go.disabled = !ready;
+    const hint = dlg.querySelector('.composer-hint');
+    if (hint) hint.hidden = ready;
   });
   dlg.addEventListener('close', () => { composer.urls.forEach((u) => URL.revokeObjectURL(u)); composer.files = []; composer.urls = []; });
   return dlg;
@@ -1128,31 +1160,85 @@ function composerDialog() {
 
 function openComposer() {
   const dlg = composerDialog();
-  const pending = sharePending();
+  composer.step = 'choose';
   composer.files = [];
   composer.urls = [];
   composer.caption = '';
-  composer.pick = pending.length ? pending[0].key : '';
+  composer.pick = '';
   composer.audience = feedAudience(settings);
   composer.busy = false;
   renderComposer();
   if (!dlg.open) dlg.showModal();
 }
 
+// Écran 1 du bouton Poster : trois grosses cartes.
+function composerChoices() {
+  const c = postOptions();
+  const body = el('div', 'composer-body composer-choose');
+  const card = (id, ico, title, sub, opts = {}) => {
+    const b = el('button', 'composer-choice' + (opts.hot ? ' is-hot' : ''));
+    b.type = 'button';
+    b.id = id;
+    b.dataset.choose = opts.key || '';
+    if (opts.off) b.disabled = true;
+    const i = el('span', 'composer-choice-ico');
+    i.append(icon(ico));
+    const txt = el('span', 'composer-choice-text');
+    txt.append(el('strong', null, title), el('span', null, sub));
+    b.append(i, txt);
+    if (opts.hot) b.append(el('span', 'composer-choice-new', 'Nouveau'));
+    return b;
+  };
+  const sv = c.session.item ? postView(c.session.item) : null;
+  const sessionSub = c.session.state === 'none' ? 'Aucune séance ces 7 derniers jours'
+    : c.session.state === 'shared' ? `${sv.title} : déjà postée` : `${sv.title}, ${timeAgo(c.session.item.at, Date.now())}`;
+  const wv = c.win.item ? postView(c.win.item) : null;
+  const winSub = c.win.state === 'none' ? 'Gagne une barrette, une médaille ou tiens ta flamme'
+    : c.win.state === 'shared' ? 'Rien de nouveau depuis ton dernier succès posté' : wv.title;
+  body.append(
+    card('chooseSession', c.session.item && c.session.item.kind === 'mat' ? 'kimono' : 'seance', 'Ma dernière séance', sessionSub, { key: c.session.item && c.session.item.key, off: c.session.state !== 'new', hot: c.session.state === 'new' }),
+    card('chooseWin', c.win.item ? postView(c.win.item).badge || 'medaille' : 'medaille', 'Mon dernier succès', winSub, { key: c.win.item && c.win.item.key, off: c.win.state !== 'new', hot: c.win.state === 'new' }),
+    card('chooseFree', 'photo', 'Post libre', 'Une photo, un texte, ce que tu veux'),
+  );
+  return body;
+}
+
 function renderComposer() {
   const dlg = composerDialog();
-  const pending = sharePending();
   const nodes = [];
   const head = el('div', 'composer-head');
-  const close = iconEl('button', 'composer-close', 'fermer', '');
+  const close = iconEl('button', 'composer-close', composer.step === 'choose' ? 'fermer' : 'retour', '');
   close.type = 'button';
-  close.id = 'composerClose';
-  close.setAttribute('aria-label', 'Fermer');
-  const h = el('h2', 'composer-title', 'Nouveau post');
+  close.id = composer.step === 'choose' ? 'composerClose' : 'composerBack';
+  close.setAttribute('aria-label', composer.step === 'choose' ? 'Fermer' : 'Revenir aux choix');
+  const h = el('h2', 'composer-title', composer.step === 'choose' ? 'Que veux-tu poster ?' : 'Nouveau post');
   h.id = 'composerTitle';
   head.append(close, h);
+  if (composer.step !== 'choose') {
+    const x = iconEl('button', 'composer-close composer-close-end', 'fermer', '');
+    x.type = 'button';
+    x.id = 'composerClose';
+    x.setAttribute('aria-label', 'Fermer');
+    head.append(x);
+  }
   nodes.push(head);
+  if (composer.step === 'choose') {
+    nodes.push(composerChoices());
+    dlg.replaceChildren(...nodes);
+    return;
+  }
   const body = el('div', 'composer-body');
+  const item = composerItem();
+  if (item) {
+    const v = postView(item);
+    const what = el('div', 'composer-what');
+    what.append(icon(v.badge || (item.kind === 'mat' ? 'kimono' : 'seance')));
+    const t = el('span', 'composer-what-text');
+    t.append(el('strong', null, v.title || activityText(item)));
+    if (v.stats.length) t.append(el('span', null, v.stats.map(([k, x]) => `${k} ${x}`).join(' · ')));
+    what.append(t);
+    body.append(what);
+  }
   // Photos d'abord : c'est la partie la plus visible.
   const input = document.createElement('input');
   input.type = 'file';
@@ -1202,27 +1288,6 @@ function renderComposer() {
   const count = el('span', 'composer-count', `${composer.caption.length}/${CAPTION_MAX}`);
   count.id = 'composerCount';
   body.append(cap, count);
-  // La séance (ou rien : juste la photo).
-  body.append(el('h3', 'composer-h', 'Avec ta séance'));
-  const list = el('div', 'composer-items');
-  list.setAttribute('role', 'radiogroup');
-  list.setAttribute('aria-label', 'Avec ta séance');
-  const opt = (key, label, sub) => {
-    const b = el('button', 'composer-item');
-    b.type = 'button';
-    b.dataset.pick = key;
-    b.setAttribute('role', 'radio');
-    b.setAttribute('aria-checked', String(composer.pick === key));
-    b.append(el('span', 'composer-radio'), el('span', 'composer-item-text', label));
-    if (sub) b.append(el('span', 'composer-item-sub', sub));
-    return b;
-  };
-  for (const i of pending.slice(0, 5)) {
-    const v = postView(i);
-    list.append(opt(i.key, v.title || activityText(i), timeAgo(i.at, Date.now())));
-  }
-  list.append(opt('', 'Rien, juste la photo'));
-  body.append(list);
   body.append(el('h3', 'composer-h', 'Qui peut voir ?'));
   const aud = el('div', 'chips composer-aud');
   for (const [k, label] of audienceOptions(settings)) {
@@ -1235,12 +1300,14 @@ function renderComposer() {
   body.append(aud);
   nodes.push(body);
   const foot = el('div', 'composer-foot');
-  const item = pending.find((i) => i.key === composer.pick) || null;
-  const go = el('button', 'btn btn-primary composer-publish', 'Publier');
+  const go = el('button', 'btn btn-primary composer-publish', 'Poster');
   go.type = 'button';
   go.id = 'composerPublish';
-  go.disabled = composer.busy || !composerReady({ item, photos: composer.files.length });
-  if (!item && !composer.files.length) foot.append(el('p', 'muted small composer-hint', 'Ajoute une photo ou choisis une séance'));
+  const ready = composerReady({ item, photos: composer.files.length, caption: composer.caption });
+  go.disabled = composer.busy || !ready;
+  const hint = el('p', 'muted small composer-hint', 'Ajoute une photo ou écris quelque chose');
+  hint.hidden = ready;
+  foot.append(hint);
   foot.append(go);
   nodes.push(foot);
   dlg.replaceChildren(...nodes);
@@ -1250,14 +1317,20 @@ async function composerClick(e) {
   const t = e.target;
   const dlg = composerDialog();
   if (t === dlg || t.closest('#composerClose')) { dlg.close(); return; }
+  if (t.closest('#composerBack')) { composer.step = 'choose'; renderComposer(); return; }
+  if (t.closest('[data-choose]')) {
+    composer.pick = t.closest('[data-choose]').dataset.choose;
+    composer.step = 'edit';
+    renderComposer();
+    const cap = dlg.querySelector('#composerCaption');
+    if (cap && !composer.pick) cap.focus();
+    return;
+  }
   if (t.closest('[data-unpick]')) {
     const i = Number(t.closest('[data-unpick]').dataset.unpick);
     URL.revokeObjectURL(composer.urls[i]);
     composer.files.splice(i, 1);
     composer.urls.splice(i, 1);
-    renderComposer();
-  } else if (t.closest('[data-pick]')) {
-    composer.pick = t.closest('[data-pick]').dataset.pick;
     renderComposer();
   } else if (t.closest('[data-caud]')) {
     composer.audience = t.closest('[data-caud]').dataset.caud;
@@ -1265,7 +1338,7 @@ async function composerClick(e) {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* gardé pour cette visite */ }
     renderComposer();
   } else if (t.closest('#composerPublish')) {
-    const item = sharePending().find((i) => i.key === composer.pick) || null;
+    const item = composerItem();
     const go = t.closest('#composerPublish');
     composer.busy = true;
     if (typeof setBusy === 'function') setBusy(go, true);
@@ -1273,7 +1346,7 @@ async function composerClick(e) {
       await socialPost({ item, files: composer.files, caption: composer.caption, audience: composer.audience });
       const audience = composer.audience;
       dlg.close();
-      toast(audience === 'private' ? 'Publié, rien que pour toi' : `Publié pour ${audience === 'public' ? 'tout le monde' : 'tes amis'} !`);
+      toast(audience === 'private' ? 'Posté, rien que pour toi' : `Posté pour ${audience === 'public' ? 'tout le monde' : 'tes amis'} !`);
       if (typeof playSfx === 'function') playSfx('coin');
       social.screen = 'feed';
       social.feedTab = audience === 'public' ? 'public' : 'amis';
@@ -1303,14 +1376,14 @@ function storyBar(profile, rows, names, feed) {
   me.type = 'button';
   me.id = 'composeBtn';
   me.dataset.compose = '1';
-  me.setAttribute('aria-label', pending ? `Publier : ${pending} à partager` : 'Publier un post');
+  me.setAttribute('aria-label', pending ? `Poster : ${pending} à partager` : 'Poster');
   const mine = rows.find((r) => r.user_id === profile.user_id) || {};
   const ring = el('span', 'story-ring');
   ring.append(avatarEl({ pseudo: profile.pseudo, stats: mine.stats, photo: profile.photo }, 'board-avatar story-avatar'));
   const plus = el('span', 'story-plus');
   plus.append(icon('plus'));
   ring.append(plus);
-  me.append(ring, el('span', 'story-name', pending ? 'À partager' : 'Publier'));
+  me.append(ring, el('span', 'story-name', pending ? 'À partager' : 'Poster'));
   bar.append(me);
   for (const uid of storyPeople(feed, profile.user_id)) {
     const who = names.get(uid);
@@ -1399,8 +1472,7 @@ function feedScreen(rows, profile) {
   fab.type = 'button';
   fab.id = 'composeFab';
   fab.dataset.compose = '1';
-  fab.setAttribute('aria-label', 'Nouveau post');
-  fab.append(icon('plus'));
+  fab.append(icon('plus'), el('span', null, 'Poster'));
   nodes.push(fab);
   const pendingN = sharePending().length;
   if (pendingN) {
@@ -1408,7 +1480,7 @@ function feedScreen(rows, profile) {
     nudge.type = 'button';
     nudge.id = 'shareNudge';
     nudge.dataset.compose = '1';
-    nudge.append(icon('photo'), el('span', null, pendingN > 1 ? `${pendingN} séances à partager : ajoute une photo et publie` : 'Ta dernière séance attend : ajoute une photo et publie'));
+    nudge.append(icon('photo'), el('span', null, pendingN > 1 ? `${pendingN} choses à partager : appuie pour poster` : 'Ta dernière séance attend : appuie pour la poster'));
     nodes.push(nudge);
   }
   const friends = rows.filter((r) => r.user_id !== profile.user_id);
@@ -1887,6 +1959,7 @@ function renderSocial() {
   box.dataset.screen = profile && session && session.user ? (social.screen || 'feed') : 'gate';
   box.replaceChildren(...nodes);
   hydrateAvatars(box);
+  document.body.classList.toggle('has-fab', Boolean(box.querySelector('#composeFab')));
 }
 
 // Rafraîchit depuis le serveur (profil, amis, mes chiffres), puis redessine.

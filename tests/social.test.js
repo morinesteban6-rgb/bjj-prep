@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
 const FILES = ['settings.js', 'generator.js', 'history.js', 'summary.js', 'mat.js', 'ranks.js', 'strength.js', 'rewards.js', 'streak.js', 'chests.js', 'cards.js', 'account.js', 'social.js'];
-const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'postView', 'friendMatches', 'photoPathOk', 'cropSquare', 'newPhotoPath', 'fitBox', 'postPhotos', 'withPostPhoto', 'withoutPostPhoto', 'visibleFeed', 'buildPost', 'composerReady', 'storyPeople', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
+const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'postView', 'friendMatches', 'photoPathOk', 'cropSquare', 'newPhotoPath', 'fitBox', 'postPhotos', 'withPostPhoto', 'withoutPostPhoto', 'visibleFeed', 'buildPost', 'composerReady', 'storyPeople', 'postChoices', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
 const mat = (date, minutes = 60, notes = '') => ({ id: 'm' + date + minutes, date, startedAt: Date.parse(date + 'T19:00:00'), minutes, type: 'cours', notes });
 
 test('pseudo : 3 à 20 lettres, chiffres, point, tiret ou souligné', () => {
@@ -320,9 +320,33 @@ test('nouveau post façon story : photo seule ou séance, légende, gens du jour
   assert.strictEqual(j(buildPost(null, [], 'x'.repeat(300), now)).payload.caption.length, 140);
   assert.ok(composerReady({ item: null, photos: 1 }));
   assert.ok(composerReady({ item, photos: 0 }));
-  assert.ok(!composerReady({ item: null, photos: 0 }));
+  assert.ok(composerReady({ item: null, photos: 0, caption: ' Oss ' }), 'post libre en texte');
+  assert.ok(!composerReady({ item: null, photos: 0, caption: '  ' }));
   const iso = (h) => new Date(now - h * 3600e3).toISOString();
   const rows = [{ user_id: 'b', created_at: iso(1) }, { user_id: 'me', created_at: iso(2) }, { user_id: 'c', created_at: iso(5) }, { user_id: 'b', created_at: iso(6) }, { user_id: 'd', created_at: iso(60) }];
   assert.deepStrictEqual(j(storyPeople(rows, 'me', now)), ['b', 'c']);
   assert.deepStrictEqual(j(postView({ kind: 'photo', payload: { caption: 'hey' } })), { title: '', stats: [], badge: null });
+});
+
+test('bouton Poster : dernière séance, dernier succès ou libre', () => {
+  const { postChoices } = S();
+  const j = (x) => JSON.parse(JSON.stringify(x));
+  const now = Date.UTC(2026, 11, 20, 12);
+  const items = [
+    { key: 'h:1', kind: 'session', at: now - 5 * 3600e3, payload: {} },
+    { key: 'm:2', kind: 'mat', at: now - 2 * 3600e3, payload: {} },
+    { key: 'medal:a', kind: 'medal', at: now, payload: { name: 'A' } },
+    { key: 'flame:7:x', kind: 'flame', at: now, payload: { days: 7 } },
+    { key: 'belt:3', kind: 'belt', at: now, payload: {} },
+  ];
+  const c = j(postChoices(items, []));
+  assert.deepStrictEqual([c.session.item.key, c.session.state], ['m:2', 'new']);
+  assert.deepStrictEqual([c.win.item.key, c.win.state], ['belt:3', 'new'], 'la ceinture passe avant la flamme et les médailles');
+  const shared = j(postChoices(items, ['m:2', 'belt:3']));
+  assert.deepStrictEqual([shared.session.item.key, shared.session.state], ['m:2', 'shared'], 'la dernière séance déjà postée');
+  assert.deepStrictEqual([shared.win.item.key, shared.win.state], ['flame:7:x', 'new'], 'succès suivant pas encore posté');
+  const none = j(postChoices([], []));
+  assert.deepStrictEqual([none.session.state, none.win.state], ['none', 'none']);
+  const allWins = j(postChoices(items, ['belt:3', 'flame:7:x', 'medal:a']));
+  assert.deepStrictEqual([allWins.win.item.key, allWins.win.state], ['belt:3', 'shared']);
 });
