@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.102.0';
+const APP_VERSION = '0.103.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -694,7 +694,8 @@ function renderHomeTop() {
   const state = gameState(settings, loadHistory(), loadMats(), new Date(), loadWeights());
   const b = state.belt;
   const av = document.getElementById('homeAvatar');
-  av.innerHTML = myMascot('idle', 'Mon profil');
+  av.innerHTML = framedAvatar(myMascot('idle', 'Mon profil'), loadChests().frame, { color: BELT_COLORS[b.belt] || BELT_COLORS.blanche, stripes: b.stripes });
+  av.classList.toggle('has-frame', !!loadChests().frame);
   av.dataset.rarity = bestRarity(loadChests(), myAvatar());
   const xp = document.getElementById('homeXp');
   xp.style.setProperty('--belt-color', BELT_COLORS[b.belt] || BELT_COLORS.blanche);

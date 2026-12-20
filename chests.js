@@ -216,6 +216,15 @@ const SHOP_ITEMS = [
   { id: 'ban_neon', kind: 'banner', name: 'Ville néon' },
   { id: 'ban_orage', kind: 'banner', name: 'Orage' },
   { id: 'ban_podium', kind: 'banner', name: 'Podium doré' },
+  // Cadres d'avatar (dessins dans frames.js)
+  { id: 'cadre_ceinture', kind: 'frame', name: 'Cadre de ceinture' },
+  { id: 'cadre_eau', kind: 'frame', name: 'Cadre d\'eau' },
+  { id: 'cadre_feuilles', kind: 'frame', name: 'Cadre de feuilles' },
+  { id: 'cadre_glace', kind: 'frame', name: 'Cadre de glace' },
+  { id: 'cadre_feu', kind: 'frame', name: 'Cadre de feu' },
+  { id: 'cadre_foudre', kind: 'frame', name: 'Cadre de foudre' },
+  { id: 'cadre_etoiles', kind: 'frame', name: 'Cadre étoilé' },
+  { id: 'cadre_aurore', kind: 'frame', name: 'Cadre aurore' },
 ];
 // Raretés : la lumière derrière l'objet (blanche, bleue, violette, dorée) et son prix en pièces.
 // Plus c'est rare, moins il y en a. Tout se trouve dans les coffres et s'achète dans la boutique.
@@ -227,12 +236,12 @@ const RARITIES = [
 ];
 const RARITY_GROUPS = {
   commun: ['bandeau_rouge', 'bandeau_jaune', 'bandeau_bleu', 'bandeau_noir', 'gi_bleu', 'gi_noir', 'gi_rouge', 'gi_jaune',
-    'fond_tatami', 'nogi_noir', 'gi_marine', 'gi_olive', 'rash_noir', 'casquette', 'yeux_rouge', 'ban_aube', 'ban_nuit'],
+    'fond_tatami', 'nogi_noir', 'gi_marine', 'gi_olive', 'rash_noir', 'casquette', 'yeux_rouge', 'ban_aube', 'ban_nuit', 'cadre_ceinture', 'cadre_feuilles', 'cadre_glace'],
   rare: ['gi_violet', 'nogi_rouge', 'nogi_bleu', 'fond_soleil', 'fond_trame', 'gi_rose', 'rash_bleu', 'rash_blanc',
-    'lunettes', 'oreilles', 'cheveux_rose', 'cheveux_glace', 'vic_tour', 'ban_vagues', 'ban_cerisiers', 'ban_hiver'],
+    'lunettes', 'oreilles', 'cheveux_rose', 'cheveux_glace', 'vic_tour', 'ban_vagues', 'ban_cerisiers', 'ban_hiver', 'cadre_eau', 'cadre_foudre'],
   epique: ['gi_ultra', 'gi_glace', 'rash_neon', 'chaine', 'fond_eclairs', 'cheveux_violet', 'cheveux_vert', 'yeux_or',
-    'yeux_violet', 'vic_danse', 'vic_oss', 'ban_montagne', 'ban_neon', 'ban_orage'],
-  legendaire: ['gi_or', 'couronne', 'peau_bleue', 'vic_flex', 'ban_podium'],
+    'yeux_violet', 'vic_danse', 'vic_oss', 'ban_montagne', 'ban_neon', 'ban_orage', 'cadre_feu', 'cadre_etoiles'],
+  legendaire: ['gi_or', 'couronne', 'peau_bleue', 'vic_flex', 'ban_podium', 'cadre_aurore'],
 };
 const COSMETICS = [...UNLOCKS, ...SHOP_ITEMS];
 for (const item of COSMETICS) {
@@ -250,7 +259,7 @@ for (const item of PREMIUM_ITEMS) Object.assign(item, { premium: true, rarity: '
 const shopItem = (id) => COSMETICS.find((i) => i.id === id) || PREMIUM_ITEMS.find((i) => i.id === id);
 const rarityOf = (id) => (shopItem(id) || { rarity: 'commun' }).rarity;
 const rarityInfo = (id) => RARITIES.find((r) => r.id === id) || RARITIES[0];
-const WEARABLE = ['gi', 'band', 'bg', 'acc', 'victory', 'banner'];
+const WEARABLE = ['gi', 'band', 'bg', 'acc', 'victory', 'banner', 'frame'];
 
 // Objets possédés : sortis des coffres ou achetés, plus les tenues exclusives pour les membres Premium.
 function ownedItems(s, premium = typeof premiumActive === 'function' && premiumActive()) {
@@ -326,7 +335,7 @@ function bestRarity(s, avatar = null) {
 
 
 function sanitizeChests(v) {
-  const s = { opened: 0, gi: null, band: null, bg: null, banner: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null, sinceEpic: 0, sinceLegend: 0, offers: null, deals: {}, rerollSpent: 0, boosts: { x2: 0, x3: 0 }, boostOn: null, boostSpent: 0 };
+  const s = { opened: 0, gi: null, band: null, bg: null, banner: null, frame: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null, sinceEpic: 0, sinceLegend: 0, offers: null, deals: {}, rerollSpent: 0, boosts: { x2: 0, x3: 0 }, boostOn: null, boostSpent: 0 };
   if (!v || typeof v !== 'object') return s;
   if (Number.isInteger(v.opened) && v.opened > 0) s.opened = Math.min(v.opened, 100000);
   // Objets sortis des coffres. Avant les tirages, ils sortaient dans l'ordre de UNLOCKS.

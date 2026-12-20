@@ -504,6 +504,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [BOOSTS.x2.price, BOOSTS.x3.price, activityMult({ date: '2026-12-10', boost: 3 }), takeBoost(activateBoost(buyBoost(sanitizeChests(null), 0, 2000, 'x2'), 'x2')).mult]), [600, 1000, 3, 2]);
     // Étape 102 : bannières de profil (9 décors dessinés, dans les coffres et la boutique).
     assert.deepStrictEqual(await page.evaluate(() => [SHOP_ITEMS.filter((i) => i.kind === 'banner').length, bannerSvg('ban_podium').startsWith('<svg'), WEARABLE.includes('banner')]), [9, true, true]);
+    // Étape 103 : cadres d'avatar (8 cadres, celui de ceinture suit la progression).
+    assert.deepStrictEqual(await page.evaluate(() => [SHOP_ITEMS.filter((i) => i.kind === 'frame').length, (frameSvg('cadre_ceinture', { color: '#1d3bff', stripes: 2 }).match(/stroke-width="4"/g) || []).length, WEARABLE.includes('frame')]), [8, 2, true]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
