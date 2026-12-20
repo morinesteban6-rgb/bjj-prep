@@ -540,6 +540,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => { const c = postChoices([{ key: 'm:1', kind: 'mat', at: 1, payload: {} }, { key: 'belt:2', kind: 'belt', at: 1, payload: {} }], ['belt:2']); return [c.session.state, c.win.state]; }), ['new', 'shared']);
     // Étape 119 : réactions selfie et commentaires.
     assert.deepStrictEqual(await page.evaluate(() => [commentOk('  a  b '), commentOk('   '), realmojiRow([], 'x').mine, canDeleteComment({ user_id: 'a' }, { user_id: 'b' }, 'b')]), ['a b', null, null, true]);
+    // Étape 121 : bouton retour Android (accueil puis quitter).
+    assert.deepStrictEqual(await page.evaluate(() => [isNativeApp(), backPlan(() => false, 'nutrition'), backPlan(() => false, 'accueil')]), [false, 'home', 'exit']);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

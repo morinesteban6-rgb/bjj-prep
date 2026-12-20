@@ -3,6 +3,16 @@
   "appName": "BJJ Prep",
   "webDir": "www",
   "backgroundColor": "#0f1022",
-  "android": { "allowMixedContent": false },
-  "ios": { "contentInset": "never" }
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "insetsHandling": "native"
+    }
+  }
 }

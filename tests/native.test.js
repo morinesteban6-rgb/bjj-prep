@@ -54,3 +54,19 @@ test('projets natifs : même identifiant, dossier www et accès caméra déclar�
   const pbx = fs.readFileSync(path.join(ROOT, 'ios/App/App.xcodeproj/project.pbxproj'), 'utf8');
   assert.ok(pbx.includes(`PRODUCT_BUNDLE_IDENTIFIER = ${cfg.appId};`));
 });
+
+const B = () => loadScripts(['native.js'], ['backPlan']);
+
+test('bouton retour Android : ferme d\'abord ce qui est ouvert, puis revient à l\'accueil, puis quitte', () => {
+  const { backPlan } = B();
+  const shown = (...sel) => (s) => sel.includes(s);
+  assert.strictEqual(backPlan(shown('#loot', '#composerBack'), 'amis'), 'wait');
+  assert.strictEqual(backPlan(shown('#composerBack', 'dialog[open]'), 'amis'), '#composerBack');
+  assert.strictEqual(backPlan(shown('dialog[open]'), 'amis'), 'dialog[open]');
+  assert.strictEqual(backPlan(shown('#premiumSheet'), 'profil'), '#premiumSheet');
+  assert.strictEqual(backPlan(shown('#socialBack'), 'amis'), '#socialBack');
+  assert.strictEqual(backPlan(shown('#backBtn'), 'bibliotheque'), '#backBtn');
+  assert.strictEqual(backPlan(shown(), 'nutrition'), 'home');
+  assert.strictEqual(backPlan(shown(), 'accueil'), 'exit');
+  assert.strictEqual(backPlan(shown(), 'workout'), 'wait');
+});
