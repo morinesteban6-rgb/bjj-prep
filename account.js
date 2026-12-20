@@ -166,10 +166,20 @@ async function supaFetch(path, { method = 'GET', body, token, headers = {} } = {
   }
 }
 
-const appUrl = () => location.origin + location.pathname;
+// Dans l'appli Android/iOS (Capacitor), la page tourne sur une adresse interne.
+function isNativeApp() {
+  const cap = typeof window !== 'undefined' && window.Capacitor;
+  return Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+}
+// Lien de retour des e-mails (confirmation, mot de passe) : la page web seulement ;
+// dans l'appli native, rien (Supabase utilise alors l'adresse du site réglée chez lui).
+function authRedirect(loc, native) {
+  if (native || !/^https?:\/\//.test(loc.origin)) return '';
+  return '?redirect_to=' + encodeURIComponent(loc.origin + loc.pathname);
+}
 
 async function accountSignUp(email, password) {
-  const res = await supaFetch(`/auth/v1/signup?redirect_to=${encodeURIComponent(appUrl())}`, { method: 'POST', body: { email: email.trim(), password } });
+  const res = await supaFetch(`/auth/v1/signup${authRedirect(location, isNativeApp())}`, { method: 'POST', body: { email: email.trim(), password } });
   if (res && res.access_token) {
     writeJson(SESSION_KEY, sessionFrom(res));
     return { session: true };
@@ -183,7 +193,7 @@ async function accountSignIn(email, password) {
 }
 
 async function accountRecover(email) {
-  await supaFetch(`/auth/v1/recover?redirect_to=${encodeURIComponent(appUrl())}`, { method: 'POST', body: { email: email.trim() } });
+  await supaFetch(`/auth/v1/recover${authRedirect(location, isNativeApp())}`, { method: 'POST', body: { email: email.trim() } });
 }
 
 // Jeton valable, renouvelé si besoin ; null si la session n'est plus bonne (il faut se reconnecter).

@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.119.0';
+const APP_VERSION = '0.120.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -934,7 +934,10 @@ window.addEventListener('hashchange', () => showView(location.hash.slice(1)));
 
 const offlineStatus = document.getElementById('offlineStatus');
 
-if ('serviceWorker' in navigator) {
+if (isNativeApp()) {
+  // Appli Android/iOS : les fichiers sont déjà dans le téléphone, pas besoin de service worker.
+  setIconText(offlineStatus, 'check', 'Mode hors connexion prêt : l\'appli marche sans internet.');
+} else if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(
     () => navigator.serviceWorker.ready,
   ).then(() => {

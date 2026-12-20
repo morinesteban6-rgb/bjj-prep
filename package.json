@@ -1,0 +1,17 @@
+{
+  "name": "bjj-prep",
+  "version": "0.120.0",
+  "private": true,
+  "description": "BJJ Prep : préparation physique pour le jiu-jitsu brésilien",
+  "scripts": {
+    "test": "node --test",
+    "build:www": "node tools/build-www.js",
+    "cap:sync": "node tools/build-www.js && npx cap sync"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0"
+  }
+}

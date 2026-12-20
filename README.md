@@ -23,6 +23,21 @@ node --test                          # tests unitaires
 node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affiche OK
 ```
 
+## Appli Android / iOS (Capacitor)
+
+Les dossiers `android/` et `ios/` emballent la même appli web pour les stores (identifiant `com.bjjprep.app`).
+Il faut Node 24 pour la commande `cap`.
+
+```sh
+npm install
+npm run cap:sync        # copie les fichiers web dans www/ puis dans android/ et ios/
+npx cap open android    # Android Studio : lancer sur un téléphone, ou Build > Generate Signed Bundle
+npx cap open ios        # Xcode (sur Mac) : lancer, puis Product > Archive pour l'App Store
+```
+
+À chaque changement du code web, relancer `npm run cap:sync`. Les icônes et l'écran de démarrage
+viennent de `assets/` (`npx @capacitor/assets generate`).
+
 ## Avancement
 
 - [x] Étape 1 : base de l'appli (onglets, design sombre, installable, hors connexion)
@@ -148,3 +163,4 @@ node tests/e2e/gamification.e2e.js   # test de bout en bout (Playwright), affich
 - [x] Étape 117 : publier comme une story : bulle « Publier » avec un + en haut du fil (elle s'anime quand une séance attend), gros bouton +, écran « Nouveau post » plein écran (photos d'abord, légende, séance ou « juste la photo », qui peut voir, Publier) ; les bulles des amis qui ont publié depuis 2 jours mènent à leur post
 - [x] Étape 118 : bouton « + Poster » bien visible ; il ouvre « Que veux-tu poster ? » avec 3 grosses cartes : ma dernière séance, mon dernier succès (ceinture, flamme, médaille) ou post libre (photo et/ou texte), puis l'écran de création déjà rempli
 - [x] Étape 119 : réactions selfie façon « réaction photo » : bouton Réagir sur les posts des amis, on choisit une émotion (Oss, Ça chauffe, Costaud, Bravo, Record) et on prend un selfie ; les bulles s'affichent sous le post. Commentaires en dessous (2 visibles, « Voir les N commentaires »), suppression par l'auteur ou le propriétaire du post, signalement (masqué à 3)
+- [x] Étape 120 : emballage Android et iOS avec Capacitor (dossiers android/ et ios/, icônes et écran de démarrage, accès caméra déclaré pour le scan et les photos) ; dans l'appli native, pas de service worker et les liens des e-mails ne pointent plus vers l'adresse interne
