@@ -31,3 +31,31 @@ test('corriger la dernière série : on revient dessus, une seule fois', () => {
   assert.strictEqual(d.finishedAt, undefined);
   assert.strictEqual(undoSet({ items: [], pos: { i: 0, set: 0 }, phase: 'work' }), null);
 });
+
+test('séance pas finie la veille : plus proposée après minuit, les séries faites vont dans l\'historique de la veille', () => {
+  const { expireWorkout } = loadScripts(['settings.js', 'workout.js'], ['expireWorkout']);
+  const started = new Date(2026, 11, 19, 20, 0).getTime();
+  const w = {
+    date: '2026-12-19', startedAt: started, lastAt: started + 25 * 60000, type: 'force', label: 'Force', unit: 'kg', pos: { i: 1, set: 0 },
+    items: [{ id: 'squat', name: 'Squat', cat: 'jambes', mode: 'reps', loaded: true, sets: 3, reps: 8, log: [{ reps: 8, weight: 60 }] }, { id: 'pompes', name: 'Pompes', sets: 3, reps: 10, log: [] }],
+  };
+  const now = new Date(2026, 11, 20, 9, 0);
+  assert.strictEqual(expireWorkout(w, '2026-12-19', now), null, 'même jour : on continue');
+  const r = expireWorkout(w, '2026-12-20', now);
+  assert.strictEqual(r.entry.date, '2026-12-19');
+  assert.strictEqual(r.entry.finishedAt, started + 25 * 60000, 'fin = dernière série, pas ce matin');
+  assert.deepStrictEqual(r.entry.exercises.map((e) => e.id), ['squat']);
+  // sans heure de dernière série : on s'arrête au plus tard à la fin de la veille
+  const old = expireWorkout({ ...w, lastAt: undefined }, '2026-12-20', now);
+  assert.ok(old.entry.finishedAt <= new Date(2026, 11, 19, 23, 59, 59, 999).getTime() && old.entry.finishedAt >= started);
+  // rien de fait : simplement abandonnée
+  const empty = expireWorkout({ ...w, items: w.items.map((it) => ({ ...it, log: [] })) }, '2026-12-20', now);
+  assert.deepStrictEqual({ ...empty }, { entry: null });
+});
+
+test('séance à cheval sur minuit (série il y a moins d\'une heure) : on ne la coupe pas', () => {
+  const { expireWorkout } = loadScripts(['settings.js', 'workout.js'], ['expireWorkout']);
+  const now = new Date(2026, 11, 20, 0, 20);
+  const w = { date: '2026-12-19', startedAt: now.getTime() - 50 * 60000, lastAt: now.getTime() - 5 * 60000, items: [{ id: 'a', sets: 3, log: [{ reps: 5 }] }], pos: { i: 0, set: 1 } };
+  assert.strictEqual(expireWorkout(w, '2026-12-20', now), null);
+});

@@ -3,7 +3,7 @@
 /*
   Passage de minuit : si l'appli reste ouverte (ou en arrière-plan) jusqu'au lendemain,
   l'écran affiché est redessiné pour le nouveau jour (journal de nutrition remis à zéro,
-  flamme, défi du jour…). Vérifié au retour sur l'appli et une fois par minute.
+  flamme, défi du jour…), et une séance pas finie de la veille n'est plus proposée. Vérifié au retour sur l'appli et une fois par minute.
   Les données de la veille ne sont pas effacées : elles restent dans l'historique du jour d'avant.
 */
 
@@ -27,6 +27,7 @@ function initDayWatch() {
       const n = document.getElementById('view-' + v);
       return n && !n.hidden;
     });
+    if (view !== 'workout' && typeof closeStaleWorkout === 'function') closeStaleWorkout();
     if (view && !NEW_DAY_SKIP.includes(view) && typeof showView === 'function') showView(view);
     if (typeof renderHomeTop === 'function') renderHomeTop();
   };

@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.108.1';
+const APP_VERSION = '0.108.2';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -912,6 +912,7 @@ initProfileUI();
 handleFriendLink(); // lien d'invitation « #ami=OSS-… » : gardé jusqu'à ce qu'on puisse l'utiliser
 const authLink = handleAuthRedirect(); // avant showView : l'adresse peut porter une session
 renderSettings();
+closeStaleWorkout(); // séance pas finie d'un jour d'avant : rangée, plus proposée
 showView(location.hash.slice(1));
 initOnboardUI();
 initAccountUI();

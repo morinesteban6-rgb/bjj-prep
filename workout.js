@@ -125,6 +125,7 @@ function nextPos() {
 function logSet(entry) {
   const it = wo.items[wo.pos.i];
   it.log.push(entry);
+  wo.lastAt = Date.now();
   wo.last = { i: wo.pos.i };
   announceExploits();
   const next = nextPos();
@@ -187,19 +188,50 @@ function finishWorkout() {
 
 // La séance en cours, telle qu'elle serait enregistrée dans l'historique.
 function woEntry() {
+  return entryFromWo(wo, wo.finishedAt || Date.now());
+}
+
+function entryFromWo(w, finishedAt) {
   return {
-    id: String(wo.startedAt),
-    date: wo.date,
-    startedAt: wo.startedAt,
-    finishedAt: wo.finishedAt || Date.now(),
-    type: wo.type,
-    label: wo.label,
-    unit: wo.unit,
-    exercises: wo.items.filter((it) => it.log.length).map((it) => ({
+    id: String(w.startedAt),
+    date: w.date,
+    startedAt: w.startedAt,
+    finishedAt,
+    type: w.type,
+    label: w.label,
+    unit: w.unit,
+    exercises: w.items.filter((it) => it.log.length).map((it) => ({
       id: it.id, name: it.name, cat: it.cat, mode: it.mode, loaded: it.loaded, log: it.log,
       sets: it.sets, target: it.reps || it.seconds || null,
     })),
   };
+}
+
+// Séance commencée un jour d'avant et pas finie : après minuit, on ne la propose plus.
+// null si elle est du jour (on continue) ; sinon { entry } : ce qui a été fait, rangé à sa vraie date (ou null si rien).
+function expireWorkout(w, today, now = new Date()) {
+  if (!w || !w.date || w.date >= today) return null;
+  if (w.lastAt && now.getTime() - w.lastAt < 60 * 60000) return null; // en plein effort autour de minuit
+  if (!w.items.some((it) => it.log.length)) return { entry: null };
+  const [y, m, d] = w.date.split('-').map(Number);
+  const endOfDay = new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+  const end = w.finishedAt || w.lastAt || Math.min(now.getTime(), endOfDay);
+  return { entry: entryFromWo(w, Math.max(w.startedAt, Math.min(end, endOfDay))) };
+}
+
+// Range la séance d'un jour d'avant (sans fête ni gourde : la journée est passée). Vrai si quelque chose a changé.
+function closeStaleWorkout(now = new Date()) {
+  const r = expireWorkout(wo, dateKey(now), now);
+  if (!r) return false;
+  if (r.entry) {
+    const h = loadHistory();
+    if (!h.some((x) => x.id === r.entry.id)) h.push(r.entry);
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(h)); } catch { return false; }
+  }
+  wo = null;
+  saveCurrent();
+  if (typeof toast === 'function') setTimeout(() => toast(r.entry ? 'Ta séance d\'hier pas finie est rangée dans l\'historique d\'hier' : 'Nouvelle journée : nouvelle séance'), 1200);
+  return true;
 }
 
 // Exploit en pleine séance (record battu, défi du jour réussi) : fanfare, vibration et message, une seule fois.
