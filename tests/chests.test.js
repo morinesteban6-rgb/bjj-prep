@@ -64,11 +64,11 @@ test('objets à débloquer dans un ordre fixe, tenue sûre même abîmée', () =
 test('le personnage porte la tenue choisie', () => {
   const { figureMarkup, FIGURE_POSES } = loadScripts(['exercises.js', 'figure.js'], ['figureMarkup', 'FIGURE_POSES']);
   const p = FIGURE_POSES.pompes[0];
-  assert.ok(figureMarkup(p, 'blanche').includes('#b9bfcc'));
+  assert.ok(figureMarkup(p, 'blanche').includes('#6a48f5'), 'tenue d\'entraînement par défaut');
   const svg = figureMarkup(p, 'blanche', { gi: { front: '#1d3bff', back: '#1229b8' }, band: '#e4002b' });
   assert.ok(svg.includes('#1229b8'));
   assert.ok(svg.includes('class="band"'));
-  assert.ok(!svg.includes('#b9bfcc'));
+  assert.ok(!svg.includes('#6a48f5'));
 });
 
 test('fonds de case à débloquer après les tenues, sans changer l\'ordre existant', () => {

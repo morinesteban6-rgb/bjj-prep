@@ -601,12 +601,6 @@ function figurePoses(exId) {
 /* ---------- Dessin ---------- */
 const BELT_COLORS = { blanche: '#ffffff', bleue: '#1d3bff', violette: '#6b2fbf', marron: '#7a4a2a', noire: '#000000' };
 
-function figLimb(pts, width, fill) {
-  const d = pts.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
-  return `<polyline points="${d}" fill="none" stroke="${FIG_INK}" stroke-width="${width + 5}" stroke-linecap="round" stroke-linejoin="round"/>`
-    + `<polyline points="${d}" fill="none" stroke="${fill}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-}
-
 // Accessoires dessinés derrière le personnage (bancs, murs, machines, câbles).
 const FIG_BEHIND = /^(bench.*|wall.*|lowbar|recline|rail|seat.*|tower|cable-.*|hip-pad|rower|bike|treadmill|box.*|step|chair-left)$/;
 
@@ -708,79 +702,208 @@ function figGymProps(has, j) {
 
 // Dessin SVG (contenu) d'une pose.
 const figGround = () => `<line x1="0" y1="${FIG_GROUND + 3}" x2="200" y2="${FIG_GROUND + 3}" stroke="${FIG_INK}" stroke-width="3"/>`;
-const FIG_SKIN = '#ffffff';
-const FIG_SKIN_FAR = '#c9cdd8';
+// Nouveau modèle (étape 127) : un athlète en volumes, comme une planche d'anatomie encrée.
+// Chaque segment est une forme pleine (épaule, biceps, cuisse, mollet), peau colorée, kimono par-dessus.
+const FIG_SKIN = '#f2c9a5';
+const FIG_SKIN_FAR = '#c99a78';
+const FIG_LINE = 2.2;
 
-// Main : un petit poing au bout de l'avant-bras.
+const figP = (q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+// Contour fermé lissé (Catmull-Rom → Bézier) passant par tous les points.
+function figSmooth(pts) {
+  const n = pts.length;
+  let d = `M${figP(pts[0])}`;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n];
+    const p1 = pts[i];
+    const p2 = pts[(i + 1) % n];
+    const p3 = pts[(i + 2) % n];
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${figP(c1)} ${figP(c2)} ${figP(p2)}`;
+  }
+  return d + 'Z';
+}
+
+// Segment de membre de a à b : profil [position 0..1, rayon côté 1, rayon côté 2], bouts arrondis.
+function figSegPath(a, b, prof) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01;
+  const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+  const n = [-u[1], u[0]];
+  const at = (f, r) => [a[0] + u[0] * f * L + n[0] * r, a[1] + u[1] * f * L + n[1] * r];
+  const first = prof[0];
+  const last = prof[prof.length - 1];
+  const pts = [];
+  for (const [f, r1] of prof) pts.push(at(f, r1));
+  pts.push([b[0] + u[0] * (last[1] + last[2]) * 0.42, b[1] + u[1] * (last[1] + last[2]) * 0.42]);
+  for (const [f, , r2] of [...prof].reverse()) pts.push(at(f, -r2));
+  pts.push([a[0] - u[0] * (first[1] + first[2]) * 0.42, a[1] - u[1] * (first[1] + first[2]) * 0.42]);
+  return figSmooth(pts);
+}
+const figShape = (d, fill, cls = '') => `<path${cls ? ` class="${cls}"` : ''} d="${d}" fill="${fill}" stroke="${FIG_INK}" stroke-width="${FIG_LINE}" stroke-linejoin="round"/>`;
+const figLine = (pts, w = 1.4, color = FIG_INK) => `<polyline points="${pts.map((q) => q.map((v) => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>`;
+
+// Profils des muscles (rayons en unités du dessin).
+const FIG_PROF = {
+  upper: [[0, 8.6, 8.4], [0.2, 9.6, 8.8], [0.55, 7.6, 7.2], [1, 5.6, 5.2]],
+  fore: [[0, 5.6, 5.2], [0.26, 6.6, 5.8], [0.7, 4.4, 4], [1, 3.5, 3.3]],
+  thigh: [[0, 11.4, 11.4], [0.3, 11.8, 10.8], [0.7, 8.6, 8.2], [1, 6.6, 6.4]],
+  shin: [[0, 6.4, 6.4], [0.26, 6, 8.6], [0.62, 4.8, 5.4], [1, 3.6, 3.6]],
+  neck: [[0, 6.4, 6.4], [1, 5.2, 5.2]],
+};
+
+// Muscle dessiné : la forme et un trait de séparation au milieu (biceps / triceps, quadriceps…).
+// Ombre : la moitié du membre tournée vers le bas (lumière d'en haut), en plus sombre.
+function figShade(a, b, prof) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01;
+  const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+  const n = [-u[1], u[0]];
+  const sgn = n[1] > 0 || (n[1] === 0 && n[0] < 0) ? 1 : -1;
+  const pts = prof.map(([f, r1, r2]) => {
+    const r = (sgn > 0 ? r1 : r2) * 0.92;
+    return [a[0] + u[0] * f * L + n[0] * r * sgn, a[1] + u[1] * f * L + n[1] * r * sgn];
+  });
+  const back = [...prof].reverse().map(([f, r1, r2]) => {
+    const r = (sgn > 0 ? r1 : r2) * 0.15;
+    return [a[0] + u[0] * f * L + n[0] * r * sgn, a[1] + u[1] * f * L + n[1] * r * sgn];
+  });
+  return `<path d="${figSmooth([...pts, ...back])}" fill="#1b1030" opacity="0.16"/>`;
+}
+
+function figMuscle(a, b, prof, fill, detail) {
+  let out = figShape(figSegPath(a, b, prof), fill) + figShade(a, b, prof);
+  if (detail) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+    const n = [-u[1], u[0]];
+    const q = (f, o) => [a[0] + u[0] * f * L + n[0] * o, a[1] + u[1] * f * L + n[1] * o];
+    out += figLine([q(0.25, detail), q(0.5, detail * 1.15), q(0.72, detail * 0.6)]);
+  }
+  return out;
+}
+
+// Main : une moufle arrondie dans le prolongement de l'avant-bras.
 function figHand(el, ha, far) {
-  const r = 4.6;
   const dx = ha[0] - el[0];
   const dy = ha[1] - el[1];
   const n = Math.hypot(dx, dy) || 1;
-  const c = [ha[0] + (dx / n) * 2, ha[1] + (dy / n) * 2];
-  return `<circle class="fig-hand" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${r}" fill="${far ? FIG_SKIN_FAR : FIG_SKIN}" stroke="${FIG_INK}" stroke-width="2.6"/>`;
+  const c = [ha[0] + (dx / n) * 3, ha[1] + (dy / n) * 3];
+  const ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return `<ellipse class="fig-hand" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="5.4" ry="4.2" transform="rotate(${ang.toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)})" fill="${far ? FIG_SKIN_FAR : FIG_SKIN}" stroke="${FIG_INK}" stroke-width="${FIG_LINE}"/>`;
 }
 
-// Pied : orteils vers l'avant du tibia (le personnage regarde à droite).
+// Pied nu : talon, voûte et orteils vers l'avant du tibia (le personnage regarde à droite).
 function figFoot(kn, ft, far) {
   const dx = ft[0] - kn[0];
   const dy = ft[1] - kn[1];
   const n = Math.hypot(dx, dy) || 1;
-  const toe = [ft[0] + (dy / n) * 9, ft[1] - (dx / n) * 9];
-  const heel = [ft[0] - (dy / n) * 2, ft[1] + (dx / n) * 2];
-  const d = [heel, toe].map((q) => q.map((v) => v.toFixed(1)).join(',')).join(' ');
-  return `<g class="fig-foot"><polyline points="${d}" fill="none" stroke="${FIG_INK}" stroke-width="10" stroke-linecap="round"/>`
-    + `<polyline points="${d}" fill="none" stroke="${far ? FIG_SKIN_FAR : FIG_SKIN}" stroke-width="5" stroke-linecap="round"/></g>`;
+  const u = [dx / n, dy / n];
+  const f = [u[1], -u[0]]; // vers les orteils
+  const at = (a, b) => [ft[0] + f[0] * a + u[0] * b, ft[1] + f[1] * a + u[1] * b];
+  const pts = [at(-3.5, -2), at(-4.5, 2.2), at(3, 3.4), at(11, 2.6), at(12, 0.4), at(6, -1.6), at(1, -3)];
+  return `<path class="fig-foot" d="${figSmooth(pts)}" fill="${far ? FIG_SKIN_FAR : FIG_SKIN}" stroke="${FIG_INK}" stroke-width="${FIG_LINE}" stroke-linejoin="round"/>`;
 }
+
+// Buste vu de profil : dos, fessiers, abdos, pectoraux. s = hauteur depuis la hanche, w = vers l'avant.
+const FIG_TORSO = [[-7, 8], [4, 10], [15, 10.2], [26, 12.6], [35, 15.4], [43, 13.4], [49, 7],
+  [50, -6.5], [45, -13.6], [35, -14.4], [23, -11], [13, -9.6], [5, -12.8], [-3, -14.6], [-9, -9.6]];
+function figTorsoPts(hip, t, pts) {
+  const u = [Math.sin(figRad(t)), -Math.cos(figRad(t))];
+  const f = [Math.cos(figRad(t)), Math.sin(figRad(t))];
+  return pts.map(([s, w]) => [hip[0] + u[0] * s + f[0] * w, hip[1] + u[1] * s + f[1] * w]);
+}
+
+// Tête de profil : crâne, mâchoire, nez, oreille, cheveux courts.
+function figHead(head, t, hair) {
+  const u = [Math.sin(figRad(t)), -Math.cos(figRad(t))];
+  const f = [Math.cos(figRad(t)), Math.sin(figRad(t))];
+  const at = (s, w) => [head[0] + (u[0] * s + f[0] * w) * 1.12, head[1] + (u[1] * s + f[1] * w) * 1.12];
+  const face = [at(-10, 1), at(-8.5, 6), at(-3, 8.4), at(0.5, 10.6), at(2.5, 8.8), at(7, 8.6), at(11, 4.5), at(12.4, -1.5), at(9.5, -8), at(2, -10.4), at(-5, -8.6), at(-9.5, -4)];
+  const cap = [at(3, -10.8), at(10.2, -8.6), at(13.4, -1.6), at(12, 4.6), at(8.6, 7.8), at(7.6, 2), at(6, -4), at(2.5, -6.6)];
+  const ear = [at(-1.2, -1.6), at(2.4, -2.2), at(2.6, 1), at(-0.8, 1.2)];
+  return figShape(figSmooth(face), FIG_SKIN)
+    + `<path d="${figSmooth(cap)}" fill="${hair}" stroke="${FIG_INK}" stroke-width="${FIG_LINE}" stroke-linejoin="round"/>`
+    + `<path d="${figSmooth(ear)}" fill="${FIG_SKIN_FAR}" stroke="${FIG_INK}" stroke-width="1.4"/>`
+    + `<circle cx="${at(1.6, 6).map((v) => v.toFixed(1)).join('" cy="')}" r="1.3" fill="${FIG_INK}"/>`;
+}
+
+const FIG_TRAINING = { front: '#6a48f5', back: '#4b2fc4', nogi: true, tank: true, shorts: '#1b1c3a' };
 
 function figureMarkup(p, belt = 'blanche', outfit = null, opts = {}) {
   const j = figurePoints(p);
-  const far = outfit && outfit.gi ? outfit.gi.back : '#b9bfcc';
-  const gi = outfit && outfit.gi ? outfit.gi.front : '#ffffff';
-  // No-gi : rashguard et short, pas de ceinture ni de revers ; tibias nus.
-  const nogi = !!(outfit && outfit.gi && outfit.gi.nogi);
-  const shorts = nogi ? outfit.gi.shorts : null;
-  const shin = (k, f, c) => (nogi ? figLimb([j.hip, k, f], 12, c === far ? FIG_SKIN_FAR : FIG_SKIN) + figLimb([j.hip, k], 13, shorts) : figLimb([j.hip, k, f], 12, c));
+  const t = p.t || 0;
+  // Sans kimono choisi : tenue d'entraînement (débardeur violet, short, ceinture du grade par-dessus).
+  const chosen = outfit && outfit.gi && !(outfit.gi.front === '#ffffff' && !outfit.gi.nogi) ? outfit.gi : null;
+  const g = chosen || FIG_TRAINING;
+  const nogi = !!g.nogi;
+  const tank = !!g.tank;
+  const gi = g.front;
+  const giFar = g.back;
+  const shorts = nogi ? (g.shorts || '#20203a') : null;
   const beltColor = BELT_COLORS[belt] || BELT_COLORS.blanche;
   const kind = p.prop || '';
   const parts = [];
   if (opts.ground !== false) parts.push(figGround());
   const behind = kind.split(' ').filter((w) => FIG_BEHIND.test(w));
   if (behind.length) parts.push(figProp(behind.join(' '), j));
-  parts.push(figFoot(j.kn2, j.ft2, true));
-  parts.push(shin(j.kn2, j.ft2, far));
-  parts.push(figLimb([j.sho, j.el2, j.ha2], 10, far));
-  parts.push(figHand(j.el2, j.ha2, true));
-  // Veste de kimono : un tronc épais, revers en V
-  parts.push(figLimb([j.hip, j.sho], nogi ? 22 : 26, gi));
-  const mid = [(j.hip[0] + j.sho[0] * 2) / 3, (j.hip[1] + j.sho[1] * 2) / 3];
-  if (!nogi) parts.push(`<line x1="${j.sho[0].toFixed(1)}" y1="${j.sho[1].toFixed(1)}" x2="${mid[0].toFixed(1)}" y2="${mid[1].toFixed(1)}" stroke="${FIG_INK}" stroke-width="2.5" stroke-linecap="round"/>`);
-  // Ceinture à la couleur de l'utilisateur
-  const tt = p.t || 0;
-  const bA = [j.hip[0] + Math.sin(figRad(tt)) * 6, j.hip[1] - Math.cos(figRad(tt)) * 6];
-  const bB = [j.hip[0] + Math.sin(figRad(tt)) * 12, j.hip[1] - Math.cos(figRad(tt)) * 12];
-  if (!nogi) {
-    parts.push(`<line x1="${bA[0].toFixed(1)}" y1="${bA[1].toFixed(1)}" x2="${bB[0].toFixed(1)}" y2="${bB[1].toFixed(1)}" stroke="${FIG_INK}" stroke-width="30"/>`);
-    parts.push(`<line x1="${bA[0].toFixed(1)}" y1="${bA[1].toFixed(1)}" x2="${bB[0].toFixed(1)}" y2="${bB[1].toFixed(1)}" stroke="${beltColor}" stroke-width="24"/>`);
+
+  // Kimono : veste, manches jusqu'au coude, pantalon jusqu'au mollet.
+  // No-gi : rashguard (buste et bras), short sur les cuisses, jambes nues.
+  const leg = (kn, ft, far) => {
+    const skin = far ? FIG_SKIN_FAR : FIG_SKIN;
+    const cloth = nogi ? shorts : (far ? giFar : gi);
+    return figFoot(kn, ft, far)
+      + figMuscle(kn, ft, FIG_PROF.shin, nogi ? skin : cloth, nogi ? -3 : 0)
+      + figMuscle(j.hip, kn, FIG_PROF.thigh, nogi ? skin : cloth, nogi ? 0 : 0)
+      + (nogi ? figShape(figSegPath(j.hip, figMix(j.hip, kn, 0.62), [[0, 9.2, 9.2], [0.6, 9.4, 8.8], [1, 8.4, 8]]), cloth) : '');
+  };
+  const arm = (el, ha, far) => {
+    const skin = far ? FIG_SKIN_FAR : FIG_SKIN;
+    const cloth = far ? giFar : gi;
+    return figMuscle(el, ha, FIG_PROF.fore, skin, 2)
+      + figMuscle(j.sho, el, FIG_PROF.upper, tank ? skin : cloth, tank ? -3 : 0)
+      + figHand(el, ha, far);
+  };
+
+  // Côté loin (plus sombre), puis buste et tête, puis côté proche.
+  parts.push(leg(j.kn2, j.ft2, true));
+  parts.push(arm(j.el2, j.ha2, true));
+  parts.push(figMuscle(j.sho, j.head, FIG_PROF.neck, FIG_SKIN));
+  parts.push(figShape(figSmooth(figTorsoPts(j.hip, t, FIG_TORSO)), gi));
+  // Ombre du dos et des fessiers.
+  parts.push(`<path d="${figSmooth(figTorsoPts(j.hip, t, [[48, -6], [44, -13], [35, -14], [23, -10.6], [13, -9.2], [5, -12.4], [-3, -14.2], [-8, -9.4], [0, -4], [20, -4], [40, -3]]))}" fill="#1b1030" opacity="0.18"/>`);
+  if (tank) {
+    // Emmanchure du débardeur : l'épaule reste nue.
+    parts.push(`<path d="${figSmooth(figTorsoPts(j.hip, t, [[50, -4], [46, 6], [40, 7], [37, -1], [40, -9], [46, -10]]))}" fill="${FIG_SKIN}" stroke="${FIG_INK}" stroke-width="${FIG_LINE}"/>`);
   }
-  // Pans de la ceinture qui pendent devant le nœud
-  const front = [bA[0] + Math.cos(figRad(tt)) * 9, bA[1] + Math.sin(figRad(tt)) * 9];
-  const tail = [front[0] + 3, front[1] + 13];
-  const beltTail = figLimb([front, tail], 4, beltColor);
-  // Tête : cheveux noirs à l'arrière, comme un trait de manga
-  const back = j.head;
-  parts.push(`<circle cx="${j.head[0].toFixed(1)}" cy="${j.head[1].toFixed(1)}" r="${FIG_LEN.head + 3}" fill="${FIG_INK}"/>`);
-  parts.push(`<circle cx="${j.head[0].toFixed(1)}" cy="${j.head[1].toFixed(1)}" r="${FIG_LEN.head}" fill="#ffffff"/>`);
-  const hair = figAdd(back, 180 + (p.t || 0) + 40, 5);
-  parts.push(`<circle cx="${hair[0].toFixed(1)}" cy="${hair[1].toFixed(1)}" r="${FIG_LEN.head - 2}" fill="${FIG_INK}"/>`);
-  const eye = figAdd(j.head, 180 - (p.t || 0) - 100, 5);
-  parts.push(`<circle cx="${eye[0].toFixed(1)}" cy="${eye[1].toFixed(1)}" r="2" fill="${FIG_INK}"/>`);
-  if (outfit && outfit.band) parts.push(figBand(j.head, p.t || 0, outfit.band));
-  parts.push(figFoot(j.kn1, j.ft1, false));
-  parts.push(shin(j.kn1, j.ft1, gi));
-  if (!nogi) parts.push(beltTail);
-  parts.push(figLimb([j.sho, j.el1, j.ha1], 10, gi));
-  parts.push(figHand(j.el1, j.ha1, false));
+  if (!nogi) {
+    // Revers croisés de la veste.
+    const lap = figTorsoPts(j.hip, t, [[47, 3], [30, 8.6], [18, 7.4]]);
+    parts.push(figLine(lap, 2.2));
+  } else {
+    // Couture du rashguard.
+    parts.push(figLine(figTorsoPts(j.hip, t, [[44, -6], [30, 2], [12, 4]]), 1.6, giFar));
+  }
+  // Ceinture à la couleur du grade, nouée devant.
+  if (!nogi || tank) {
+    if (tank) parts.push(`<path d="M${figTorsoPts(j.hip, t, [[-2, 9], [4, 10.4], [4, -13.6], [-2, -15]]).map(figP).join(' L')}Z" fill="${shorts}" stroke="${FIG_INK}" stroke-width="${FIG_LINE}" stroke-linejoin="round"/>`);
+    const band = figTorsoPts(j.hip, t, [[3.5, 10.6], [9.5, 10.4], [9.5, -12.6], [3.5, -13.8]]);
+    parts.push(`<path d="M${band.map(figP).join(' L')}Z" fill="${beltColor}" stroke="${FIG_INK}" stroke-width="${FIG_LINE}" stroke-linejoin="round"/>`);
+  } else {
+    const band = figTorsoPts(j.hip, t, [[-2, 6], [6, 8], [6, -10], [-2, -11.6]]);
+    parts.push(`<path d="M${band.map(figP).join(' L')}Z" fill="${shorts}" stroke="${FIG_INK}" stroke-width="${FIG_LINE}" stroke-linejoin="round"/>`);
+  }
+  parts.push(figHead(j.head, t, '#2a1d17'));
+  if (outfit && outfit.band) parts.push(figBand(j.head, t, outfit.band));
+  parts.push(leg(j.kn1, j.ft1, false));
+  if (!nogi || tank) {
+    const knot = figTorsoPts(j.hip, t, [[6.5, 11]])[0];
+    const tail = [knot[0] + 3, knot[1] + 12];
+    const tail2 = [knot[0] - 2, knot[1] + 11];
+    parts.push(`<path d="M${figP(knot)} L${figP(tail)} L${figP([tail[0] - 3.4, tail[1] + 0.6])} Z M${figP(knot)} L${figP(tail2)} L${figP([tail2[0] - 3, tail2[1] - 0.4])} Z" fill="${beltColor}" stroke="${FIG_INK}" stroke-width="1.8" stroke-linejoin="round"/>`);
+    parts.push(`<circle cx="${knot[0].toFixed(1)}" cy="${knot[1].toFixed(1)}" r="2.6" fill="${beltColor}" stroke="${FIG_INK}" stroke-width="1.8"/>`);
+  }
+  parts.push(arm(j.el1, j.ha1, false));
   const rest = kind.split(' ').filter((w) => w && !FIG_BEHIND.test(w)).join(' ');
   if (rest) parts.push(figProp(rest, j));
   return parts.join('');

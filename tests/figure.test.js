@@ -97,3 +97,17 @@ test('aucun membre ne passe sous le sol pendant les animations', () => {
   }
   assert.deepStrictEqual(bad, []);
 });
+
+test('nouveau modèle : athlète en volumes (peau, muscles, débardeur par défaut, kimono s\'il est choisi)', () => {
+  const { figureMarkup, FIGURE_POSES } = F();
+  const p = FIGURE_POSES.squat_pdc[0];
+  const def = figureMarkup(p, 'bleue');
+  assert.ok(!def.includes('<polyline points') || def.includes('<path'), 'formes pleines');
+  assert.ok(def.includes('#f2c9a5'), 'peau');
+  assert.ok(def.includes('#6a48f5'), 'débardeur');
+  assert.ok(def.includes('#1d3bff'), 'ceinture du grade');
+  const white = figureMarkup(p, 'bleue', { gi: { front: '#ffffff', back: '#d6d6d6' } });
+  assert.ok(white.includes('#6a48f5'), 'kimono blanc de base = tenue d\'entraînement');
+  const gi = figureMarkup(p, 'bleue', { gi: { front: '#e4002b', back: '#a3001f' } });
+  assert.ok(gi.includes('#e4002b') && !gi.includes('#6a48f5'));
+});
