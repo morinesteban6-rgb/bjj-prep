@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
 const FILES = ['settings.js', 'generator.js', 'history.js', 'summary.js', 'mat.js', 'ranks.js', 'strength.js', 'rewards.js', 'streak.js', 'chests.js', 'cards.js', 'account.js', 'social.js'];
-const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'postView', 'friendMatches', 'photoPathOk', 'cropSquare', 'newPhotoPath', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
+const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'postView', 'friendMatches', 'photoPathOk', 'cropSquare', 'newPhotoPath', 'fitBox', 'postPhotos', 'withPostPhoto', 'withoutPostPhoto', 'visibleFeed', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
 const mat = (date, minutes = 60, notes = '') => ({ id: 'm' + date + minutes, date, startedAt: Date.parse(date + 'T19:00:00'), minutes, type: 'cours', notes });
 
 test('pseudo : 3 à 20 lettres, chiffres, point, tiret ou souligné', () => {
@@ -281,4 +281,23 @@ test('photo de profil : chemin sûr, carré centré, nom de fichier', () => {
   assert.ok(photoPathOk(p) && p.startsWith(uid + '/'));
   const l = leaderboard([{ user_id: uid, pseudo: 'A', stats: {}, photo: `${uid}/a.jpg` }, { user_id: 'b', pseudo: 'B', stats: {}, photo: '../x' }], uid, 'flame', 'w');
   assert.deepStrictEqual(l.map((r) => r.photo), [`${uid}/a.jpg`, null]);
+});
+
+test('photos de séance : taille, 4 au plus, ajout et retrait, posts masqués', () => {
+  const { fitBox, postPhotos, withPostPhoto, withoutPostPhoto, visibleFeed } = S();
+  const j = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepStrictEqual(j(fitBox(4000, 3000, 1280)), { w: 1280, h: 960 });
+  assert.deepStrictEqual(j(fitBox(3000, 4000, 1280)), { w: 960, h: 1280 });
+  assert.deepStrictEqual(j(fitBox(800, 600, 1280)), { w: 800, h: 600 });
+  const uid = '0b9c2f3e-1a2b-4c5d-8e9f-0123456789ab';
+  const ph = (n) => `${uid}/p${n}.jpg`;
+  assert.deepStrictEqual(j(postPhotos({ photos: [ph(1), '../x', ph(2), ph(3), ph(4), ph(5)] })), [ph(1), ph(2), ph(3), ph(4)]);
+  assert.deepStrictEqual(j(postPhotos({})), []);
+  assert.deepStrictEqual(j(postPhotos(null)), []);
+  const p = { minutes: 30, photos: [ph(1)] };
+  assert.deepStrictEqual(j(withPostPhoto(p, ph(2))), { minutes: 30, photos: [ph(1), ph(2)] });
+  assert.strictEqual(withPostPhoto({ photos: [ph(1), ph(2), ph(3), ph(4)] }, ph(5)), null);
+  assert.deepStrictEqual(j(withoutPostPhoto(p, ph(1))), { minutes: 30, photos: [] });
+  assert.deepStrictEqual(j(p), { minutes: 30, photos: [ph(1)] }, 'pas modifié sur place');
+  assert.deepStrictEqual(j(visibleFeed([{ id: 1 }, { id: 2 }, { id: 3 }], [2]).map((a) => a.id)), [1, 3]);
 });

@@ -221,6 +221,73 @@ create policy "avatars : supprimer les siennes" on storage.objects for delete to
   bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text
 );
 
+/* ---------- Photos de séance (stockage privé « posts », 4 par publication) ---------- */
+-- Seul l'auteur range ses photos dans sa publication, et seulement des photos de son dossier.
+create or replace function public.set_post_photos(activity bigint, photos text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := auth.uid();
+begin
+  if me is null then raise exception 'non connecté'; end if;
+  if coalesce(array_length(photos, 1), 0) > 4 then raise exception '4 photos au plus'; end if;
+  if exists (select 1 from unnest(photos) ph where ph !~ ('^' || me::text || '/[a-z0-9]{1,24}\.jpg$')) then raise exception 'photo refusée'; end if;
+  update public.activities set payload = jsonb_set(payload, '{photos}', to_jsonb(coalesce(photos, '{}'::text[])))
+  where id = activity and user_id = me;
+  if not found then raise exception 'publication introuvable'; end if;
+end $$;
+
+-- Une photo de séance se voit comme sa publication (moi seul, amis, tout le monde).
+create or replace function public.post_photo_visible(path text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.activities a
+    where a.payload -> 'photos' ? path
+      and (a.user_id = (select auth.uid()) or a.visibility = 'public' or (a.visibility = 'friends' and public.is_friend(a.user_id)))
+  );
+$$;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('posts', 'posts', false, 1572864, array['image/jpeg'])
+on conflict (id) do update set public = false, file_size_limit = 1572864, allowed_mime_types = array['image/jpeg'];
+
+drop policy if exists "posts : voir" on storage.objects;
+create policy "posts : voir" on storage.objects for select to authenticated using (
+  bucket_id = 'posts' and ((storage.foldername(name))[1] = (select auth.uid())::text or public.post_photo_visible(name))
+);
+drop policy if exists "posts : envoyer dans son dossier" on storage.objects;
+create policy "posts : envoyer dans son dossier" on storage.objects for insert to authenticated with check (
+  bucket_id = 'posts' and (storage.foldername(name))[1] = (select auth.uid())::text
+);
+drop policy if exists "posts : supprimer les siennes" on storage.objects;
+create policy "posts : supprimer les siennes" on storage.objects for delete to authenticated using (
+  bucket_id = 'posts' and (storage.foldername(name))[1] = (select auth.uid())::text
+);
+
+/* ---------- Signalements (une publication masquée pour tous après 3 signalements) ---------- */
+create table if not exists public.reports (
+  id bigint generated always as identity primary key,
+  activity_id bigint not null references public.activities (id) on delete cascade,
+  reporter uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  reason text not null check (reason in ('photo', 'texte', 'spam', 'autre')),
+  created_at timestamptz not null default now(),
+  unique (activity_id, reporter)
+);
+alter table public.reports enable row level security;
+drop policy if exists "signaler ce que je vois" on public.reports;
+create policy "signaler ce que je vois" on public.reports for insert to authenticated with check (
+  reporter = (select auth.uid()) and exists (select 1 from public.activities a where a.id = activity_id and a.user_id <> (select auth.uid()))
+);
+
+create or replace function public.reports_hide() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.reports r where r.activity_id = new.activity_id) >= 3 then
+    update public.activities set visibility = 'private' where id = new.activity_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists reports_hide on public.reports;
+create trigger reports_hide after insert on public.reports for each row execute function public.reports_hide();
+
 /* ---------- Réactions « Oss » ---------- */
 create table if not exists public.reactions (
   activity_id bigint not null references public.activities (id) on delete cascade,
@@ -289,3 +356,9 @@ grant execute on function public.list_friend_requests() to authenticated;
 grant execute on function public.answer_friend_request(uuid, boolean) to authenticated;
 revoke execute on function public.avatar_visible(text) from anon, public;
 grant execute on function public.avatar_visible(text) to authenticated;
+revoke execute on function public.set_post_photos(bigint, text[]) from anon, public;
+grant execute on function public.set_post_photos(bigint, text[]) to authenticated;
+revoke execute on function public.post_photo_visible(text) from anon, public;
+grant execute on function public.post_photo_visible(text) to authenticated;
+revoke execute on function public.reports_hide() from anon, public, authenticated;
+grant insert on public.reports to authenticated;

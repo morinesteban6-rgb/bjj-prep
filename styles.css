@@ -1988,3 +1988,43 @@ ul.feed.social-feed { gap: 14px; margin: 0; }
 .social-profile-actions .btn { flex: 1; justify-content: center; white-space: nowrap; }
 .social-profile-actions .btn { display: inline-flex; align-items: center; gap: 6px; }
 #photoInput:focus-visible + #photoPick { outline: 3px solid var(--ring); outline-offset: 2px; }
+
+/* Étape 116 : photos de séance, menu « … », signalement */
+.post-more {
+  margin-left: auto; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.post-more[aria-expanded="true"], .post-more:hover { background: var(--surface-2); color: var(--text); }
+.post-more .icon { width: 22px; height: 22px; }
+.post-menu { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 16px; background: var(--surface-2); }
+.post-menu-item { text-align: left; padding: 12px 14px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.post-menu-item:hover, .post-menu-item:focus-visible { background: rgba(255,255,255,.08); }
+.post-menu-item[data-report] { color: var(--danger); }
+.post-photos { position: relative; margin: 0 -4px; }
+.post-photo-strip {
+  display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 18px;
+  scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.post-photo-strip::-webkit-scrollbar { display: none; }
+.post-photo {
+  position: relative; flex: 0 0 100%; margin: 0; aspect-ratio: 4 / 5; max-height: 420px; border-radius: 18px; overflow: hidden;
+  scroll-snap-align: center; background: var(--surface-2);
+}
+.post-photo-img { width: 100%; height: 100%; object-fit: cover; display: block; animation: photo-in .3s ease-out both; }
+@keyframes photo-in { from { opacity: 0; } }
+.post-photo-del {
+  position: absolute; top: 8px; right: 8px; z-index: 1; width: 36px; height: 36px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: rgba(10, 10, 20, .65); color: #fff; cursor: pointer;
+}
+.post-photo-del .icon { width: 18px; height: 18px; }
+.post-photo-count {
+  position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 999px;
+  background: rgba(10, 10, 20, .65); color: #fff; font-size: .8rem; font-weight: 700;
+}
+.post-add-photo {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--text); font-weight: 600; font-size: .9rem; cursor: pointer;
+}
+.post-add-photo .icon { width: 18px; height: 18px; }
+.post-foot input:focus-visible + .post-add-photo { outline: 3px solid var(--ring); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .post-photo-img { animation: none; } }

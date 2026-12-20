@@ -17,6 +17,7 @@ const PUBLIC_FEED_KEY = 'bjjprep.feedPublic';
 const DUELS_KEY = 'bjjprep.duels';
 const REQUESTS_KEY = 'bjjprep.friendRequests';
 const NUDGED_KEY = 'bjjprep.nudged';
+const HIDDEN_KEY = 'bjjprep.hiddenPosts';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans I, O, 0, 1 : faciles à lire et à dicter
 
 function pseudoOk(v) {
@@ -104,6 +105,31 @@ function cropSquare(w, h, size = PHOTO_SIZE) {
 // Un nouveau nom à chaque photo : l'ancienne ne reste pas en cache chez les amis.
 function newPhotoPath(uid, rand = Math.random()) {
   return `${uid}/${Date.now().toString(36)}${Math.floor(rand * 1e6).toString(36)}.jpg`;
+}
+
+// Photos de séance : 4 par publication, côté le plus long réduit à 1280 px.
+const POST_PHOTO_MAX = 4;
+const POST_PHOTO_SIZE = 1280;
+function fitBox(w, h, max = POST_PHOTO_SIZE) {
+  const k = Math.min(1, max / Math.max(w, h));
+  return { w: Math.round(w * k), h: Math.round(h * k) };
+}
+function postPhotos(payload) {
+  const list = payload && Array.isArray(payload.photos) ? payload.photos : [];
+  return list.filter(photoPathOk).slice(0, POST_PHOTO_MAX);
+}
+function withPostPhoto(payload, path) {
+  const list = postPhotos(payload);
+  if (list.length >= POST_PHOTO_MAX) return null;
+  return { ...payload, photos: [...list, path] };
+}
+function withoutPostPhoto(payload, path) {
+  return { ...payload, photos: postPhotos(payload).filter((p) => p !== path) };
+}
+// Publications que j'ai masquées (ou signalées) : elles ne s'affichent plus chez moi.
+function visibleFeed(rows, hidden) {
+  const h = new Set((hidden || []).map(Number));
+  return rows.filter((a) => !h.has(Number(a.id)));
 }
 
 // Flemme : jours sans séance d'un ami depuis son dernier jour actif (null si on ne sait pas).
@@ -420,28 +446,30 @@ async function socialPushStats() {
 
 // Photos de profil : lues avec son compte (le stockage est privé), gardées en mémoire le temps de la visite.
 const photoUrls = new Map();
-function loadPhoto(path) {
+function loadPhoto(path, bucket = 'avatars') {
   if (!photoPathOk(path)) return Promise.resolve(null);
-  if (!photoUrls.has(path)) {
-    photoUrls.set(path, (async () => {
+  const key = `${bucket}:${path}`;
+  if (!photoUrls.has(key)) {
+    photoUrls.set(key, (async () => {
       const t = await socialToken();
       if (!t) return null;
-      const res = await fetch(`${SUPA_URL}/storage/v1/object/authenticated/avatars/${path}`, { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${t.token}` } });
+      const res = await fetch(`${SUPA_URL}/storage/v1/object/authenticated/${bucket}/${path}`, { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${t.token}` } });
       if (!res.ok) throw new Error('photo');
       return URL.createObjectURL(await res.blob());
-    })().catch(() => { photoUrls.delete(path); return null; }));
+    })().catch(() => { photoUrls.delete(key); return null; }));
   }
-  return photoUrls.get(path);
+  return photoUrls.get(key);
 }
 
 // Pose les photos dans les pastilles qui en ont une (l'initiale reste dessous tant qu'elle charge).
 function hydrateAvatars(root) {
-  for (const av of root.querySelectorAll('[data-photo]')) {
-    const path = av.dataset.photo;
-    loadPhoto(path).then((url) => {
-      if (!url || av.dataset.photo !== path || av.querySelector('.avatar-img')) return;
+  for (const av of root.querySelectorAll('[data-photo], [data-post-photo]')) {
+    const post = 'postPhoto' in av.dataset;
+    const path = post ? av.dataset.postPhoto : av.dataset.photo;
+    loadPhoto(path, post ? 'posts' : 'avatars').then((url) => {
+      if (!url || (post ? av.dataset.postPhoto : av.dataset.photo) !== path || av.querySelector('img')) return;
       const img = document.createElement('img');
-      img.className = 'avatar-img';
+      img.className = post ? 'post-photo-img' : 'avatar-img';
       img.alt = '';
       img.decoding = 'async';
       img.src = url;
@@ -452,7 +480,7 @@ function hydrateAvatars(root) {
 }
 
 // La photo choisie, recadrée en carré et réduite (256 px, JPEG) avant l'envoi.
-async function imageToJpeg(file) {
+async function imageToJpeg(file, mode = 'square') {
   let img;
   if (typeof createImageBitmap === 'function') img = await createImageBitmap(file);
   else {
@@ -460,11 +488,18 @@ async function imageToJpeg(file) {
     img.src = URL.createObjectURL(file);
     await img.decode();
   }
-  const c = cropSquare(img.width, img.height);
   const cv = document.createElement('canvas');
-  cv.width = c.size;
-  cv.height = c.size;
-  cv.getContext('2d').drawImage(img, c.sx, c.sy, c.s, c.s, 0, 0, c.size, c.size);
+  if (mode === 'fit') {
+    const f = fitBox(img.width, img.height);
+    cv.width = f.w;
+    cv.height = f.h;
+    cv.getContext('2d').drawImage(img, 0, 0, f.w, f.h);
+  } else {
+    const c = cropSquare(img.width, img.height);
+    cv.width = c.size;
+    cv.height = c.size;
+    cv.getContext('2d').drawImage(img, c.sx, c.sy, c.s, c.s, 0, 0, c.size, c.size);
+  }
   if (img.close) img.close();
   return new Promise((ok, ko) => cv.toBlob((b) => (b ? ok(b) : ko(new Error('image'))), 'image/jpeg', 0.85));
 }
@@ -499,6 +534,77 @@ async function socialRemovePhoto() {
   await supaFetch(`/rest/v1/profiles?user_id=eq.${t.id}`, { method: 'PATCH', token: t.token, body: { photo: null } });
   rememberMyPhoto(t, null);
   if (photoPathOk(old)) fetch(`${SUPA_URL}/storage/v1/object/avatars/${old}`, { method: 'DELETE', headers: storageHeaders(t) }).catch(() => {});
+}
+
+// Photos de séance : change la liste de photos d'une de mes publications dans les fils gardés.
+function cachePostPhotos(id, photos) {
+  const fix = (a) => (a.id === id ? { ...a, payload: { ...a.payload, photos } } : a);
+  writeJson(FEED_KEY, (readJson(FEED_KEY) || []).map(fix));
+  const pub = readJson(PUBLIC_FEED_KEY);
+  if (pub) writeJson(PUBLIC_FEED_KEY, { ...pub, rows: (pub.rows || []).map(fix) });
+}
+
+function myPost(id) {
+  const pub = readJson(PUBLIC_FEED_KEY) || {};
+  return [...(readJson(FEED_KEY) || []), ...(pub.rows || [])].find((a) => a.id === id);
+}
+
+// Ajoute jusqu'à 4 photos à une de mes publications (réduites à 1280 px avant l'envoi).
+async function socialAddPostPhotos(id, files) {
+  const t = await socialToken();
+  if (!t) return 0;
+  const a = myPost(id);
+  if (!a || a.user_id !== t.id) return 0;
+  let payload = a.payload || {};
+  const sent = [];
+  for (const file of files) {
+    const path = newPhotoPath(t.id);
+    const next = withPostPhoto(payload, path);
+    if (!next) break;
+    const blob = await imageToJpeg(file, 'fit');
+    const res = await fetch(`${SUPA_URL}/storage/v1/object/posts/${path}`, { method: 'POST', headers: storageHeaders(t, { 'Content-Type': 'image/jpeg' }), body: blob });
+    if (!res.ok) { const e = new Error('upload'); e.info = { status: res.status }; throw e; }
+    photoUrls.set(`posts:${path}`, Promise.resolve(URL.createObjectURL(blob)));
+    sent.push(path);
+    payload = next;
+  }
+  if (!sent.length) return 0;
+  try {
+    await supaFetch('/rest/v1/rpc/set_post_photos', { method: 'POST', token: t.token, body: { activity: id, photos: postPhotos(payload) } });
+  } catch (ex) {
+    for (const p of sent) fetch(`${SUPA_URL}/storage/v1/object/posts/${p}`, { method: 'DELETE', headers: storageHeaders(t) }).catch(() => {});
+    throw ex;
+  }
+  cachePostPhotos(id, postPhotos(payload));
+  return sent.length;
+}
+
+async function socialRemovePostPhoto(id, path) {
+  const t = await socialToken();
+  if (!t) return;
+  const a = myPost(id);
+  if (!a || a.user_id !== t.id) return;
+  const photos = postPhotos(withoutPostPhoto(a.payload, path));
+  await supaFetch('/rest/v1/rpc/set_post_photos', { method: 'POST', token: t.token, body: { activity: id, photos } });
+  cachePostPhotos(id, photos);
+  fetch(`${SUPA_URL}/storage/v1/object/posts/${path}`, { method: 'DELETE', headers: storageHeaders(t) }).catch(() => {});
+}
+
+// Masquer un post chez moi ; le signaler le masque aussi (3 signalements le cachent pour tout le monde).
+function hidePost(id) {
+  const list = (readJson(HIDDEN_KEY) || []).filter((x) => x !== id);
+  writeJson(HIDDEN_KEY, [...list, id].slice(-300));
+}
+
+async function socialReport(id, reason) {
+  const t = await socialToken();
+  if (!t) return;
+  try {
+    await supaFetch('/rest/v1/reports', { method: 'POST', token: t.token, headers: { Prefer: 'return=minimal' }, body: { activity_id: id, reason } });
+  } catch (ex) {
+    if (!(ex.status === 409 || (ex.info && ex.info.code === '23505'))) throw ex;
+  }
+  hidePost(id);
 }
 
 // Moi et mes amis (les règles de la base ne renvoient que ceux-là).
@@ -720,7 +826,7 @@ async function socialRemoveFriend(id) {
 /* ---------- Écran Amis ---------- */
 
 const SOCIAL_METRICS = [['xpWeek', 'XP'], ['daysWeek', 'Jours'], ['flame', 'Série'], ['xp', 'Ceinture']];
-const social = { metric: 'xpWeek', feedTab: 'amis', screen: 'feed', query: '', menuOpen: false, loading: false, error: '' };
+const social = { metric: 'xpWeek', feedTab: 'amis', screen: 'feed', query: '', menuOpen: false, menuPost: null, loading: false, error: '' };
 
 function metricText(metric, v, stats = {}) {
   if (metric === 'xpWeek') return `${v} XP`;
@@ -831,6 +937,14 @@ function feedRow(a, names, myId, now) {
     aud.dataset.aud = a.visibility || 'friends';
     aud.setAttribute('aria-label', `Visible par : ${audienceLabel(a.visibility)}. Changer`);
     head.append(aud);
+  } else {
+    const more = el('button', 'post-more');
+    more.type = 'button';
+    more.dataset.more = a.id;
+    more.setAttribute('aria-label', 'Plus d\'options');
+    more.setAttribute('aria-expanded', String(social.menuPost === a.id));
+    more.append(icon('points'));
+    head.append(more);
   }
   const v = postView(a);
   const title = el('h3', 'post-title');
@@ -838,7 +952,11 @@ function feedRow(a, names, myId, now) {
   title.append(el('span', null, v.title));
   // Phrase complète pour les lecteurs d'écran (et la recherche dans la page).
   const sr = el('span', 'visually-hidden', `${who.pseudo} ${activityText(a)}`);
-  li.append(head, title, sr);
+  li.append(head);
+  if (a.user_id !== myId && social.menuPost === a.id) li.append(postMenu(a));
+  li.append(title, sr);
+  const photos = postPhotos(a.payload);
+  if (photos.length) li.append(postPhotosEl(a, photos, a.user_id === myId));
   if (v.stats.length) {
     const st = el('div', 'post-stats');
     for (const [label, value] of v.stats) {
@@ -853,6 +971,19 @@ function feedRow(a, names, myId, now) {
   const mine = oss.some((r) => r.user_id === myId);
   if (a.user_id === myId) {
     foot.append(el('span', 'oss-count', oss.length ? `Oss ${oss.length}` : 'Pas encore de Oss'));
+    if (photos.length < POST_PHOTO_MAX) {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = 'image/*';
+      input.multiple = true;
+      input.id = `postPhoto-${a.id}`;
+      input.className = 'visually-hidden';
+      input.dataset.photoFor = a.id;
+      const add = el('label', 'post-add-photo');
+      add.htmlFor = input.id;
+      add.append(icon('photo'), el('span', null, photos.length ? 'Ajouter' : 'Ajouter une photo'));
+      foot.append(input, add);
+    }
   } else {
     const b = el('button', 'oss-btn', oss.length ? `Oss ${oss.length}` : 'Oss');
     b.type = 'button';
@@ -862,6 +993,53 @@ function feedRow(a, names, myId, now) {
   }
   li.append(foot);
   return li;
+}
+
+// Photos d'un post : on les fait défiler du doigt ; l'auteur peut en retirer une.
+function postPhotosEl(a, photos, mine) {
+  const wrap = el('div', 'post-photos');
+  const strip = el('div', 'post-photo-strip');
+  strip.setAttribute('role', 'group');
+  strip.setAttribute('aria-label', photos.length > 1 ? `${photos.length} photos de la séance` : 'Photo de la séance');
+  photos.forEach((p, i) => {
+    const f = el('figure', 'post-photo');
+    f.dataset.postPhoto = p;
+    if (mine) {
+      const del = el('button', 'post-photo-del');
+      del.type = 'button';
+      del.dataset.delPhoto = p;
+      del.dataset.act = a.id;
+      del.setAttribute('aria-label', `Retirer la photo ${i + 1}`);
+      del.append(icon('fermer'));
+      f.append(del);
+    }
+    strip.append(f);
+  });
+  wrap.append(strip);
+  if (photos.length > 1) {
+    const n = el('span', 'post-photo-count', `1/${photos.length}`);
+    n.setAttribute('aria-hidden', 'true');
+    wrap.append(n);
+  }
+  return wrap;
+}
+
+// Menu « … » d'un post d'un autre : masquer, signaler.
+function postMenu(a) {
+  const m = el('div', 'post-menu');
+  m.setAttribute('role', 'menu');
+  const item = (label, data, val) => {
+    const b = el('button', 'post-menu-item', label);
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    b.dataset[data] = val;
+    b.dataset.act = a.id;
+    return b;
+  };
+  m.append(item('Masquer ce post', 'hidePost', a.id));
+  if (postPhotos(a.payload).length) m.append(item('Signaler une photo choquante', 'report', 'photo'));
+  m.append(item('Signaler : spam ou faux', 'report', 'spam'));
+  return m;
 }
 
 function audienceLabel(v) {
@@ -1014,6 +1192,7 @@ function feedScreen(rows, profile) {
     }
     return nodes;
   }
+  feed = visibleFeed(feed, readJson(HIDDEN_KEY));
   const ul = el('ul', 'feed social-feed');
   ul.id = 'feed';
   ul.append(...feed.slice(0, 30).map((a) => feedRow(a, names, profile.user_id, now)));
@@ -1705,6 +1884,30 @@ function initSocialUI() {
       const b = t.closest('[data-cancel-request]');
       b.disabled = true;
       try { await socialCancelRequest(b.dataset.cancelRequest); toast('Demande annulée'); renderSocial(); } catch { b.disabled = false; toast('Pas de connexion : réessaie plus tard'); }
+    } else if (t.closest('[data-more]')) {
+      const id = Number(t.closest('[data-more]').dataset.more);
+      social.menuPost = social.menuPost === id ? null : id;
+      renderSocial();
+    } else if (t.closest('[data-hide-post]')) {
+      hidePost(Number(t.closest('[data-hide-post]').dataset.act));
+      social.menuPost = null;
+      toast('Post masqué');
+      renderSocial();
+    } else if (t.closest('[data-report]')) {
+      const b = t.closest('[data-report]');
+      b.disabled = true;
+      try {
+        await socialReport(Number(b.dataset.act), b.dataset.report);
+        social.menuPost = null;
+        toast('Merci, c\'est signalé : le post est masqué');
+      } catch { b.disabled = false; toast('Pas de connexion : réessaie plus tard'); }
+      renderSocial();
+    } else if (t.closest('[data-del-photo]')) {
+      const b = t.closest('[data-del-photo]');
+      if (!confirm('Retirer cette photo ?')) return;
+      b.disabled = true;
+      try { await socialRemovePostPhoto(Number(b.dataset.act), b.dataset.delPhoto); toast('Photo retirée'); } catch { b.disabled = false; toast('Pas de connexion : réessaie plus tard'); }
+      renderSocial();
     } else if (t.closest('#removePhoto')) {
       t.closest('#removePhoto').disabled = true;
       try { await socialRemovePhoto(); toast('Photo retirée'); } catch { toast('Pas de connexion : réessaie plus tard'); }
@@ -1756,6 +1959,19 @@ function initSocialUI() {
   });
   // Photo de profil choisie : recadrée, réduite, envoyée.
   box.addEventListener('change', async (e) => {
+    if (e.target.dataset && e.target.dataset.photoFor) {
+      const id = Number(e.target.dataset.photoFor);
+      const files = [...(e.target.files || [])].filter((f) => /^image\//.test(f.type));
+      if (!files.length) return;
+      const lab = box.querySelector(`label[for="${e.target.id}"]`);
+      if (lab && typeof setBusy === 'function') setBusy(lab, true);
+      try {
+        const n = await socialAddPostPhotos(id, files);
+        toast(n > 1 ? `${n} photos ajoutées` : n ? 'Photo ajoutée' : '4 photos au plus par séance');
+      } catch (ex) { toast(ex.info ? 'Envoi impossible : réessaie plus tard' : 'Pas de connexion : réessaie plus tard'); }
+      renderSocial();
+      return;
+    }
     if (e.target.id !== 'photoInput') return;
     const file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -1766,6 +1982,13 @@ function initSocialUI() {
     if (pick && typeof setBusy === 'function') setBusy(pick, false);
     renderSocial();
   });
+  // Compteur 2/3 quand on fait défiler les photos d'un post.
+  box.addEventListener('scroll', (e) => {
+    const strip = e.target;
+    if (!strip.classList || !strip.classList.contains('post-photo-strip')) return;
+    const n = strip.parentElement.querySelector('.post-photo-count');
+    if (n) n.textContent = `${Math.round(strip.scrollLeft / strip.clientWidth) + 1}/${strip.children.length}`;
+  }, true);
   // Recherche d'amis : on filtre la liste sans tout redessiner (le clavier reste ouvert).
   box.addEventListener('input', (e) => {
     if (e.target.id !== 'friendSearch') return;
