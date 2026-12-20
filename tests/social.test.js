@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
 const FILES = ['settings.js', 'generator.js', 'history.js', 'summary.js', 'mat.js', 'ranks.js', 'strength.js', 'rewards.js', 'streak.js', 'chests.js', 'cards.js', 'account.js', 'social.js'];
-const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
+const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
 const mat = (date, minutes = 60, notes = '') => ({ id: 'm' + date + minutes, date, startedAt: Date.parse(date + 'T19:00:00'), minutes, type: 'cours', notes });
 
 test('pseudo : 3 à 20 lettres, chiffres, point, tiret ou souligné', () => {
@@ -229,4 +229,23 @@ test('classement : ta place (#2, top 50 %) et le podium dans l\'ordre 2e, 1er, 3
   assert.deepStrictEqual([...podiumSlots(list)].map((r) => r && r.id), ['b', 'a', 'c']);
   assert.deepStrictEqual([...podiumSlots(list.slice(0, 2))].map((r) => r && r.id), ['b', 'a', null]);
   assert.strictEqual(myPlace([]), null);
+});
+
+test('flemme : jours sans séance d\'un ami (3 jours et plus), et message de relance', () => {
+  const { publicStats, sanitizeSettings, idleDays, slackers, nudgeText } = S();
+  const settings = sanitizeSettings({ configured: true });
+  const st = publicStats(settings, [], [mat('2026-12-14', 60), mat('2026-12-16', 30), mat('2026-12-19', 30)], new Date('2026-12-17T10:00:00'), null);
+  assert.strictEqual(st.lastDay, '2026-12-16', 'dernier jour actif, sans compter le futur');
+  const today = new Date('2026-12-20T09:00:00');
+  assert.strictEqual(idleDays({ lastDay: '2026-12-16' }, today), 4);
+  assert.strictEqual(idleDays({}, today), null, 'ancienne version : on ne sait pas');
+  const rows = [
+    { user_id: 'me', pseudo: 'Moi', stats: { lastDay: '2026-12-01' } },
+    { user_id: 'a', pseudo: 'Ana', stats: { lastDay: '2026-12-18' } },
+    { user_id: 'b', pseudo: 'Bob', stats: { lastDay: '2026-12-17' } },
+    { user_id: 'c', pseudo: 'Cid', stats: { lastDay: '2026-12-10' } },
+    { user_id: 'd', pseudo: 'Dan', stats: {} },
+  ];
+  assert.deepStrictEqual(slackers(rows, 'me', today).map((r) => [r.id, r.days]), [['c', 10], ['b', 3]]);
+  assert.match(nudgeText('Bob', 3), /Bob.*3 jours sans séance/);
 });

@@ -16,6 +16,7 @@ const FEED_KEY = 'bjjprep.feed';
 const PUBLIC_FEED_KEY = 'bjjprep.feedPublic';
 const DUELS_KEY = 'bjjprep.duels';
 const REQUESTS_KEY = 'bjjprep.friendRequests';
+const NUDGED_KEY = 'bjjprep.nudged';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans I, O, 0, 1 : faciles à lire et à dicter
 
 function pseudoOk(v) {
@@ -63,6 +64,7 @@ function publicStats(s, history, mats, today = new Date(), chests = null) {
     xp: Math.round(state.xp),
     belt: { step: b.step, belt: b.belt, beltLabel: b.beltLabel, stripes: b.stripes, progress: Math.round(b.progress * 100) / 100 },
     flame: flame.current,
+    lastDay: [...history, ...mats].map((a) => a.date).filter((d) => d && d <= todayKey).sort().pop() || null,
     flameBest: flame.best,
     medals: state.medals.filter((m) => m.earned).map((m) => m.id),
     cards: { total: cards.length, rare: count('rare'), epique: count('epique'), legendaire: count('legendaire') },
@@ -86,6 +88,25 @@ function leaderboard(rows, myId, metric, week) {
   list.sort((a, b) => b.value - a.value || a.pseudo.localeCompare(b.pseudo, 'fr'));
   list.forEach((r, i) => { r.rank = i > 0 && list[i - 1].value === r.value ? list[i - 1].rank : i + 1; });
   return list;
+}
+
+// Flemme : jours sans séance d'un ami depuis son dernier jour actif (null si on ne sait pas).
+const IDLE_DAYS = 3;
+function idleDays(stats, today = new Date()) {
+  if (!stats || !/^\d{4}-\d{2}-\d{2}$/.test(stats.lastDay || '')) return null;
+  const [y, m, d] = stats.lastDay.split('-').map(Number);
+  const t = toLocalDate(today);
+  return Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(y, m - 1, d)) / 86400000);
+}
+// Amis à relancer : 3 jours ou plus sans séance, les plus endormis d'abord.
+function slackers(rows, myId, today = new Date()) {
+  return rows.filter((r) => r.user_id !== myId)
+    .map((r) => ({ id: r.user_id, pseudo: r.pseudo, stats: r.stats || {}, days: idleDays(r.stats, today) }))
+    .filter((r) => r.days !== null && r.days >= IDLE_DAYS)
+    .sort((a, b) => b.days - a.days || a.pseudo.localeCompare(b.pseudo, 'fr'));
+}
+function nudgeText(pseudo, days) {
+  return `${pseudo}, ça fait ${days} jours sans séance… On s'y remet ? Je t'attends sur BJJ Prep. Oss !`;
 }
 
 // Ma place dans le classement : rang et « top X % ».
@@ -623,6 +644,38 @@ function podiumEl(list) {
   return wrap;
 }
 
+// Carte « Flemme ! » : amis sans séance depuis 3 jours, un appui pour les relancer (une fois par jour).
+function slackersCard(rows, profile) {
+  const list = slackers(rows, profile.user_id);
+  if (!list.length) return null;
+  const today = dateKey(toLocalDate(new Date()));
+  const nudged = readJson(NUDGED_KEY) || {};
+  const card = el('div', 'card slackers');
+  card.id = 'slackers';
+  card.append(el('h2', null, 'Ils ont la flemme'));
+  for (const r of list) {
+    const item = el('div', 'slacker');
+    const top = el('div', 'slacker-top');
+    const av = el('span', 'board-avatar', r.pseudo.charAt(0));
+    av.setAttribute('aria-hidden', 'true');
+    if (r.stats.belt && typeof BELT_COLORS === 'object') av.style.setProperty('--belt', BELT_COLORS[r.stats.belt.belt] || BELT_COLORS.blanche);
+    const who = el('span', 'board-who');
+    who.append(el('span', 'board-name', r.pseudo), el('span', 'board-sub', `${r.days} jours sans séance`));
+    top.append(av, who);
+    const done = nudged[r.id] === today;
+    const btn = el('button', 'slacker-nudge');
+    btn.type = 'button';
+    btn.dataset.nudge = r.id;
+    btn.dataset.pseudo = r.pseudo;
+    btn.dataset.days = String(r.days);
+    btn.disabled = done;
+    btn.append(el('span', 'slacker-flemme', 'Flemme !'), el('span', 'slacker-cta', done ? 'Relancé aujourd\'hui' : 'Appuie pour relancer'));
+    item.append(top, btn);
+    card.append(item);
+  }
+  return card;
+}
+
 // Barre « ta place » sous le classement.
 function myPlaceEl(list) {
   const p = myPlace(list);
@@ -1028,6 +1081,8 @@ function renderSocial() {
     const toShare = shareCard();
     if (toShare) nodes.push(toShare);
     nodes.push(feedCard(rows, profile));
+    const lazy = slackersCard(rows, profile);
+    if (lazy) nodes.push(lazy);
     const board = el('div', 'card social-board');
     board.append(el('h2', null, 'Classement'));
     const chips = el('div', 'chips social-metrics');
@@ -1249,6 +1304,18 @@ function initSocialUI() {
         t.disabled = false;
         setBusy(t, false);
       }
+    } else if (t.closest('[data-nudge]')) {
+      const btn = t.closest('[data-nudge]');
+      const text = nudgeText(btn.dataset.pseudo, Number(btn.dataset.days));
+      let sent = false;
+      try {
+        if (navigator.share) { await navigator.share({ title: 'BJJ Prep', text }); sent = true; }
+      } catch (ex) { if (ex && ex.name === 'AbortError') return; }
+      if (!sent) {
+        try { await navigator.clipboard.writeText(text); toast(`Message copié : envoie-le à ${btn.dataset.pseudo}`); } catch { toast(text); }
+      }
+      writeJson(NUDGED_KEY, { ...(readJson(NUDGED_KEY) || {}), [btn.dataset.nudge]: dateKey(toLocalDate(new Date())) });
+      renderSocial();
     } else if (t.closest('#shareFriendLink')) {
       const p = loadProfile();
       const url = friendLink(location.origin + location.pathname, p.friend_code);

@@ -526,6 +526,8 @@ async function waitForServer(url) {
     assert.strictEqual(await page.evaluate(() => paywallRows().length), await page.evaluate(() => PREMIUM_PERKS.length + 1));
     // Étape 112 : podium (2e, 1er, 3e) et ta place.
     assert.deepStrictEqual(await page.evaluate(() => { const l = leaderboard([{ user_id: 'a', pseudo: 'A', stats: { flame: 5 } }, { user_id: 'b', pseudo: 'B', stats: { flame: 9 } }], 'a', 'flame', 'w'); return [podiumSlots(l).map((r) => r && r.id), myPlace(l)]; }), [['a', 'b', null], { rank: 2, top: 100 }]);
+    // Étape 113 : « Flemme ! » à partir de 3 jours sans séance.
+    assert.strictEqual(await page.evaluate(() => slackers([{ user_id: 'x', pseudo: 'X', stats: { lastDay: '2000-01-01' } }], 'me').length), 1);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

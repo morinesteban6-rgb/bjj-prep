@@ -1886,3 +1886,21 @@ dialog.grow-in { animation: grow-in .42s cubic-bezier(.2, 1.1, .35, 1); }
 .my-place-top { font-size: .85rem; opacity: .9; }
 .my-place-value { font-family: var(--font-num); font-weight: 800; font-size: 1.15rem; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .podium-slot { animation: none !important; } }
+
+/* Étape 113 : « Flemme ! » relancer un ami */
+.slackers { display: flex; flex-direction: column; gap: 12px; }
+.slackers h2 { margin: 0; }
+.slacker { border-radius: 18px; background: var(--surface-2); overflow: hidden; }
+.slacker-top { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 10px; padding: 10px 12px; }
+.slacker-nudge {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 44px;
+  padding: 8px 14px; border: 0; background: var(--gold); color: #1a1530; font: inherit; font-weight: 800; cursor: pointer;
+  text-transform: uppercase; letter-spacing: .02em; touch-action: manipulation;
+}
+.slacker-nudge:active { transform: scale(.98); }
+.slacker-nudge:disabled { background: var(--surface); color: var(--muted); cursor: default; }
+.slacker-flemme { font-family: var(--font-display); font-size: 1.05rem; white-space: nowrap; flex: none; }
+.slacker-cta { font-size: .8rem; text-align: right; }
+.slacker-nudge:not(:disabled) .slacker-flemme { animation: flemme-wiggle 2.4s ease-in-out infinite; display: inline-block; }
+@keyframes flemme-wiggle { 0%, 82%, 100% { transform: rotate(0); } 86% { transform: rotate(-6deg); } 92% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .slacker-nudge .slacker-flemme { animation: none !important; } }
