@@ -62,7 +62,7 @@ test('rallumer la flamme : rattrape les jours ratés récents si une flamme d\'a
   const fixed = sanitizeSettings({ flameRepairs: offer.days });
   assert.strictEqual(dayStreak(history, [], fixed, today).current, offer.streak);
   assert.ok(offer.streak >= 15);
-  assert.ok(offer.price >= 200 && offer.price <= 2000 && offer.price % 10 === 0);
+  assert.ok(offer.price >= 20 && offer.price <= 200 && Number.isInteger(offer.price));
   assert.strictEqual(restoreOffer(history, [], fixed, today), null, 'déjà rallumée');
   // trop de jours ratés : plus possible
   assert.strictEqual(restoreOffer(history.slice(0, 10), [], settings, new Date(2026, 11, 30)), null);

@@ -22,10 +22,10 @@ test('offres du jour : 2 offres et 2 offres Premium, les mêmes toute la journé
   assert.strictEqual(ensureOffers(s, new Date(2026, 11, 21)).offers.date, '2026-12-21');
 });
 
-test('prix réduit arrondi à la dizaine', () => {
+test('prix réduit arrondi à 5 pièces', () => {
   const { offerPrice } = O();
-  assert.strictEqual(offerPrice('gi_or', 50), 3250); // légendaire 6 500
-  assert.strictEqual(offerPrice('gi_marine', 25), 300); // commun 400 -> 300
+  assert.strictEqual(offerPrice('gi_or', 50), 400); // légendaire 800
+  assert.strictEqual(offerPrice('gi_marine', 25), 40); // commun 50 -> 37,5 -> 40 (arrondi à 5)
 });
 
 test('acheter une offre : prix réduit, reste acheté, comptes justes après rechargement', () => {

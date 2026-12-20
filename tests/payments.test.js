@@ -34,9 +34,9 @@ test('signature Stripe : vraie acceptée ; fausse, vieille ou absente refusée',
 
 test('évènements : paiement réussi = achat (pièces prises du pack côté serveur) ; remboursement ; le reste ignoré', async () => {
   const { purchaseFromEvent } = await M();
-  const session = { id: 'cs_1', mode: 'payment', payment_status: 'paid', client_reference_id: UID, payment_intent: 'pi_1', amount_total: 499, currency: 'eur', metadata: { pack: 'p7000', coins: '999999' } };
+  const session = { id: 'cs_1', mode: 'payment', payment_status: 'paid', client_reference_id: UID, payment_intent: 'pi_1', amount_total: 499, currency: 'eur', metadata: { pack: 'p350', coins: '999999' } };
   const ok = purchaseFromEvent({ type: 'checkout.session.completed', data: { object: session } });
-  assert.deepStrictEqual(ok, { kind: 'purchase', row: { user_id: UID, stripe_session: 'cs_1', payment_intent: 'pi_1', pack: 'p7000', coins: 7000, amount_cents: 499, currency: 'eur' } });
+  assert.deepStrictEqual(ok, { kind: 'purchase', row: { user_id: UID, stripe_session: 'cs_1', payment_intent: 'pi_1', pack: 'p350', coins: 350, amount_cents: 499, currency: 'eur' } });
   assert.strictEqual(purchaseFromEvent({ type: 'checkout.session.completed', data: { object: { ...session, payment_status: 'unpaid' } } }), null, 'pas encore payé');
   assert.strictEqual(purchaseFromEvent({ type: 'checkout.session.async_payment_succeeded', data: { object: session } }).kind, 'purchase');
   assert.strictEqual(purchaseFromEvent({ type: 'checkout.session.completed', data: { object: { ...session, metadata: { pack: 'faux' } } } }), null);
@@ -49,13 +49,13 @@ test('évènements : paiement réussi = achat (pièces prises du pack côté ser
 test('session de paiement : montant et pièces pris du pack, retour vers l\'appli, renonciation au droit de rétractation', async () => {
   const { checkoutForm } = await M();
   assert.strictEqual(checkoutForm({ pack: 'faux', userId: UID, appUrl: 'https://x.github.io/bjj-prep/' }), null);
-  const f = new URLSearchParams(checkoutForm({ pack: 'p2500', userId: UID, appUrl: 'https://x.github.io/bjj-prep/' }));
+  const f = new URLSearchParams(checkoutForm({ pack: 'p130', userId: UID, appUrl: 'https://x.github.io/bjj-prep/' }));
   assert.strictEqual(f.get('mode'), 'payment');
   assert.strictEqual(f.get('line_items[0][price_data][unit_amount]'), '199');
   assert.strictEqual(f.get('line_items[0][price_data][currency]'), 'eur');
-  assert.match(f.get('line_items[0][price_data][product_data][name]'), /2 500 pièces/);
+  assert.match(f.get('line_items[0][price_data][product_data][name]'), /130 pièces/);
   assert.strictEqual(f.get('client_reference_id'), UID);
-  assert.strictEqual(f.get('metadata[pack]'), 'p2500');
+  assert.strictEqual(f.get('metadata[pack]'), 'p130');
   assert.strictEqual(f.get('success_url'), 'https://x.github.io/bjj-prep/?achat=ok');
   assert.strictEqual(f.get('cancel_url'), 'https://x.github.io/bjj-prep/?achat=annule');
   assert.match(f.get('custom_text[submit][message]'), /rétractation/);
@@ -78,7 +78,7 @@ test('create-checkout : connecté + pack connu = adresse Stripe ; sinon refusé'
   const { handleCheckout } = await M();
   const ok = fakeFetch([[/auth\/v1\/user/, () => [200, { id: UID }]], [/api\.stripe\.com/, () => [200, { url: 'https://checkout.stripe.com/c/1' }]]]);
   const req = (body, auth = 'Bearer jwt') => new Request('https://f/create-checkout', { method: 'POST', headers: { Authorization: auth, apikey: 'pub', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const res = await handleCheckout(req({ pack: 'p1000' }), ENV, ok);
+  const res = await handleCheckout(req({ pack: 'p60' }), ENV, ok);
   assert.strictEqual(res.status, 200);
   assert.strictEqual((await res.json()).url, 'https://checkout.stripe.com/c/1');
   const stripe = ok.calls.find((c) => /stripe/.test(c.url));
@@ -86,15 +86,15 @@ test('create-checkout : connecté + pack connu = adresse Stripe ; sinon refusé'
   assert.strictEqual(new URLSearchParams(stripe.opts.body).get('client_reference_id'), UID, 'le joueur vient du jeton, pas du corps');
   assert.strictEqual((await handleCheckout(req({ pack: 'faux' }), ENV, ok)).status, 400);
   const nobody = fakeFetch([[/auth\/v1\/user/, () => [401, {}]]]);
-  assert.strictEqual((await handleCheckout(req({ pack: 'p1000' }, ''), ENV, nobody)).status, 401);
-  assert.strictEqual((await handleCheckout(req({ pack: 'p1000' }), { ...ENV, STRIPE_SECRET_KEY: '' }, ok)).status, 503);
+  assert.strictEqual((await handleCheckout(req({ pack: 'p60' }, ''), ENV, nobody)).status, 401);
+  assert.strictEqual((await handleCheckout(req({ pack: 'p60' }), { ...ENV, STRIPE_SECRET_KEY: '' }, ok)).status, 503);
   assert.strictEqual((await handleCheckout(new Request('https://f', { method: 'OPTIONS' }), ENV, ok)).headers.get('Access-Control-Allow-Origin'), '*');
 });
 
 test('stripe-webhook : signé = écrit dans coin_purchases (sans doublon) ; pas signé = rien ; base en panne = 500', async () => {
   const { handleWebhook } = await M();
   const now = 1766160000;
-  const event = { type: 'checkout.session.completed', data: { object: { id: 'cs_9', mode: 'payment', payment_status: 'paid', client_reference_id: UID, payment_intent: 'pi_9', amount_total: 999, currency: 'eur', metadata: { pack: 'p15000' } } } };
+  const event = { type: 'checkout.session.completed', data: { object: { id: 'cs_9', mode: 'payment', payment_status: 'paid', client_reference_id: UID, payment_intent: 'pi_9', amount_total: 999, currency: 'eur', metadata: { pack: 'p800' } } } };
   const body = JSON.stringify(event);
   const req = (sig) => new Request('https://f/stripe-webhook', { method: 'POST', headers: { 'Stripe-Signature': sig }, body });
   const db = fakeFetch([[/coin_purchases/, () => [201, {}]]]);
@@ -105,7 +105,7 @@ test('stripe-webhook : signé = écrit dans coin_purchases (sans doublon) ; pas 
   assert.match(call.opts.headers.Prefer, /ignore-duplicates/);
   assert.strictEqual(call.opts.headers.apikey, 'sb_secret_x');
   assert.strictEqual(call.opts.headers.Authorization, undefined, 'clé sb_secret : pas dans Authorization');
-  assert.strictEqual(JSON.parse(call.opts.body).coins, 15000);
+  assert.strictEqual(JSON.parse(call.opts.body).coins, 800);
   const none = fakeFetch([]);
   assert.strictEqual((await handleWebhook(req(sign(body, 'pirate', now)), ENV, none, now)).status, 400);
   assert.strictEqual(none.calls.length, 0);

@@ -4,8 +4,8 @@
 -- le serveur de paiement enregistre des achats
 set role service_role;
 insert into public.coin_purchases (user_id, stripe_session, payment_intent, pack, coins, amount_cents) values
-  (:'A', 'cs_1', 'pi_1', 'p1000', 1000, 99), (:'A', 'cs_2', 'pi_2', 'p7000', 7000, 499), (:'B', 'cs_3', 'pi_3', 'p2500', 2500, 199);
-insert into public.coin_purchases (user_id, stripe_session, pack, coins, amount_cents) values (:'A', 'cs_1', 'p1000', 1000, 99) on conflict (stripe_session) do nothing;
+  (:'A', 'cs_1', 'pi_1', 'p60', 60, 99), (:'A', 'cs_2', 'pi_2', 'p350', 350, 499), (:'B', 'cs_3', 'pi_3', 'p130', 130, 199);
+insert into public.coin_purchases (user_id, stripe_session, pack, coins, amount_cents) values (:'A', 'cs_1', 'p60', 60, 99) on conflict (stripe_session) do nothing;
 update public.coin_purchases set refunded = true where payment_intent = 'pi_2';
 -- Léa voit ses achats, pas ceux de Tom
 reset role;
@@ -15,7 +15,7 @@ select 'lea_total=' || public.my_coins();
 select 'lea_rows=' || count(*) from public.coin_purchases;
 -- Léa ne peut pas s'offrir des pièces
 do $$ begin
-  insert into public.coin_purchases (user_id, stripe_session, pack, coins, amount_cents) values ('00000000-0000-0000-0000-00000000000a', 'cs_x', 'p1000', 99999, 0);
+  insert into public.coin_purchases (user_id, stripe_session, pack, coins, amount_cents) values ('00000000-0000-0000-0000-00000000000a', 'cs_x', 'p60', 99999, 0);
   raise notice 'insert_accepted';
 exception when insufficient_privilege then raise notice 'insert_refused'; end $$;
 do $$ begin

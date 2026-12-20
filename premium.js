@@ -20,13 +20,13 @@ const PREMIUM_PERKS = [
   { id: 'scan', title: 'Scan des codes-barres', text: 'Vise un produit, ses valeurs s\'ajoutent.' },
   { id: 'nutrients', title: 'Vitamines et minéraux', text: 'Le détail de ta journée : fer, magnésium, vitamine D… et le % de tes besoins.' },
   { id: 'tips', title: 'Conseils et plan compétition', text: 'Quoi manger avant et après l\'entraînement, et pour faire le poids.' },
-  { id: 'coins', title: 'Pièces chaque mois', text: '2 000 pièces offertes chaque mois pour la boutique.', premium: '2 000' },
+  { id: 'coins', title: 'Pièces chaque mois', text: '150 pièces offertes chaque mois pour la boutique.', premium: '150' },
   { id: 'outfits', title: 'Tenues exclusives', text: '4 tenues réservées aux membres, introuvables dans les coffres.', premium: '4' },
   { id: 'stats', title: 'Stats avancées', text: '12 semaines de séances et de volume, tes séries par groupe, ton jour fort.' },
   { id: 'programs', title: 'Séances perso', text: 'Jusqu\'à 30 séances perso au lieu de 3.', free: '3', premium: '30' },
   { id: 'offers', title: 'Offres Premium', text: 'Chaque jour dans la boutique, 2 objets rares à -40 ou -50 %.' },
 ];
-const PREMIUM_MONTHLY_COINS = 2000;
+const PREMIUM_MONTHLY_COINS = 150;
 
 // Tableau de la page Premium : ce qui est gratuit d'abord, puis chaque avantage (false = pas inclus).
 function paywallRows() {

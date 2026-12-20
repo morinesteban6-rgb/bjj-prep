@@ -3,11 +3,11 @@
 // La liste des packs est recopiée dans pay.js (affichage) ; un test vérifie qu'elles sont identiques.
 
 export const COIN_PACKS = [
-  { id: 'p1000', coins: 1000, cents: 99 },
-  { id: 'p2500', coins: 2500, cents: 199 },
-  { id: 'p7000', coins: 7000, cents: 499 },
-  { id: 'p15000', coins: 15000, cents: 999 },
-  { id: 'p32000', coins: 32000, cents: 1999 },
+  { id: 'p60', coins: 60, cents: 99 },
+  { id: 'p130', coins: 130, cents: 199 },
+  { id: 'p350', coins: 350, cents: 499 },
+  { id: 'p800', coins: 800, cents: 999 },
+  { id: 'p1800', coins: 1800, cents: 1999 },
 ];
 export const packById = (id) => COIN_PACKS.find((p) => p.id === id) || null;
 

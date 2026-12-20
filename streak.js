@@ -72,7 +72,7 @@ function restoreOffer(history, mats, settings, today = new Date()) {
   for (let k = 1; k <= missed.length; k++) {
     const days = missed.slice(0, k);
     const streak = dayStreak(history, mats, { ...settings, flameRepairs: [...repaired, ...days] }, today).current;
-    if (streak - cur - k >= 3) return { days, streak, price: Math.min(2000, Math.max(200, Math.round((streak - cur) * 2) * 10)) };
+    if (streak - cur - k >= 3) return { days, streak, price: Math.min(200, Math.max(20, Math.round((streak - cur) * 2))) };
   }
   return null;
 }
