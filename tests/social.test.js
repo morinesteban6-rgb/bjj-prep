@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
 const FILES = ['settings.js', 'generator.js', 'history.js', 'summary.js', 'mat.js', 'ranks.js', 'strength.js', 'rewards.js', 'streak.js', 'chests.js', 'cards.js', 'account.js', 'social.js'];
-const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
+const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'postView', 'friendMatches', 'photoPathOk', 'cropSquare', 'newPhotoPath', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
 const mat = (date, minutes = 60, notes = '') => ({ id: 'm' + date + minutes, date, startedAt: Date.parse(date + 'T19:00:00'), minutes, type: 'cours', notes });
 
 test('pseudo : 3 à 20 lettres, chiffres, point, tiret ou souligné', () => {
@@ -248,4 +248,37 @@ test('flemme : jours sans séance d\'un ami (3 jours et plus), et message de rel
   ];
   assert.deepStrictEqual(slackers(rows, 'me', today).map((r) => [r.id, r.days]), [['c', 10], ['b', 3]]);
   assert.match(nudgeText('Bob', 3), /Bob.*3 jours sans séance/);
+});
+
+test('fil en cartes : un titre et les chiffres clés de chaque publication', () => {
+  const { postView, friendMatches } = S();
+  const v = (a) => JSON.parse(JSON.stringify(postView(a)));
+  assert.deepStrictEqual(v({ kind: 'session', payload: { label: 'Full body', minutes: 53, sets: 20, exercises: 6 } }),
+    { title: 'Full body', stats: [['Durée', '53 min'], ['Séries', '20'], ['Exercices', '6']], badge: null });
+  assert.deepStrictEqual(v({ kind: 'mat', payload: { type: 'cours', minutes: 90, rounds: 5, subsFor: 2 } }),
+    { title: 'Cours de JJB', stats: [['Durée', '1 h 30'], ['Rounds', '5'], ['Soumissions', '2']], badge: null });
+  assert.deepStrictEqual(v({ kind: 'mat', payload: { type: 'compet', minutes: 240, wins: 3, losses: 1, medal: 'or' } }).stats,
+    [['Durée', '4 h'], ['Victoires', '3'], ['Défaites', '1'], ['Médaille', 'Or']]);
+  const belt = v({ kind: 'belt', payload: { beltLabel: 'Bleue', stripes: 0, belt: 'bleue' } });
+  assert.deepStrictEqual([belt.title, belt.badge], ['Ceinture bleue !', 'kimono']);
+  assert.strictEqual(v({ kind: 'flame', payload: { days: 30 } }).title, '30 jours de flamme');
+  // Recherche d'amis : sans accents ni majuscules
+  assert.ok(friendMatches('Léa_BJJ', 'lea'));
+  assert.ok(friendMatches('tom92', ''));
+  assert.ok(!friendMatches('tom92', 'lea'));
+});
+
+test('photo de profil : chemin sûr, carré centré, nom de fichier', () => {
+  const { photoPathOk, cropSquare, newPhotoPath, leaderboard } = S();
+  const uid = '0b9c2f3e-1a2b-4c5d-8e9f-0123456789ab';
+  assert.ok(photoPathOk(`${uid}/k3x9a.jpg`));
+  assert.ok(!photoPathOk(`${uid}/../x.jpg`));
+  assert.ok(!photoPathOk('autre/x.jpg'));
+  assert.ok(!photoPathOk(null));
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(cropSquare(4000, 3000, 256))), { sx: 500, sy: 0, s: 3000, size: 256 });
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(cropSquare(100, 200, 256))), { sx: 0, sy: 50, s: 100, size: 100 });
+  const p = newPhotoPath(uid, 0.5);
+  assert.ok(photoPathOk(p) && p.startsWith(uid + '/'));
+  const l = leaderboard([{ user_id: uid, pseudo: 'A', stats: {}, photo: `${uid}/a.jpg` }, { user_id: 'b', pseudo: 'B', stats: {}, photo: '../x' }], uid, 'flame', 'w');
+  assert.deepStrictEqual(l.map((r) => r.photo), [`${uid}/a.jpg`, null]);
 });

@@ -175,14 +175,51 @@ create policy "changer qui voit" on public.activities
   for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 -- Pseudo et ceinture des auteurs de publications « tout le monde » (les profils restent réservés aux amis).
+/* ---------- Photo de profil (stockage privé « avatars », un dossier par compte) ---------- */
+alter table public.profiles add column if not exists photo text;
+do $$ begin
+  alter table public.profiles add constraint profiles_photo_check check (photo is null or photo ~ ('^' || user_id::text || '/[a-z0-9]{1,24}\.jpg$'));
+exception when duplicate_object then null;
+end $$;
+
+drop function if exists public.public_names(uuid[]);
 create or replace function public.public_names(ids uuid[])
-returns table (user_id uuid, pseudo text, belt text)
+returns table (user_id uuid, pseudo text, belt text, photo text)
 language sql stable security definer set search_path = '' as $$
-  select p.user_id, p.pseudo, p.stats -> 'belt' ->> 'belt'
+  select p.user_id, p.pseudo, p.stats -> 'belt' ->> 'belt', p.photo
   from public.profiles p
   where p.user_id = any (ids[1:100])
     and exists (select 1 from public.activities a where a.user_id = p.user_id and a.visibility = 'public');
 $$;
+
+-- Qui voit la photo d'un compte : ses amis, et tout le monde s'il a publié en public.
+create or replace function public.avatar_visible(owner text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select case when owner ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    public.is_friend(owner::uuid)
+    or exists (select 1 from public.activities a where a.user_id = owner::uuid and a.visibility = 'public')
+  else false end;
+$$;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', false, 524288, array['image/jpeg'])
+on conflict (id) do update set public = false, file_size_limit = 524288, allowed_mime_types = array['image/jpeg'];
+
+drop policy if exists "avatars : voir" on storage.objects;
+create policy "avatars : voir" on storage.objects for select to authenticated using (
+  bucket_id = 'avatars' and (
+    (storage.foldername(name))[1] = (select auth.uid())::text
+    or public.avatar_visible((storage.foldername(name))[1])
+  )
+);
+drop policy if exists "avatars : envoyer dans son dossier" on storage.objects;
+create policy "avatars : envoyer dans son dossier" on storage.objects for insert to authenticated with check (
+  bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text
+);
+drop policy if exists "avatars : supprimer les siennes" on storage.objects;
+create policy "avatars : supprimer les siennes" on storage.objects for delete to authenticated using (
+  bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text
+);
 
 /* ---------- Réactions « Oss » ---------- */
 create table if not exists public.reactions (
@@ -250,3 +287,5 @@ revoke execute on function public.list_friend_requests() from anon, public;
 revoke execute on function public.answer_friend_request(uuid, boolean) from anon, public;
 grant execute on function public.list_friend_requests() to authenticated;
 grant execute on function public.answer_friend_request(uuid, boolean) to authenticated;
+revoke execute on function public.avatar_visible(text) from anon, public;
+grant execute on function public.avatar_visible(text) to authenticated;

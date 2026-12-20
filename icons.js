@@ -23,6 +23,11 @@ const ICONS = {
   // Tatami et progression
   kimono: '<path d="M8 3.5L3 8l2.5 3L8 9v11.5h8V9l2.5 2 2.5-3-5-4.5"/><path d="M8 3.5l4 6.5 4-6.5M12 10l-2.5 3"/><path d="M8 15h8"/>',
   flamme: '<path d="M12 3c.8 3.6 5 5.2 5 10a5 5 0 0 1-10 0c0-2.6 1.4-3.6 2.4-5.2.5 1.5 1.4 2.2 2.6 2.4C11 7.6 11.6 5.2 12 3z"/>',
+  monde: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5M12 3.5C9.4 5.9 8.2 8.7 8.2 12s1.2 6.1 3.8 8.5"/>',
+  photo: '<rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M8.5 6l1.5-2.5h4L15.5 6"/><circle cx="12" cy="13" r="3.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  points: '<circle cx="12" cy="5.5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="18.5" r="1.4" fill="currentColor"/>',
+  drapeau: '<path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11"/>',
   coffre: '<path d="M3.5 10.5V8.5a4.5 4.5 0 0 1 4.5-4.5h8a4.5 4.5 0 0 1 4.5 4.5v2"/><rect x="3.5" y="10.5" width="17" height="9.5" rx="1"/><rect x="10" y="9" width="4" height="5" rx="1"/>',
   medaille: '<path d="M7 3l3.5 7M17 3l-3.5 7"/><circle cx="12" cy="15" r="5.5"/><circle cx="12" cy="15" r="1.6" fill="currentColor"/>',
   cadenas: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',

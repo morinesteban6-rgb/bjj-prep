@@ -82,12 +82,28 @@ function leaderboard(rows, myId, metric, week) {
     id: r.user_id,
     pseudo: r.pseudo,
     stats: r.stats || {},
+    photo: photoPathOk(r.photo) ? r.photo : null,
     value: r.stats && (!SOCIAL_WEEKLY.includes(metric) || r.stats.week === week) ? Number(r.stats[metric]) || 0 : 0,
     me: r.user_id === myId,
   }));
   list.sort((a, b) => b.value - a.value || a.pseudo.localeCompare(b.pseudo, 'fr'));
   list.forEach((r, i) => { r.rank = i > 0 && list[i - 1].value === r.value ? list[i - 1].rank : i + 1; });
   return list;
+}
+
+// Photo de profil : « <id du compte>/<nom>.jpg » dans le stockage privé « avatars ».
+const PHOTO_SIZE = 256;
+function photoPathOk(path) {
+  return typeof path === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[a-z0-9]{1,24}\.jpg$/.test(path);
+}
+// Carré centré dans la photo, réduit à 256 px au plus (jamais agrandi).
+function cropSquare(w, h, size = PHOTO_SIZE) {
+  const s = Math.min(w, h);
+  return { sx: Math.round((w - s) / 2), sy: Math.round((h - s) / 2), s, size: Math.min(size, s) };
+}
+// Un nouveau nom à chaque photo : l'ancienne ne reste pas en cache chez les amis.
+function newPhotoPath(uid, rand = Math.random()) {
+  return `${uid}/${Date.now().toString(36)}${Math.floor(rand * 1e6).toString(36)}.jpg`;
 }
 
 // Flemme : jours sans séance d'un ami depuis son dernier jour actif (null si on ne sait pas).
@@ -221,6 +237,41 @@ function activityText(a) {
   return 'a progressé';
 }
 
+// Carte du fil : un titre, les chiffres clés (au plus 4) et un badge pour les exploits.
+const POST_MAT_TITLES = { cours: 'Cours de JJB', openmat: 'Open mat', compet: 'Compétition' };
+const MEDAL_LABELS = { or: 'Or', argent: 'Argent', bronze: 'Bronze' };
+function postView(a) {
+  const p = a.payload || {};
+  const stats = [];
+  const add = (label, v) => { if (v) stats.push([label, String(v)]); };
+  if (a.kind === 'session') {
+    if (p.minutes) add('Durée', durationText(p.minutes));
+    stats.push(['Séries', String(p.sets || 0)]);
+    add('Exercices', p.exercises);
+    return { title: String(p.label || 'Prépa'), stats, badge: null };
+  }
+  if (a.kind === 'mat') {
+    if (p.minutes) add('Durée', durationText(p.minutes));
+    if (p.type === 'compet') { add('Victoires', p.wins); add('Défaites', p.losses); add('Médaille', MEDAL_LABELS[p.medal]); } else { add('Rounds', p.rounds); add('Soumissions', p.subsFor); }
+    return { title: POST_MAT_TITLES[p.type] || 'JJB', stats: stats.slice(0, 4), badge: null };
+  }
+  if (a.kind === 'belt') {
+    const label = String(p.beltLabel || '').toLowerCase();
+    const title = p.stripes ? `${p.stripes === 1 ? '1re' : p.stripes + 'e'} barrette, ceinture ${label}` : `Ceinture ${label} !`;
+    return { title, stats, badge: 'kimono' };
+  }
+  if (a.kind === 'medal') return { title: `Médaille « ${p.name} »`, stats, badge: 'medaille' };
+  if (a.kind === 'flame') return { title: `${p.days} jours de flamme`, stats, badge: 'flamme' };
+  if (a.kind === 'challenge') return { title: p.text || 'Défi relevé', stats, badge: 'record' };
+  return { title: 'A progressé', stats, badge: 'fete' };
+}
+
+// Recherche dans mes amis : sans accents ni majuscules.
+const foldText = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function friendMatches(pseudo, query) {
+  return foldText(pseudo).includes(foldText(query).trim());
+}
+
 function timeAgo(t, now = Date.now()) {
   const s = Math.max(0, (now - t) / 1000);
   if (s < 60) return 'à l\'instant';
@@ -307,7 +358,7 @@ async function socialToken() {
 async function socialFetchProfile() {
   const t = await socialToken();
   if (!t) return null;
-  const rows = await supaFetch(`/rest/v1/profiles?select=user_id,pseudo,friend_code&user_id=eq.${t.id}`, { token: t.token });
+  const rows = await supaFetch(`/rest/v1/profiles?select=user_id,pseudo,friend_code,photo&user_id=eq.${t.id}`, { token: t.token });
   const p = rows && rows[0] ? rows[0] : null;
   writeJson(PROFILE_KEY, p);
   return p;
@@ -367,11 +418,94 @@ async function socialPushStats() {
   try { localStorage.setItem(STATS_HASH_KEY, hash); } catch { /* pas grave */ }
 }
 
+// Photos de profil : lues avec son compte (le stockage est privé), gardées en mémoire le temps de la visite.
+const photoUrls = new Map();
+function loadPhoto(path) {
+  if (!photoPathOk(path)) return Promise.resolve(null);
+  if (!photoUrls.has(path)) {
+    photoUrls.set(path, (async () => {
+      const t = await socialToken();
+      if (!t) return null;
+      const res = await fetch(`${SUPA_URL}/storage/v1/object/authenticated/avatars/${path}`, { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${t.token}` } });
+      if (!res.ok) throw new Error('photo');
+      return URL.createObjectURL(await res.blob());
+    })().catch(() => { photoUrls.delete(path); return null; }));
+  }
+  return photoUrls.get(path);
+}
+
+// Pose les photos dans les pastilles qui en ont une (l'initiale reste dessous tant qu'elle charge).
+function hydrateAvatars(root) {
+  for (const av of root.querySelectorAll('[data-photo]')) {
+    const path = av.dataset.photo;
+    loadPhoto(path).then((url) => {
+      if (!url || av.dataset.photo !== path || av.querySelector('.avatar-img')) return;
+      const img = document.createElement('img');
+      img.className = 'avatar-img';
+      img.alt = '';
+      img.decoding = 'async';
+      img.src = url;
+      av.classList.add('has-photo');
+      av.append(img);
+    });
+  }
+}
+
+// La photo choisie, recadrée en carré et réduite (256 px, JPEG) avant l'envoi.
+async function imageToJpeg(file) {
+  let img;
+  if (typeof createImageBitmap === 'function') img = await createImageBitmap(file);
+  else {
+    img = new Image();
+    img.src = URL.createObjectURL(file);
+    await img.decode();
+  }
+  const c = cropSquare(img.width, img.height);
+  const cv = document.createElement('canvas');
+  cv.width = c.size;
+  cv.height = c.size;
+  cv.getContext('2d').drawImage(img, c.sx, c.sy, c.s, c.s, 0, 0, c.size, c.size);
+  if (img.close) img.close();
+  return new Promise((ok, ko) => cv.toBlob((b) => (b ? ok(b) : ko(new Error('image'))), 'image/jpeg', 0.85));
+}
+
+function storageHeaders(t, extra = {}) {
+  return { apikey: SUPA_KEY, Authorization: `Bearer ${t.token}`, ...extra };
+}
+
+function rememberMyPhoto(t, path) {
+  writeJson(PROFILE_KEY, { ...loadProfile(), photo: path });
+  writeJson(FRIENDS_KEY, loadFriendsCache().map((r) => (r.user_id === t.id ? { ...r, photo: path } : r)));
+}
+
+async function socialSetPhoto(file) {
+  const t = await socialToken();
+  if (!t) return;
+  const blob = await imageToJpeg(file);
+  const path = newPhotoPath(t.id);
+  const res = await fetch(`${SUPA_URL}/storage/v1/object/avatars/${path}`, { method: 'POST', headers: storageHeaders(t, { 'Content-Type': 'image/jpeg' }), body: blob });
+  if (!res.ok) { const e = new Error('upload'); e.info = { status: res.status }; throw e; }
+  const old = (loadProfile() || {}).photo;
+  await supaFetch(`/rest/v1/profiles?user_id=eq.${t.id}`, { method: 'PATCH', token: t.token, body: { photo: path } });
+  photoUrls.set(path, Promise.resolve(URL.createObjectURL(blob)));
+  rememberMyPhoto(t, path);
+  if (photoPathOk(old)) fetch(`${SUPA_URL}/storage/v1/object/avatars/${old}`, { method: 'DELETE', headers: storageHeaders(t) }).catch(() => {});
+}
+
+async function socialRemovePhoto() {
+  const t = await socialToken();
+  if (!t) return;
+  const old = (loadProfile() || {}).photo;
+  await supaFetch(`/rest/v1/profiles?user_id=eq.${t.id}`, { method: 'PATCH', token: t.token, body: { photo: null } });
+  rememberMyPhoto(t, null);
+  if (photoPathOk(old)) fetch(`${SUPA_URL}/storage/v1/object/avatars/${old}`, { method: 'DELETE', headers: storageHeaders(t) }).catch(() => {});
+}
+
 // Moi et mes amis (les règles de la base ne renvoient que ceux-là).
 async function socialFetchFriends() {
   const t = await socialToken();
   if (!t) return [];
-  const rows = await supaFetch('/rest/v1/profiles?select=user_id,pseudo,stats&order=pseudo', { token: t.token });
+  const rows = await supaFetch('/rest/v1/profiles?select=user_id,pseudo,stats,photo&order=pseudo', { token: t.token });
   writeJson(FRIENDS_KEY, rows || []);
   return rows || [];
 }
@@ -586,7 +720,7 @@ async function socialRemoveFriend(id) {
 /* ---------- Écran Amis ---------- */
 
 const SOCIAL_METRICS = [['xpWeek', 'XP'], ['daysWeek', 'Jours'], ['flame', 'Série'], ['xp', 'Ceinture']];
-const social = { metric: 'xpWeek', feedTab: 'amis', loading: false, error: '' };
+const social = { metric: 'xpWeek', feedTab: 'amis', screen: 'feed', query: '', menuOpen: false, loading: false, error: '' };
 
 function metricText(metric, v, stats = {}) {
   if (metric === 'xpWeek') return `${v} XP`;
@@ -637,43 +771,12 @@ function podiumEl(list) {
     av.innerHTML = laurelSvg();
     const face = el('span', 'podium-face', r.pseudo.charAt(0));
     if (r.stats.belt && typeof BELT_COLORS === 'object') face.style.setProperty('--belt', BELT_COLORS[r.stats.belt.belt] || BELT_COLORS.blanche);
+    if (r.photo) face.dataset.photo = r.photo;
     av.append(face);
     slot.append(av, el('span', 'podium-value', metricText(social.metric, r.value, r.stats)));
     wrap.append(slot);
   });
   return wrap;
-}
-
-// Carte « Flemme ! » : amis sans séance depuis 3 jours, un appui pour les relancer (une fois par jour).
-function slackersCard(rows, profile) {
-  const list = slackers(rows, profile.user_id);
-  if (!list.length) return null;
-  const today = dateKey(toLocalDate(new Date()));
-  const nudged = readJson(NUDGED_KEY) || {};
-  const card = el('div', 'card slackers');
-  card.id = 'slackers';
-  card.append(el('h2', null, 'Ils ont la flemme'));
-  for (const r of list) {
-    const item = el('div', 'slacker');
-    const top = el('div', 'slacker-top');
-    const av = el('span', 'board-avatar', r.pseudo.charAt(0));
-    av.setAttribute('aria-hidden', 'true');
-    if (r.stats.belt && typeof BELT_COLORS === 'object') av.style.setProperty('--belt', BELT_COLORS[r.stats.belt.belt] || BELT_COLORS.blanche);
-    const who = el('span', 'board-who');
-    who.append(el('span', 'board-name', r.pseudo), el('span', 'board-sub', `${r.days} jours sans séance`));
-    top.append(av, who);
-    const done = nudged[r.id] === today;
-    const btn = el('button', 'slacker-nudge');
-    btn.type = 'button';
-    btn.dataset.nudge = r.id;
-    btn.dataset.pseudo = r.pseudo;
-    btn.dataset.days = String(r.days);
-    btn.disabled = done;
-    btn.append(el('span', 'slacker-flemme', 'Flemme !'), el('span', 'slacker-cta', done ? 'Relancé aujourd\'hui' : 'Appuie pour relancer'));
-    item.append(top, btn);
-    card.append(item);
-  }
-  return card;
 }
 
 // Barre « ta place » sous le classement.
@@ -696,11 +799,7 @@ function boardRow(r) {
   li.tabIndex = 0;
   li.setAttribute('role', 'button');
   li.append(el('span', 'board-rank', String(r.rank)));
-  // Pastille : l'initiale entourée de la couleur de sa ceinture.
-  const av = el('span', 'board-avatar', r.pseudo.charAt(0));
-  av.setAttribute('aria-hidden', 'true');
-  if (r.stats.belt && typeof BELT_COLORS === 'object') av.style.setProperty('--belt', BELT_COLORS[r.stats.belt.belt] || BELT_COLORS.blanche);
-  li.append(av);
+  li.append(avatarEl(r, 'board-avatar'));
   const who = el('span', 'board-who');
   who.append(el('span', 'board-name', r.me ? `${r.pseudo} (toi)` : r.pseudo));
   const sub = [];
@@ -712,35 +811,56 @@ function boardRow(r) {
 }
 
 function feedRow(a, names, myId, now) {
-  const li = el('li', 'feed-row');
+  const li = el('li', 'feed-row post card');
   li.dataset.activity = a.id;
   li.dataset.user = a.user_id;
   const who = names.get(a.user_id) || { pseudo: '?', stats: {} };
-  const av = el('span', 'board-avatar', who.pseudo.charAt(0));
-  av.setAttribute('aria-hidden', 'true');
-  if (who.stats && who.stats.belt && typeof BELT_COLORS === 'object') av.style.setProperty('--belt', BELT_COLORS[who.stats.belt.belt] || BELT_COLORS.blanche);
-  const body = el('div', 'feed-body');
+  const head = el('div', 'post-head');
+  const av = avatarEl(who, 'board-avatar post-avatar');
+  const id = el('div', 'post-who');
   const line = el('p', 'feed-text');
-  line.append(el('strong', null, a.user_id === myId ? `${who.pseudo} (toi)` : who.pseudo), ' ', activityText(a));
-  body.append(line, el('span', 'feed-time', timeAgo(Date.parse(a.created_at), now)));
-  const oss = a.reactions || [];
-  const mine = oss.some((r) => r.user_id === myId);
-  let b;
+  line.append(el('strong', null, a.user_id === myId ? `${who.pseudo} (toi)` : who.pseudo));
+  const sub = [];
+  if (who.stats && who.stats.belt && who.stats.belt.beltLabel) sub.push(`Ceinture ${String(who.stats.belt.beltLabel).toLowerCase()}`);
+  id.append(line, el('span', 'feed-time', [timeAgo(Date.parse(a.created_at), now), ...sub].join(' · ')));
+  head.append(av, id);
   if (a.user_id === myId) {
-    b = el('span', 'oss-count', oss.length ? `Oss ${oss.length}` : '');
     const aud = el('button', 'feed-aud', audienceLabel(a.visibility));
     aud.type = 'button';
     aud.dataset.audId = a.id;
     aud.dataset.aud = a.visibility || 'friends';
     aud.setAttribute('aria-label', `Visible par : ${audienceLabel(a.visibility)}. Changer`);
-    body.append(aud);
+    head.append(aud);
+  }
+  const v = postView(a);
+  const title = el('h3', 'post-title');
+  if (v.badge) title.append(icon(v.badge, 'post-badge'));
+  title.append(el('span', null, v.title));
+  // Phrase complète pour les lecteurs d'écran (et la recherche dans la page).
+  const sr = el('span', 'visually-hidden', `${who.pseudo} ${activityText(a)}`);
+  li.append(head, title, sr);
+  if (v.stats.length) {
+    const st = el('div', 'post-stats');
+    for (const [label, value] of v.stats) {
+      const c = el('div', 'post-stat');
+      c.append(el('span', 'post-stat-label', label), el('span', 'post-stat-value', value));
+      st.append(c);
+    }
+    li.append(st);
+  }
+  const foot = el('div', 'post-foot');
+  const oss = a.reactions || [];
+  const mine = oss.some((r) => r.user_id === myId);
+  if (a.user_id === myId) {
+    foot.append(el('span', 'oss-count', oss.length ? `Oss ${oss.length}` : 'Pas encore de Oss'));
   } else {
-    b = el('button', 'oss-btn', oss.length ? `Oss ${oss.length}` : 'Oss');
+    const b = el('button', 'oss-btn', oss.length ? `Oss ${oss.length}` : 'Oss');
     b.type = 'button';
     b.dataset.oss = a.id;
     b.setAttribute('aria-pressed', mine);
+    foot.append(b);
   }
-  li.append(av, body, b);
+  li.append(foot);
   return li;
 }
 
@@ -799,46 +919,306 @@ function shareCard() {
   return card;
 }
 
-function feedCard(rows, profile) {
-  const card = el('div', 'card social-feed');
-  const tabs = el('div', 'feed-tabs');
-  tabs.setAttribute('role', 'tablist');
-  for (const [k, label] of [['amis', 'Amis'], ['public', 'Tout le monde']]) {
-    const t = el('button', 'feed-tab', label);
-    t.type = 'button';
-    t.setAttribute('role', 'tab');
-    t.dataset.ftab = k;
-    t.setAttribute('aria-selected', social.feedTab === k);
-    tabs.append(t);
+const SOCIAL_SCREENS = [['feed:amis', 'Amis', 'amis'], ['feed:public', 'Découverte', 'monde'], ['classement', 'Classements', 'medaille']];
+
+// En-tête du social : menu Amis / Découverte / Classements à gauche, bouton « mes amis » à droite.
+function socialTopBar() {
+  const bar = el('div', 'social-top');
+  if (social.screen === 'amis') {
+    const back = iconEl('button', 'social-back', 'retour', 'Retour');
+    back.type = 'button';
+    back.id = 'socialBack';
+    bar.append(back, el('h2', 'social-top-title', 'Mes amis'));
+    return bar;
   }
-  card.append(tabs);
+  const cur = social.screen === 'classement' ? 'classement' : `feed:${social.feedTab}`;
+  const label = (SOCIAL_SCREENS.find(([k]) => k === cur) || SOCIAL_SCREENS[0])[1];
+  const menu = el('button', 'social-menu-btn');
+  menu.type = 'button';
+  menu.id = 'socialMenuBtn';
+  menu.setAttribute('aria-haspopup', 'menu');
+  menu.setAttribute('aria-expanded', String(!!social.menuOpen));
+  menu.append(el('span', null, label), el('span', 'social-chevron', '\u2304'));
+  const drop = el('div', 'social-menu');
+  drop.id = 'socialMenu';
+  drop.setAttribute('role', 'menu');
+  drop.hidden = !social.menuOpen;
+  for (const [k, l, ic] of SOCIAL_SCREENS) {
+    const it = iconEl('button', 'social-menu-item', ic, l);
+    it.type = 'button';
+    it.setAttribute('role', 'menuitem');
+    it.dataset.go = k;
+    if (k === cur) it.setAttribute('aria-current', 'true');
+    drop.append(it);
+  }
+  const friends = el('button', 'social-friends-btn');
+  friends.type = 'button';
+  friends.id = 'friendsBtn';
+  friends.dataset.go = 'amis';
+  friends.setAttribute('aria-label', 'Mes amis');
+  friends.append(icon('amis'));
+  const incoming = (readJson(REQUESTS_KEY) || []).filter((r) => r.incoming).length;
+  if (incoming) friends.append(el('span', 'social-badge', String(incoming)));
+  bar.append(menu, drop, friends);
+  return bar;
+}
+
+// Fil : à partager, puis une carte par publication.
+function feedScreen(rows, profile) {
+  const nodes = [];
+  const incoming = (readJson(REQUESTS_KEY) || []).filter((r) => r.incoming);
+  if (incoming.length) {
+    const b = el('button', 'social-banner');
+    b.type = 'button';
+    b.dataset.go = 'amis';
+    b.append(icon('amis'), el('span', null, incoming.length > 1 ? `${incoming.length} demandes d'amis à voir` : `${incoming[0].pseudo} veut être ton ami`));
+    nodes.push(b);
+  }
+  const week = weekKey(new Date());
+  const invites = (readJson(DUELS_KEY) || []).filter((d) => duelStatus(d, profile.user_id, {}, week).state === 'invited');
+  if (invites.length) {
+    const from = rows.find((r) => r.user_id === invites[0].from_user);
+    const b = el('button', 'social-banner');
+    b.type = 'button';
+    b.id = 'duelBanner';
+    b.dataset.go = 'classement';
+    b.append(icon('record'), el('span', null, invites.length > 1 ? `${invites.length} défis t'attendent` : `${from ? from.pseudo : 'Un ami'} te lance un défi`));
+    nodes.push(b);
+  }
+  const toShare = shareCard();
+  if (toShare) nodes.push(toShare);
   const now = Date.now();
   const names = new Map(rows.map((r) => [r.user_id, r]));
+  const friends = rows.filter((r) => r.user_id !== profile.user_id);
   let feed;
   if (social.feedTab === 'public') {
     const data = readJson(PUBLIC_FEED_KEY);
-    if (!data) {
-      card.append(el('p', 'muted small', 'Chargement…'));
-      return card;
-    }
-    for (const n of data.names || []) if (!names.has(n.user_id)) names.set(n.user_id, { user_id: n.user_id, pseudo: n.pseudo, stats: { belt: { belt: n.belt } }, stranger: true });
+    if (!data) { nodes.push(el('p', 'muted small social-empty', 'Chargement…')); return nodes; }
+    for (const n of data.names || []) if (!names.has(n.user_id)) names.set(n.user_id, { user_id: n.user_id, pseudo: n.pseudo, stats: { belt: { belt: n.belt } }, photo: n.photo || null, stranger: true });
     feed = data.rows || [];
     if (!feed.length) {
-      card.append(el('p', 'muted small', 'Personne n\'a encore partagé pour tout le monde. Sois le premier : choisis « Tout le monde » avant de partager.'));
-      return card;
+      const c = el('div', 'card social-feed social-empty');
+      c.append(el('p', 'muted', 'Personne n\'a encore partagé pour tout le monde. Sois le premier : choisis « Tout le monde » avant de partager.'));
+      nodes.push(c);
+      return nodes;
     }
   } else {
     feed = readJson(FEED_KEY) || [];
-    if (!feed.length) {
-      card.append(el('p', 'muted small', 'Tes séances partagées et celles de tes amis apparaîtront ici. Envoie-leur un « Oss » pour les encourager.'));
-      return card;
-    }
   }
-  const ul = el('ul', 'feed');
+  if (!friends.length && social.feedTab !== 'public') nodes.push(inviteCard());
+  if (!feed.length) {
+    if (friends.length) {
+      const c = el('div', 'card social-feed social-empty');
+      c.append(el('p', 'muted', 'Tes séances partagées et celles de tes amis apparaîtront ici. Envoie-leur un « Oss » pour les encourager.'));
+      nodes.push(c);
+    }
+    return nodes;
+  }
+  const ul = el('ul', 'feed social-feed');
   ul.id = 'feed';
   ul.append(...feed.slice(0, 30).map((a) => feedRow(a, names, profile.user_id, now)));
-  card.append(ul);
+  nodes.push(ul);
+  return nodes;
+}
+
+// Pas encore d'amis : on donne envie d'en ajouter.
+function inviteCard() {
+  const c = el('div', 'card social-invite-cta');
+  c.append(el('h2', null, 'À plusieurs, on progresse plus vite'), el('p', 'muted', 'Ajoute tes partenaires du club : vous verrez vos séances, vous vous encouragerez et vous vous lancerez des défis.'));
+  const b = iconEl('button', 'btn btn-primary btn-big', 'amis', 'Ajouter des amis');
+  b.type = 'button';
+  b.id = 'gotoFriends';
+  b.dataset.go = 'amis';
+  c.append(b);
+  return c;
+}
+
+// Classements : podium, liste, ta place, puis les défis.
+function classementScreen(rows, profile, week) {
+  const board = el('div', 'card social-board');
+  const chips = el('div', 'chips social-metrics');
+  for (const [k, label] of SOCIAL_METRICS) {
+    const c = el('button', 'chip', label);
+    c.type = 'button';
+    c.dataset.metric = k;
+    c.setAttribute('aria-pressed', social.metric === k);
+    chips.append(c);
+  }
+  board.append(chips);
+  const list = leaderboard(rows, profile.user_id, social.metric, week);
+  const ol = el('ol', 'board');
+  ol.id = 'board';
+  ol.append(...list.map(boardRow));
+  if (list.length >= 2) {
+    board.append(podiumEl(list));
+    ol.classList.add('has-podium');
+  }
+  board.append(ol);
+  if (list.length >= 2) board.append(myPlaceEl(list));
+  if (list.length < 2) board.append(el('p', 'muted small', 'Tu es seul pour l\'instant : ajoute des amis pour vous comparer.'));
+  if (social.error) board.append(el('p', 'onboard-error', social.error));
+  return [board, duelCard(rows, profile)];
+}
+
+// Mes amis : recherche, demandes, liste (avec « Flemme ! »), inviter et ajouter par code.
+function friendsScreen(rows, profile) {
+  const nodes = [];
+  const friends = rows.filter((r) => r.user_id !== profile.user_id);
+  nodes.push(myProfileCard(rows, profile));
+  const req = requestsCard();
+  if (req) nodes.push(req);
+  const card = el('div', 'card social-friends');
+  if (friends.length) {
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.id = 'friendSearch';
+    search.className = 'social-input social-search';
+    search.placeholder = 'Rechercher dans mes amis';
+    search.setAttribute('aria-label', 'Rechercher dans mes amis');
+    search.value = social.query || '';
+    card.append(search);
+  }
+  const lazy = new Map(slackers(rows, profile.user_id).map((r) => [r.id, r]));
+  const today = dateKey(toLocalDate(new Date()));
+  const nudged = readJson(NUDGED_KEY) || {};
+  const ul = el('ul', 'friend-list');
+  ul.id = 'friendList';
+  for (const f of friends) {
+    const li = el('li', 'friend-item');
+    li.dataset.friend = f.user_id;
+    li.dataset.pseudo = f.pseudo;
+    if (!friendMatches(f.pseudo, social.query || '')) li.hidden = true;
+    const top = el('div', 'friend-top');
+    const av = avatarEl(f, 'board-avatar');
+    const who = el('button', 'friend-who');
+    who.type = 'button';
+    who.dataset.user = f.user_id;
+    const b = f.stats && f.stats.belt;
+    who.append(el('span', 'board-name', f.pseudo), el('span', 'board-sub', b ? `Ceinture ${String(b.beltLabel || '').toLowerCase()}${f.stats.flame ? `, flamme ${f.stats.flame} j` : ''}` : ''));
+    const rm = el('button', 'btn btn-small btn-ghost hold', 'Retirer');
+    rm.type = 'button';
+    rm.dataset.remove = f.user_id;
+    rm.dataset.pseudo = f.pseudo;
+    top.append(av, who, rm);
+    li.append(top);
+    const z = lazy.get(f.user_id);
+    if (z) {
+      const done = nudged[z.id] === today;
+      const btn = el('button', 'slacker-nudge');
+      btn.type = 'button';
+      btn.dataset.nudge = z.id;
+      btn.dataset.pseudo = z.pseudo;
+      btn.dataset.days = String(z.days);
+      btn.disabled = done;
+      btn.append(el('span', 'slacker-flemme', 'Flemme !'), el('span', 'slacker-cta', done ? 'Relancé aujourd\'hui' : `${z.days} j sans séance · Relance-le`));
+      li.append(btn);
+    }
+    ul.append(li);
+  }
+  if (friends.length) card.append(ul);
+  else card.append(el('p', 'muted', 'Pas encore d\'amis. Invite un partenaire avec ton lien, ou entre son code.'));
+  const empty = el('p', 'muted small');
+  empty.id = 'friendNoMatch';
+  empty.textContent = 'Personne avec ce nom dans tes amis.';
+  empty.hidden = !friends.length || friends.some((f) => friendMatches(f.pseudo, social.query || ''));
+  card.append(empty);
+  const btns = el('div', 'friend-actions');
+  const share = iconEl('button', 'btn btn-primary', 'amis', 'Inviter un ami');
+  share.type = 'button';
+  share.id = 'shareFriendLink';
+  btns.append(share);
+  card.append(btns);
+  nodes.push(card);
+
+  const inv = el('div', 'card social-invite');
+  inv.append(el('h2', null, 'Ajouter avec un code'));
+  const codeRow = el('p', 'muted small friend-code-row');
+  codeRow.append('Ton code : ');
+  const code = el('strong', 'friend-code', profile.friend_code);
+  code.id = 'myFriendCode';
+  codeRow.append(code);
+  inv.append(codeRow);
+  const row = el('div', 'social-add');
+  const input = document.createElement('input');
+  input.id = 'friendCodeInput';
+  input.className = 'social-input';
+  input.placeholder = 'Code d\'un ami (OSS-…)';
+  input.autocapitalize = 'characters';
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  input.maxLength = 12;
+  const add = el('button', 'btn', 'Ajouter');
+  add.type = 'button';
+  add.id = 'addFriendBtn';
+  row.append(input, add);
+  const err = el('p', 'onboard-error');
+  err.id = 'friendError';
+  err.setAttribute('role', 'alert');
+  inv.append(row, err);
+  const sent = (readJson(REQUESTS_KEY) || []).filter((r) => !r.incoming);
+  if (sent.length) {
+    inv.append(el('p', 'friend-h', 'Demandes envoyées'));
+    const sl = el('ul', 'friend-list');
+    sl.id = 'sentRequests';
+    for (const r of sent) {
+      const li = el('li', 'friend-sent');
+      const cancel = el('button', 'btn btn-small btn-ghost', 'Annuler');
+      cancel.type = 'button';
+      cancel.dataset.cancelRequest = r.user_id;
+      li.append(el('span', null, `${r.pseudo} (en attente)`), cancel);
+      sl.append(li);
+    }
+    inv.append(sl);
+  }
+  nodes.push(inv);
+  return nodes;
+}
+
+// Mon profil : ma photo (ou mon initiale), mon pseudo, changer la photo ou le pseudo.
+function myProfileCard(rows, profile) {
+  const card = el('div', 'card social-profile');
+  card.id = 'myProfileCard';
+  const mine = rows.find((r) => r.user_id === profile.user_id) || {};
+  const has = photoPathOk(profile.photo);
+  card.append(avatarEl({ pseudo: profile.pseudo, stats: mine.stats, photo: profile.photo }, 'board-avatar social-profile-avatar'));
+  const info = el('div', 'social-profile-info');
+  const name = el('p', 'social-profile-name');
+  name.append(el('strong', null, profile.pseudo));
+  const rn = el('button', 'onboard-link', 'Changer');
+  rn.type = 'button';
+  rn.id = 'renamePseudo';
+  rn.setAttribute('aria-label', 'Changer de pseudo');
+  name.append(rn);
+  info.append(name, el('span', 'muted small', has ? 'Tes amis voient ta photo, et tout le monde si tu publies en public.' : 'Ajoute une photo : tes amis te reconnaîtront.'));
+  const acts = el('div', 'social-profile-actions');
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.id = 'photoInput';
+  input.className = 'visually-hidden';
+  const pick = el('label', 'btn btn-small');
+  pick.htmlFor = 'photoInput';
+  pick.id = 'photoPick';
+  pick.append(icon('photo'), el('span', null, has ? 'Changer la photo' : 'Ajouter une photo'));
+  acts.append(input, pick);
+  if (has) {
+    const rm = el('button', 'btn btn-small btn-ghost', 'Retirer');
+    rm.type = 'button';
+    rm.id = 'removePhoto';
+    acts.append(rm);
+  }
+  card.append(info, acts);
   return card;
+}
+
+// Pastille d'un joueur : sa photo si elle est chargée, sinon son initiale, entourée de la couleur de sa ceinture.
+function avatarEl(r, cls) {
+  const av = el('span', cls, String(r.pseudo || '?').charAt(0));
+  av.setAttribute('aria-hidden', 'true');
+  const st = r.stats || {};
+  if (st.belt && typeof BELT_COLORS === 'object') av.style.setProperty('--belt', BELT_COLORS[st.belt.belt] || BELT_COLORS.blanche);
+  if (photoPathOk(r.photo)) av.dataset.photo = r.photo;
+  return av;
 }
 
 const DUEL_STATE_TEXT = {
@@ -1076,109 +1456,14 @@ function renderSocial() {
     let rows = loadFriendsCache();
     if (!rows.some((r) => r.user_id === profile.user_id)) rows = [...rows, { user_id: profile.user_id, pseudo: profile.pseudo, stats: myPublicStats() }];
     else rows = rows.map((r) => (r.user_id === profile.user_id ? { ...r, pseudo: profile.pseudo, stats: myPublicStats() } : r));
-    const req = requestsCard();
-    if (req) nodes.push(req);
-    const toShare = shareCard();
-    if (toShare) nodes.push(toShare);
-    nodes.push(feedCard(rows, profile));
-    const lazy = slackersCard(rows, profile);
-    if (lazy) nodes.push(lazy);
-    const board = el('div', 'card social-board');
-    board.append(el('h2', null, 'Classement'));
-    const chips = el('div', 'chips social-metrics');
-    for (const [k, label] of SOCIAL_METRICS) {
-      const c = el('button', 'chip', label);
-      c.type = 'button';
-      c.dataset.metric = k;
-      c.setAttribute('aria-pressed', social.metric === k);
-      chips.append(c);
-    }
-    board.append(chips);
-    const list = leaderboard(rows, profile.user_id, social.metric, week);
-    const ol = el('ol', 'board');
-    ol.id = 'board';
-    ol.append(...list.map(boardRow));
-    // À partir de deux, le podium remplace les trois premières lignes de la liste.
-    if (list.length >= 2) {
-      board.append(podiumEl(list));
-      ol.classList.add('has-podium');
-    }
-    board.append(ol);
-    if (list.length >= 2) board.append(myPlaceEl(list));
-    const friends = rows.filter((r) => r.user_id !== profile.user_id);
-    if (!friends.length) board.append(el('p', 'muted small', 'Tu es seul pour l\'instant : invite un partenaire avec ton code ci-dessous.'));
-    if (social.error) board.append(el('p', 'onboard-error', social.error));
-    nodes.push(board);
-    nodes.push(duelCard(rows, profile));
-
-    const inv = el('div', 'card social-invite');
-    inv.append(el('h2', null, 'Ajouter un ami'));
-    inv.append(el('p', 'muted small', 'Donne ton code ou ton lien à un partenaire : sa demande d\'ami arrivera ici, tu n\'auras qu\'à l\'accepter. Ou entre son code pour lui envoyer une demande.'));
-    const code = el('p', 'friend-code', profile.friend_code);
-    code.id = 'myFriendCode';
-    const share = el('button', 'btn btn-primary', 'Partager mon lien');
-    share.type = 'button';
-    share.id = 'shareFriendLink';
-    inv.append(code, share);
-    const row = el('div', 'social-add');
-    const input = document.createElement('input');
-    input.id = 'friendCodeInput';
-    input.className = 'social-input';
-    input.placeholder = 'Code d\'un ami (OSS-…)';
-    input.autocapitalize = 'characters';
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-    input.maxLength = 12;
-    const add = el('button', 'btn', 'Ajouter');
-    add.type = 'button';
-    add.id = 'addFriendBtn';
-    row.append(input, add);
-    const err = el('p', 'onboard-error');
-    err.id = 'friendError';
-    err.setAttribute('role', 'alert');
-    inv.append(row, err);
-    const sent = (readJson(REQUESTS_KEY) || []).filter((r) => !r.incoming);
-    if (sent.length) {
-      inv.append(el('p', 'friend-h', 'Demandes envoyées'));
-      const ul = el('ul', 'friend-list');
-      ul.id = 'sentRequests';
-      for (const r of sent) {
-        const li = el('li');
-        const cancel = el('button', 'btn btn-small btn-ghost', 'Annuler');
-        cancel.type = 'button';
-        cancel.dataset.cancelRequest = r.user_id;
-        li.append(el('span', null, `${r.pseudo} (en attente)`), cancel);
-        ul.append(li);
-      }
-      inv.append(ul);
-    }
-    nodes.push(inv);
-
-    if (friends.length) {
-      const d = el('details', 'card social-friends');
-      d.append(el('summary', null, `Mes amis (${friends.length})`));
-      const ul = el('ul', 'friend-list');
-      for (const f of friends) {
-        const li = el('li');
-        const rm = el('button', 'btn btn-small btn-ghost hold', 'Retirer');
-        rm.type = 'button';
-        rm.dataset.remove = f.user_id;
-        rm.dataset.pseudo = f.pseudo;
-        li.append(el('span', null, f.pseudo), rm);
-        ul.append(li);
-      }
-      d.append(ul);
-      nodes.push(d);
-    }
-    const me = el('p', 'muted small social-me');
-    me.append(`Ton pseudo : ${profile.pseudo}. `);
-    const rn = el('button', 'onboard-link', 'Changer');
-    rn.type = 'button';
-    rn.id = 'renamePseudo';
-    me.append(rn);
-    nodes.push(me);
+    nodes.push(socialTopBar());
+    if (social.screen === 'classement') nodes.push(...classementScreen(rows, profile, week));
+    else if (social.screen === 'amis') nodes.push(...friendsScreen(rows, profile));
+    else nodes.push(...feedScreen(rows, profile));
   }
+  box.dataset.screen = profile && session && session.user ? (social.screen || 'feed') : 'gate';
   box.replaceChildren(...nodes);
+  hydrateAvatars(box);
 }
 
 // Rafraîchit depuis le serveur (profil, amis, mes chiffres), puis redessine.
@@ -1232,6 +1517,22 @@ function initSocialUI() {
   updateDuelDot();
   box.addEventListener('click', async (e) => {
     const t = e.target;
+    // Menu ouvert : un appui ailleurs le referme.
+    if (social.menuOpen && !t.closest('#socialMenu, #socialMenuBtn')) { social.menuOpen = false; renderSocial(); if (!t.closest('[data-go]')) return; }
+    if (t.closest('#socialMenuBtn')) { social.menuOpen = !social.menuOpen; renderSocial(); return; }
+    if (t.closest('[data-go]') || t.closest('#socialBack')) {
+      const go = t.closest('#socialBack') ? `feed:${social.feedTab}` : t.closest('[data-go]').dataset.go;
+      social.menuOpen = false;
+      social.screen = go.startsWith('feed') ? 'feed' : go;
+      if (go.startsWith('feed:')) social.feedTab = go.slice(5);
+      renderSocial();
+      window.scrollTo({ top: 0 });
+      if (go === 'feed:public') {
+        try { await socialFetchPublic(); } catch { if (!readJson(PUBLIC_FEED_KEY)) writeJson(PUBLIC_FEED_KEY, { rows: [], names: [] }); toast('Pas de connexion : fil de la dernière visite'); }
+        renderSocial();
+      }
+      return;
+    }
     if (t.closest('#socialSignup')) openAccountPage('signup');
     else if (t.closest('#socialLogin')) openAccountPage('login');
     else if (t.closest('[data-audience]')) {
@@ -1373,7 +1674,7 @@ function initSocialUI() {
         if (nb) nb.classList.add('oss-pop');
       }
       try { await socialOss(id, on); } catch { update(!on); renderSocial(); toast('Pas de connexion : « Oss » non envoyé'); }
-    } else if (t.closest('.board-row, .podium-slot[data-user], .feed-row .board-avatar, .feed-text strong')) {
+    } else if (t.closest('.board-row, .podium-slot[data-user], .friend-who, .feed-row .board-avatar, .feed-text strong')) {
       const r = t.closest('[data-user]');
       if (r) openFriendSheet(r.dataset.user);
     } else if (t.closest('[data-duel-answer]')) {
@@ -1404,6 +1705,10 @@ function initSocialUI() {
       const b = t.closest('[data-cancel-request]');
       b.disabled = true;
       try { await socialCancelRequest(b.dataset.cancelRequest); toast('Demande annulée'); renderSocial(); } catch { b.disabled = false; toast('Pas de connexion : réessaie plus tard'); }
+    } else if (t.closest('#removePhoto')) {
+      t.closest('#removePhoto').disabled = true;
+      try { await socialRemovePhoto(); toast('Photo retirée'); } catch { toast('Pas de connexion : réessaie plus tard'); }
+      renderSocial();
     } else if (t.closest('#renamePseudo')) {
       const next = prompt('Nouveau pseudo (3 à 20 caractères)', loadProfile().pseudo);
       if (next == null) return;
@@ -1448,6 +1753,30 @@ function initSocialUI() {
         document.getElementById('duelError').textContent = ex.info ? 'Impossible de lancer ce défi (vous êtes toujours amis ?).' : 'Pas de connexion : réessaie quand tu as du réseau.';
       }
     }
+  });
+  // Photo de profil choisie : recadrée, réduite, envoyée.
+  box.addEventListener('change', async (e) => {
+    if (e.target.id !== 'photoInput') return;
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) { toast('Choisis une image'); return; }
+    const pick = document.getElementById('photoPick');
+    if (pick && typeof setBusy === 'function') setBusy(pick, true);
+    try { await socialSetPhoto(file); toast('Photo enregistrée'); } catch (ex) { toast(ex.info ? 'Envoi impossible : réessaie plus tard' : 'Pas de connexion : réessaie plus tard'); }
+    if (pick && typeof setBusy === 'function') setBusy(pick, false);
+    renderSocial();
+  });
+  // Recherche d'amis : on filtre la liste sans tout redessiner (le clavier reste ouvert).
+  box.addEventListener('input', (e) => {
+    if (e.target.id !== 'friendSearch') return;
+    social.query = e.target.value;
+    let any = false;
+    for (const li of box.querySelectorAll('#friendList .friend-item')) {
+      li.hidden = !friendMatches(li.dataset.pseudo, social.query);
+      any = any || !li.hidden;
+    }
+    const none = document.getElementById('friendNoMatch');
+    if (none) none.hidden = any;
   });
   box.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.closest('.board-row, .podium-slot[data-user]')) { e.preventDefault(); openFriendSheet(e.target.closest('.board-row, .podium-slot[data-user]').dataset.user); return; }

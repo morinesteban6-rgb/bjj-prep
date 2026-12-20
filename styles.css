@@ -1904,3 +1904,87 @@ dialog.grow-in { animation: grow-in .42s cubic-bezier(.2, 1.1, .35, 1); }
 .slacker-nudge:not(:disabled) .slacker-flemme { animation: flemme-wiggle 2.4s ease-in-out infinite; display: inline-block; }
 @keyframes flemme-wiggle { 0%, 82%, 100% { transform: rotate(0); } 86% { transform: rotate(-6deg); } 92% { transform: rotate(5deg); } }
 @media (prefers-reduced-motion: reduce) { .slacker-nudge .slacker-flemme { animation: none !important; } }
+
+/* Étape 114 : social en trois écrans (fil, classements, amis) et publications en cartes */
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.social-top { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; }
+.social-menu-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 4px; border: 0; background: none; cursor: pointer;
+  color: var(--ring); font-family: var(--font-display); font-weight: 800; font-size: 1.9rem; text-transform: uppercase; letter-spacing: .01em;
+}
+.social-chevron { font-size: 1.3rem; transform: translateY(-4px); transition: transform .2s; color: var(--muted); }
+.social-menu-btn[aria-expanded="true"] .social-chevron { transform: translateY(2px) rotate(180deg); }
+.social-menu {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; min-width: 230px; padding: 6px; border-radius: 18px;
+  background: var(--surface); box-shadow: 0 16px 40px rgba(0, 0, 0, .45), 0 0 0 1px var(--line);
+  transform-origin: top left; animation: menu-in .18s ease-out;
+}
+@keyframes menu-in { from { transform: scale(.92); opacity: 0; } }
+.social-menu-item {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 14px; border: 0; border-radius: 12px;
+  background: none; color: var(--text); font: inherit; font-size: 1.15rem; font-weight: 600; cursor: pointer; text-align: left;
+}
+.social-menu-item svg { width: 26px; height: 26px; color: var(--ring); }
+.social-menu-item[aria-current="true"] { background: var(--surface-2); }
+.social-friends-btn {
+  position: relative; width: 48px; height: 48px; display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: var(--surface); color: var(--ring); cursor: pointer;
+}
+.social-friends-btn svg { width: 26px; height: 26px; }
+.social-badge {
+  position: absolute; top: -2px; right: -2px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+  background: var(--gold); color: #1a1530; font-size: .75rem; font-weight: 800; display: grid; place-items: center;
+}
+.social-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 6px; border: 0; border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.social-back svg { width: 20px; height: 20px; }
+.social-top-title { margin: 0 auto 0 0; font-size: 1.4rem; }
+.social-banner {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 10px 14px; border: 0; border-radius: 16px;
+  background: var(--gold); color: #1a1530; font: inherit; font-weight: 800; cursor: pointer; text-align: left;
+}
+.social-banner svg { width: 22px; height: 22px; flex: none; }
+.social-empty { text-align: center; }
+.social-invite-cta { text-align: center; display: flex; flex-direction: column; gap: 10px; }
+.social-invite-cta h2 { margin: 0; }
+.social-invite-cta p { margin: 0; }
+
+ul.feed.social-feed { gap: 14px; margin: 0; }
+.post { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 12px; border-top: 0 !important; padding: 14px 16px; }
+.post-head { justify-items: start; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.post-avatar { width: 48px; height: 48px; font-size: 1.3rem; cursor: pointer; }
+.post-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.post-who .feed-text strong { font-size: 1.05rem; }
+.post .feed-aud { margin: 0; }
+.post-title { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 1.25rem; line-height: 1.2; }
+.post-badge { width: 26px; height: 26px; color: var(--gold); flex: none; }
+.post-stats { display: flex; flex-wrap: wrap; gap: 8px 22px; }
+.post-stat { display: flex; flex-direction: column; gap: 2px; }
+.post-stat-label { color: var(--muted); font-size: .85rem; }
+.post-stat-value { font-family: var(--font-num); font-weight: 800; font-size: 1.35rem; }
+.post-foot { display: flex; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.post-foot .oss-count { text-align: left; min-width: 0; }
+
+.social-friends { display: flex; flex-direction: column; gap: 12px; }
+.social-search { width: 100%; }
+.friend-list li.friend-item { display: block; border-radius: 16px; background: var(--surface-2); overflow: hidden; }
+.friend-list li.friend-item[hidden] { display: none; }
+.friend-top { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 12px; }
+.friend-who { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.friend-who .board-name, .friend-who .board-sub { max-width: 100%; }
+.friend-list { gap: 10px; }
+.friend-actions { display: grid; gap: 8px; }
+.friend-code-row { margin: 0 0 4px; }
+.friend-code-row .friend-code { font-size: 1.05rem; margin: 0; display: inline; }
+
+/* Étape 115 : vraie photo de profil */
+.has-photo { position: relative; overflow: hidden; color: transparent; }
+.avatar-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.social-profile { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; text-align: left; }
+.social-profile-avatar { width: 72px; height: 72px; font-size: 1.8rem; }
+.social-profile-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.social-profile-name { margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.social-profile-name strong { font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; }
+.social-profile-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.social-profile-actions .btn { flex: 1; justify-content: center; white-space: nowrap; }
+.social-profile-actions .btn { display: inline-flex; align-items: center; gap: 6px; }
+#photoInput:focus-visible + #photoPick { outline: 3px solid var(--ring); outline-offset: 2px; }

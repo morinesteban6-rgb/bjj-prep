@@ -528,6 +528,10 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => { const l = leaderboard([{ user_id: 'a', pseudo: 'A', stats: { flame: 5 } }, { user_id: 'b', pseudo: 'B', stats: { flame: 9 } }], 'a', 'flame', 'w'); return [podiumSlots(l).map((r) => r && r.id), myPlace(l)]; }), [['a', 'b', null], { rank: 2, top: 100 }]);
     // Étape 113 : « Flemme ! » à partir de 3 jours sans séance.
     assert.strictEqual(await page.evaluate(() => slackers([{ user_id: 'x', pseudo: 'X', stats: { lastDay: '2000-01-01' } }], 'me').length), 1);
+    // Étape 114 : posts en cartes et recherche d'amis.
+    assert.deepStrictEqual(await page.evaluate(() => [postView({ kind: 'mat', payload: { type: 'cours', minutes: 90, rounds: 5 } }).title, friendMatches('Léa_BJJ', 'LEA')]), ['Cours de JJB', true]);
+    // Étape 115 : photo de profil (chemin dans son dossier, carré centré de 256 px).
+    assert.deepStrictEqual(await page.evaluate(() => [photoPathOk('0b9c2f3e-1a2b-4c5d-8e9f-0123456789ab/a1.jpg'), photoPathOk('../a.jpg'), cropSquare(1000, 500).size]), [true, false, 256]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
