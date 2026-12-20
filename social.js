@@ -67,6 +67,7 @@ function publicStats(s, history, mats, today = new Date(), chests = null) {
     medals: state.medals.filter((m) => m.earned).map((m) => m.id),
     cards: { total: cards.length, rare: count('rare'), epique: count('epique'), legendaire: count('legendaire') },
     outfit: chests && typeof chestOutfit === 'function' ? chestOutfit(chests) : null,
+    banner: chests && chests.banner ? chests.banner : null,
     avatar: s.avatar && typeof sanitizeAvatar === 'function' ? sanitizeAvatar(s.avatar, chests && typeof ownedItems === 'function' ? ownedItems(chests) : []) : null,
   };
 }
@@ -824,6 +825,8 @@ function openFriendSheet(userId) {
   const nodes = [];
   const fig = el('div', 'friend-figure');
   fig.innerHTML = mascotSvg(row.stats && row.stats.avatar, p.beltId, (row.stats && row.stats.outfit) || null, 'victoire', `Personnage de ${row.pseudo}`);
+  const banner = row.stats && typeof row.stats.banner === 'string' && typeof bannerSvg === 'function' ? bannerSvg(row.stats.banner) : '';
+  if (banner) { fig.classList.add('has-banner'); fig.insertAdjacentHTML('afterbegin', banner); }
   const name = el('h2', 'friend-name', isMe ? `${row.pseudo} (toi)` : row.pseudo);
   name.id = 'friendSheetName';
   name.tabIndex = -1;

@@ -1740,3 +1740,17 @@ body.sheet-open { overflow: hidden; }
 .restore-flame svg { width: 100%; height: 100%; }
 .boost-badge { background: color-mix(in srgb, var(--ring) 22%, var(--surface-2)); }
 .flame-restore { width: 100%; margin-top: 6px; }
+
+/* Étape 102 : bannières de profil */
+.banner-svg { display: block; width: 100%; height: 100%; }
+.shop-figure.is-banner { height: 128px; overflow: hidden; padding: 0; }
+.shop-figure > .banner-svg { height: 100%; }
+.profile-hero .hero-banner { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.profile-hero .hero-banner::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15, 16, 34, .05) 0%, rgba(15, 16, 34, .45) 55%, var(--surface) 100%); }
+.profile-hero.has-banner::before { display: none; }
+.profile-hero > .hero-figure, .profile-hero > .hero-info, .profile-hero > .hero-belt { position: relative; z-index: 1; }
+.profile-hero > .hero-gear { z-index: 2; }
+.profile-hero.has-banner .hero-name, .profile-hero.has-banner .belt-title { text-shadow: 0 1px 6px rgba(0, 0, 0, .55); }
+.friend-figure.has-banner { position: relative; overflow: hidden; border-radius: var(--radius); width: 100%; padding: 6px 0 0; display: flex; justify-content: center; }
+.friend-figure.has-banner .banner-svg { position: absolute; inset: 0; }
+.friend-figure.has-banner .figure { position: relative; }

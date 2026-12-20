@@ -502,6 +502,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => { const s = ensureOffers(sanitizeChests(null), new Date(2026, 11, 20)); return [s.offers.reg.length, s.offers.pro.length, OFFER_REROLL, offerPrice('gi_or', 50)]; }), [2, 2, 100, 4000]);
     // Étape 101 : boosts (gourde x2 / x3 pour la prochaine activité, rallumer la flamme).
     assert.deepStrictEqual(await page.evaluate(() => [BOOSTS.x2.price, BOOSTS.x3.price, activityMult({ date: '2026-12-10', boost: 3 }), takeBoost(activateBoost(buyBoost(sanitizeChests(null), 0, 2000, 'x2'), 'x2')).mult]), [600, 1000, 3, 2]);
+    // Étape 102 : bannières de profil (9 décors dessinés, dans les coffres et la boutique).
+    assert.deepStrictEqual(await page.evaluate(() => [SHOP_ITEMS.filter((i) => i.kind === 'banner').length, bannerSvg('ban_podium').startsWith('<svg'), WEARABLE.includes('banner')]), [9, true, true]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
