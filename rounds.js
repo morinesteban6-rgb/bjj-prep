@@ -234,7 +234,7 @@ function initRoundsUI() {
     renderRounds();
   });
   document.getElementById('roundsStop').addEventListener('click', () => {
-    if (!roundsRun || !confirm('Arrêter le chrono ?')) return;
+    if (!roundsRun || !holdOk(document.getElementById('roundsStop'), 'Arrêter le chrono ?')) return;
     finishRounds(roundsNow().done);
   });
   document.getElementById('roundsAgain').addEventListener('click', () => {

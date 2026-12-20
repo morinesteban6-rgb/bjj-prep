@@ -1020,7 +1020,7 @@ function renderSocial() {
       const ul = el('ul', 'friend-list');
       for (const f of friends) {
         const li = el('li');
-        const rm = el('button', 'btn btn-small btn-ghost', 'Retirer');
+        const rm = el('button', 'btn btn-small btn-ghost hold', 'Retirer');
         rm.type = 'button';
         rm.dataset.remove = f.user_id;
         rm.dataset.pseudo = f.pseudo;
@@ -1190,7 +1190,7 @@ function initSocialUI() {
       }
     } else if (t.closest('[data-remove]')) {
       const b = t.closest('[data-remove]');
-      if (!confirm(`Retirer ${b.dataset.pseudo} de tes amis ?`)) return;
+      if (!holdOk(b, `Retirer ${b.dataset.pseudo} de tes amis ?`)) return;
       try {
         await socialRemoveFriend(b.dataset.remove);
         writeJson(FRIENDS_KEY, loadFriendsCache().filter((r) => r.user_id !== b.dataset.remove));

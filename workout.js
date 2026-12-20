@@ -267,9 +267,9 @@ function setFeedback() {
   setTimeout(() => ono.remove(), 700);
 }
 
-function abandonWorkout() {
+function abandonWorkout(btn) {
   const empty = !wo.items.some((it) => it.log.length);
-  if (!empty && !confirm('Supprimer cette séance sans l\'enregistrer ?')) return;
+  if (!empty && !holdOk(btn, 'Supprimer cette séance sans l\'enregistrer ?')) return;
   wo = null;
   saveCurrent();
   showView('seance');
@@ -587,7 +587,7 @@ function renderWorkout() {
     card.append(note);
     const save = iconEl('button', 'btn btn-primary', 'check', 'Enregistrer la séance');
     save.dataset.act = 'save';
-    const drop = el('button', 'btn btn-ghost', 'Supprimer sans enregistrer');
+    const drop = el('button', 'btn btn-ghost hold', 'Supprimer sans enregistrer');
     drop.dataset.act = 'abandon';
     nodes.push(card, save);
     if (wo.last) nodes.push(undoButton());
@@ -800,7 +800,7 @@ function initWorkoutUI() {
         saveToHistory();
         break;
       case 'abandon':
-        abandonWorkout();
+        abandonWorkout(btn);
         break;
     }
   });

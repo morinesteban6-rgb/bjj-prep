@@ -141,7 +141,7 @@ function renderTemplates() {
     const edit = el('button', 'btn btn-small', 'Modifier');
     edit.dataset.tplEdit = t.id;
     edit.setAttribute('aria-label', `Modifier ${t.name}`);
-    const del = el('button', 'btn btn-ghost btn-small', 'Supprimer');
+    const del = el('button', 'btn btn-ghost btn-small hold', 'Supprimer');
     del.dataset.tplDelete = t.id;
     del.setAttribute('aria-label', `Supprimer ${t.name}`);
     actions.append(edit, del);
@@ -268,7 +268,7 @@ function initTemplatesUI() {
     }
     const del = e.target.closest('[data-tpl-delete]');
     if (del) {
-      if (!confirm('Supprimer cette séance perso ? Ton historique est gardé.')) return;
+      if (!holdOk(del, 'Supprimer cette séance perso ? Ton historique est gardé.')) return;
       deleteTemplate(del.dataset.tplDelete);
       toast('Séance supprimée');
       renderTemplates();

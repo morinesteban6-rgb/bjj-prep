@@ -242,7 +242,7 @@ async function waitForServer(url) {
     await page.selectOption('#tplAdd', 'planche');
     await page.click('#tplSave');
     assert.match(await page.textContent('#tplList'), /Grip.*1 exercice/);
-    await page.click('[data-tpl-delete]');
+    await page.click('[data-tpl-delete]', { delay: 1100 });
     assert.strictEqual(await page.locator('.tpl-card').count(), 0);
     await page.evaluate(() => showView('historique'));
     // Semaine légère : pas proposée sans 5 semaines bien remplies.
@@ -508,6 +508,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [SHOP_ITEMS.filter((i) => i.kind === 'frame').length, (frameSvg('cadre_ceinture', { color: '#1d3bff', stripes: 2 }).match(/stroke-width="4"/g) || []).length, WEARABLE.includes('frame')]), [8, 2, true]);
     // Étape 104 : thèmes de l'appli (10 thèmes, appliqués à toute l'appli).
     assert.deepStrictEqual(await page.evaluate(() => { const n = SHOP_ITEMS.filter((i) => i.kind === 'theme').length; applyTheme('theme_menthe'); const a = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); applyTheme(loadChests().theme); return [n, a, WEARABLE.includes('theme')]; }), [10, '#12805a', true]);
+    // Étape 105 : maintenir pour confirmer (un simple tap ne supprime rien, le clavier garde la question).
+    assert.deepStrictEqual(await page.evaluate(() => [holdDecision({ held: false, detail: 1 }), holdDecision({ held: false, detail: 0 }), holdDecision({ held: true, detail: 0 })]), ['hint', 'ask', 'go']);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

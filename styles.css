@@ -1769,3 +1769,14 @@ body.sheet-open { overflow: hidden; }
 .theme-sw-lines span { height: 4px; border-radius: 2px; }
 .theme-sw-lines span:last-child { width: 65%; }
 .theme-sw-btn { margin-top: auto; border-radius: 8px; padding: 6px 0; text-align: center; font-size: .72rem; font-weight: 800; }
+
+/* Étape 105 : maintenir pour confirmer (le bouton se remplit tant que le doigt reste dessus) */
+.hold { position: relative; overflow: hidden; isolation: isolate; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.hold::before { content: ""; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--danger) 42%, transparent); transform: scaleX(0); transform-origin: left center; transition: transform .28s var(--ease); }
+.hold.is-holding::before { transform: scaleX(1); transition: transform var(--hold-ms, 900ms) linear; }
+.hold.is-held::before { transform: scaleX(1); background: color-mix(in srgb, var(--danger) 60%, transparent); }
+.hold.is-held { animation: hold-pop .4s var(--ease); }
+.hold.hold-nudge { animation: hold-nudge .38s var(--ease); }
+@keyframes hold-pop { 40% { transform: scale(1.05); } }
+@keyframes hold-nudge { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+@media (prefers-reduced-motion: reduce) { .hold.is-held, .hold.hold-nudge { animation: none; } }

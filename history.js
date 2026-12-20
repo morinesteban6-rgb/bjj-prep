@@ -573,7 +573,7 @@ function renderMatItem(m) {
   const edit = el('button', 'btn btn-small', 'Modifier');
   edit.dataset.editMat = m.id;
   edit.setAttribute('aria-label', 'Modifier cet entraînement');
-  const del = el('button', 'btn btn-ghost btn-small', 'Supprimer');
+  const del = el('button', 'btn btn-ghost btn-small hold', 'Supprimer');
   del.dataset.deleteMat = m.id;
   del.setAttribute('aria-label', 'Supprimer cet entraînement');
   actions.append(edit, del);
@@ -610,7 +610,7 @@ function renderSessionList(history, mats = []) {
     const again = el('button', 'btn btn-small', 'Refaire');
     again.dataset.repeatSession = h.id;
     again.setAttribute('aria-label', 'Refaire cette séance');
-    const del = el('button', 'btn btn-ghost btn-small', 'Supprimer');
+    const del = el('button', 'btn btn-ghost btn-small hold', 'Supprimer');
     del.dataset.deleteSession = h.id;
     del.setAttribute('aria-label', 'Supprimer cette séance');
     const keep = el('button', 'btn btn-small', 'Garder');
@@ -670,7 +670,7 @@ function initHistoryUI() {
     }
     const bm = e.target.closest('[data-delete-mat]');
     if (bm) {
-      if (!confirm('Supprimer définitivement cet entraînement de JJB ?')) return;
+      if (!holdOk(bm, 'Supprimer définitivement cet entraînement de JJB ?')) return;
       try {
         deleteMat(bm.dataset.deleteMat);
         toast('Entraînement supprimé');
@@ -682,7 +682,7 @@ function initHistoryUI() {
     }
     const b = e.target.closest('[data-delete-session]');
     if (!b) return;
-    if (!confirm('Supprimer définitivement cette séance de l\'historique ?')) return;
+    if (!holdOk(b, 'Supprimer définitivement cette séance de l\'historique ?')) return;
     const h = loadHistory().filter((x) => x.id !== b.dataset.deleteSession);
     try {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
