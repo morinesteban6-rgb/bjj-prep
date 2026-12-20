@@ -538,6 +538,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => { const p = buildPost(null, ['0b9c2f3e-1a2b-4c5d-8e9f-0123456789ab/a.jpg'], ' Oss ', 0, 0); return [p.kind, p.payload.caption, composerReady({ item: null, photos: 0 })]; }), ['photo', 'Oss', false]);
     // Étape 118 : bouton Poster (dernière séance, dernier succès, libre).
     assert.deepStrictEqual(await page.evaluate(() => { const c = postChoices([{ key: 'm:1', kind: 'mat', at: 1, payload: {} }, { key: 'belt:2', kind: 'belt', at: 1, payload: {} }], ['belt:2']); return [c.session.state, c.win.state]; }), ['new', 'shared']);
+    // Étape 119 : réactions selfie et commentaires.
+    assert.deepStrictEqual(await page.evaluate(() => [commentOk('  a  b '), commentOk('   '), realmojiRow([], 'x').mine, canDeleteComment({ user_id: 'a' }, { user_id: 'b' }, 'b')]), ['a b', null, null, true]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

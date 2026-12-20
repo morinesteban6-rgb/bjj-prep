@@ -18,6 +18,7 @@ const DUELS_KEY = 'bjjprep.duels';
 const REQUESTS_KEY = 'bjjprep.friendRequests';
 const NUDGED_KEY = 'bjjprep.nudged';
 const HIDDEN_KEY = 'bjjprep.hiddenPosts';
+const HIDDEN_COMMENTS_KEY = 'bjjprep.hiddenComments';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sans I, O, 0, 1 : faciles à lire et à dicter
 
 function pseudoOk(v) {
@@ -171,6 +172,30 @@ function storyPeople(rows, myId, now = Date.now()) {
     seen.push(a.user_id);
   }
   return seen.slice(0, 12);
+}
+
+// Commentaires : 280 caractères, les 2 derniers visibles tant qu'on n'a pas tout ouvert.
+const COMMENT_MAX = 280;
+function commentOk(text) {
+  const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, COMMENT_MAX);
+  return t || null;
+}
+function commentsView(comments, open) {
+  const list = [...(comments || [])].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+  if (open || list.length <= 2) return { shown: list, more: 0 };
+  return { shown: list.slice(-2), more: list.length - 2 };
+}
+function canDeleteComment(c, post, myId) {
+  return c.user_id === myId || post.user_id === myId;
+}
+// Réactions selfie : la mienne d'abord, 5 visibles, le reste en « +N ».
+const REALMOJI_KINDS = [['oss', 'Oss', 'like'], ['feu', 'Ça chauffe', 'flamme'], ['fort', 'Costaud', 'force'], ['bravo', 'Bravo', 'fete'], ['record', 'Record', 'record']];
+const REALMOJI_SHOWN = 5;
+function realmojiRow(list, myId) {
+  const ok = (list || []).filter((r) => REALMOJI_KINDS.some(([k]) => k === r.kind) && photoPathOk(r.photo) && r.photo.startsWith(r.user_id + '/'));
+  const mine = ok.find((r) => r.user_id === myId) || null;
+  const ordered = mine ? [mine, ...ok.filter((r) => r !== mine)] : ok;
+  return { mine, shown: ordered.slice(0, REALMOJI_SHOWN), more: Math.max(0, ordered.length - REALMOJI_SHOWN) };
 }
 
 // Publications que j'ai masquées (ou signalées) : elles ne s'affichent plus chez moi.
@@ -709,12 +734,102 @@ async function socialSetVisibility(id, visibility) {
   await supaFetch(`/rest/v1/activities?id=eq.${Number(id)}`, { method: 'PATCH', token: t.token, headers: { Prefer: 'return=minimal' }, body: { visibility } });
 }
 
+// Posts avec leurs Oss, réactions selfie et commentaires. Si le serveur n'a pas encore les réactions
+// et commentaires (SQL pas recollé), on lit le fil sans eux plutôt que de tout casser.
+const FEED_SELECT = 'id,user_id,kind,payload,visibility,created_at,reactions(user_id)';
+const FEED_SELECT_FULL = `${FEED_SELECT},realmojis(user_id,pseudo,kind,photo),comments(id,user_id,pseudo,body,created_at)`;
+let feedFull = true;
+async function feedQuery(filter, token) {
+  if (feedFull) {
+    try {
+      return await supaFetch(`/rest/v1/activities?select=${FEED_SELECT_FULL}&${filter}`, { token });
+    } catch (ex) {
+      if (!(ex.status === 400 && ex.info)) throw ex;
+      feedFull = false;
+    }
+  }
+  return supaFetch(`/rest/v1/activities?select=${FEED_SELECT}&${filter}`, { token });
+}
+
+// Change un post dans les fils gardés (Amis et Découverte).
+function patchActivity(id, fn) {
+  const fix = (a) => (a.id === id ? fn(a) : a);
+  writeJson(FEED_KEY, (readJson(FEED_KEY) || []).map(fix));
+  const pub = readJson(PUBLIC_FEED_KEY);
+  if (pub) writeJson(PUBLIC_FEED_KEY, { ...pub, rows: (pub.rows || []).map(fix) });
+}
+
+async function socialComment(id, text) {
+  const t = await socialToken();
+  const body = commentOk(text);
+  if (!t || !body) return null;
+  const rows = await supaFetch('/rest/v1/comments', { method: 'POST', token: t.token, headers: { Prefer: 'return=representation' }, body: { activity_id: id, body } });
+  const c = rows && rows[0] ? rows[0] : { id: Date.now(), user_id: t.id, pseudo: (loadProfile() || {}).pseudo || '?', body, created_at: new Date().toISOString() };
+  patchActivity(id, (a) => ({ ...a, comments: [...(a.comments || []), { id: c.id, user_id: c.user_id, pseudo: c.pseudo, body: c.body, created_at: c.created_at }] }));
+  return c;
+}
+
+async function socialDeleteComment(id, commentId) {
+  const t = await socialToken();
+  if (!t) return;
+  await supaFetch(`/rest/v1/comments?id=eq.${Number(commentId)}`, { method: 'DELETE', token: t.token });
+  patchActivity(id, (a) => ({ ...a, comments: (a.comments || []).filter((c) => c.id !== commentId) }));
+}
+
+async function socialReportComment(commentId) {
+  const t = await socialToken();
+  if (!t) return;
+  try {
+    await supaFetch('/rest/v1/comment_reports', { method: 'POST', token: t.token, headers: { Prefer: 'return=minimal' }, body: { comment_id: commentId } });
+  } catch (ex) {
+    if (!(ex.status === 409 || (ex.info && ex.info.code === '23505'))) throw ex;
+  }
+  writeJson(HIDDEN_COMMENTS_KEY, [...(readJson(HIDDEN_COMMENTS_KEY) || []).filter((x) => x !== commentId), commentId].slice(-500));
+}
+
+// Réaction selfie : la photo (carré 256 px) dans le stockage « posts », puis la réaction (une par post).
+async function socialRealmoji(id, kind, file) {
+  const t = await socialToken();
+  if (!t) return;
+  const blob = await imageToJpeg(file);
+  const path = newPhotoPath(t.id);
+  const res = await fetch(`${SUPA_URL}/storage/v1/object/posts/${path}`, { method: 'POST', headers: storageHeaders(t, { 'Content-Type': 'image/jpeg' }), body: blob });
+  if (!res.ok) { const e = new Error('upload'); e.info = { status: res.status, storage: true }; throw e; }
+  photoUrls.set(`posts:${path}`, Promise.resolve(URL.createObjectURL(blob)));
+  const a = myPostAny(id);
+  const old = a && (a.realmojis || []).find((r) => r.user_id === t.id);
+  try {
+    await supaFetch('/rest/v1/realmojis?on_conflict=activity_id,user_id', { method: 'POST', token: t.token, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: { activity_id: id, kind, photo: path } });
+  } catch (ex) {
+    fetch(`${SUPA_URL}/storage/v1/object/posts/${path}`, { method: 'DELETE', headers: storageHeaders(t) }).catch(() => {});
+    throw ex;
+  }
+  const mine = { user_id: t.id, pseudo: (loadProfile() || {}).pseudo || '?', kind, photo: path };
+  patchActivity(id, (x) => ({ ...x, realmojis: [...(x.realmojis || []).filter((r) => r.user_id !== t.id), mine] }));
+  if (old && photoPathOk(old.photo) && old.photo !== path) fetch(`${SUPA_URL}/storage/v1/object/posts/${old.photo}`, { method: 'DELETE', headers: storageHeaders(t) }).catch(() => {});
+}
+
+async function socialRemoveRealmoji(id) {
+  const t = await socialToken();
+  if (!t) return;
+  const a = myPostAny(id);
+  const old = a && (a.realmojis || []).find((r) => r.user_id === t.id);
+  await supaFetch(`/rest/v1/realmojis?activity_id=eq.${Number(id)}&user_id=eq.${t.id}`, { method: 'DELETE', token: t.token });
+  patchActivity(id, (x) => ({ ...x, realmojis: (x.realmojis || []).filter((r) => r.user_id !== t.id) }));
+  if (old && photoPathOk(old.photo)) fetch(`${SUPA_URL}/storage/v1/object/posts/${old.photo}`, { method: 'DELETE', headers: storageHeaders(t) }).catch(() => {});
+}
+
+function myPostAny(id) {
+  const pub = readJson(PUBLIC_FEED_KEY) || {};
+  return [...(readJson(FEED_KEY) || []), ...(pub.rows || [])].find((a) => a.id === id);
+}
+
 // Fil « Amis » : mes publications et celles de mes amis (50 dernières), avec leurs « Oss ».
 async function socialFetchFeed() {
   const t = await socialToken();
   if (!t) return [];
   const ids = [t.id, ...loadFriendsCache().map((r) => r.user_id)].slice(0, 201);
-  const rows = await supaFetch(`/rest/v1/activities?select=id,user_id,kind,payload,visibility,created_at,reactions(user_id)&user_id=in.(${ids.join(',')})&order=created_at.desc&limit=50`, { token: t.token });
+  const rows = await feedQuery(`user_id=in.(${ids.join(',')})&order=created_at.desc&limit=50`, t.token);
   writeJson(FEED_KEY, rows || []);
   return rows || [];
 }
@@ -723,7 +838,7 @@ async function socialFetchFeed() {
 async function socialFetchPublic() {
   const t = await socialToken();
   if (!t) return null;
-  const rows = await supaFetch('/rest/v1/activities?select=id,user_id,kind,payload,visibility,created_at,reactions(user_id)&visibility=eq.public&order=created_at.desc&limit=50', { token: t.token }) || [];
+  const rows = await feedQuery('visibility=eq.public&order=created_at.desc&limit=50', t.token) || [];
   const known = new Set([t.id, ...loadFriendsCache().map((r) => r.user_id)]);
   const unknown = [...new Set(rows.map((a) => a.user_id).filter((id) => !known.has(id)))];
   const names = unknown.length ? await supaFetch('/rest/v1/rpc/public_names', { method: 'POST', token: t.token, body: { ids: unknown } }) || [] : [];
@@ -885,7 +1000,7 @@ async function socialRemoveFriend(id) {
 /* ---------- Écran Amis ---------- */
 
 const SOCIAL_METRICS = [['xpWeek', 'XP'], ['daysWeek', 'Jours'], ['flame', 'Série'], ['xp', 'Ceinture']];
-const social = { metric: 'xpWeek', feedTab: 'amis', screen: 'feed', query: '', menuOpen: false, menuPost: null, loading: false, error: '' };
+const social = { metric: 'xpWeek', feedTab: 'amis', screen: 'feed', query: '', menuOpen: false, menuPost: null, reactPost: null, reactKind: null, openComments: null, drafts: {}, sending: false, loading: false, error: '' };
 
 function metricText(metric, v, stats = {}) {
   if (metric === 'xpWeek') return `${v} XP`;
@@ -1051,9 +1166,18 @@ function feedRow(a, names, myId, now) {
     b.type = 'button';
     b.dataset.oss = a.id;
     b.setAttribute('aria-pressed', mine);
-    foot.append(b);
+    const react = el('button', 'react-btn' + (social.reactPost === a.id ? ' is-open' : ''));
+    react.type = 'button';
+    react.dataset.react = a.id;
+    react.setAttribute('aria-expanded', String(social.reactPost === a.id));
+    react.append(icon('photo'), el('span', null, 'Réagir'));
+    foot.append(b, react);
   }
+  const rm = realmojiRow(a.realmojis, myId);
+  if (rm.shown.length) li.append(realmojiEl(rm));
   li.append(foot);
+  if (a.user_id !== myId && social.reactPost === a.id) li.append(reactPanel(a, rm.mine));
+  li.append(commentsEl(a, myId));
   return li;
 }
 
@@ -1084,6 +1208,113 @@ function postPhotosEl(a, photos, mine) {
     wrap.append(n);
   }
   return wrap;
+}
+
+// Réactions selfie sous le post : petits ronds avec la tête de chacun et le badge de sa réaction.
+function realmojiEl(rm) {
+  const row = el('div', 'realmojis');
+  row.setAttribute('role', 'list');
+  row.setAttribute('aria-label', 'Réactions');
+  for (const r of rm.shown) {
+    const k = REALMOJI_KINDS.find(([x]) => x === r.kind);
+    const b = el('span', 'realmoji' + (r === rm.mine ? ' is-mine' : ''));
+    b.setAttribute('role', 'listitem');
+    b.setAttribute('aria-label', `${r.pseudo || '?'} : ${k[1]}`);
+    b.title = `${r.pseudo || '?'} : ${k[1]}`;
+    const face = el('span', 'realmoji-face', String(r.pseudo || '?').charAt(0));
+    face.dataset.postPhoto = r.photo;
+    const badge = el('span', `realmoji-badge realmoji-${r.kind}`);
+    badge.append(icon(k[2]));
+    b.append(face, badge);
+    row.append(b);
+  }
+  if (rm.more) row.append(el('span', 'realmoji-more', `+${rm.more}`));
+  return row;
+}
+
+// Choix de la réaction : on touche une réaction, la caméra avant s'ouvre.
+function reactPanel(a, mine) {
+  const p = el('div', 'react-panel');
+  p.append(el('p', 'react-title', mine ? 'Change ta réaction ou retire-la' : 'Réagis avec ta tête : choisis, puis prends un selfie'));
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.setAttribute('capture', 'user');
+  input.id = `realmojiFile-${a.id}`;
+  input.className = 'visually-hidden';
+  input.dataset.realmojiFor = a.id;
+  const kinds = el('div', 'react-kinds');
+  for (const [k, label, ico] of REALMOJI_KINDS) {
+    const l = el('label', `react-kind realmoji-${k}` + (mine && mine.kind === k ? ' is-on' : ''));
+    l.htmlFor = input.id;
+    l.dataset.reactKind = k;
+    l.append(icon(ico), el('span', null, label));
+    kinds.append(l);
+  }
+  p.append(input, kinds);
+  if (mine) {
+    const rm = el('button', 'btn btn-small btn-ghost', 'Retirer ma réaction');
+    rm.type = 'button';
+    rm.dataset.unreact = a.id;
+    p.append(rm);
+  }
+  return p;
+}
+
+// Commentaires sous le post : les 2 derniers, « Voir les N commentaires », et un champ pour écrire.
+function commentsEl(a, myId) {
+  const box = el('div', 'post-comments');
+  const hidden = new Set(readJson(HIDDEN_COMMENTS_KEY) || []);
+  const list = (a.comments || []).filter((c) => !hidden.has(c.id) && typeof c.body === 'string');
+  const v = commentsView(list, social.openComments === a.id);
+  if (v.more) {
+    const more = el('button', 'comments-more', v.more + 2 > 2 ? `Voir les ${list.length} commentaires` : 'Voir les commentaires');
+    more.type = 'button';
+    more.dataset.openComments = a.id;
+    box.append(more);
+  }
+  if (v.shown.length) {
+    const ul = el('ul', 'comment-list');
+    for (const c of v.shown) {
+      const li = el('li', 'comment');
+      const txt = el('p', 'comment-text');
+      txt.append(el('strong', null, c.user_id === myId ? `${c.pseudo} (toi)` : String(c.pseudo || '?')), ' ', String(c.body).slice(0, COMMENT_MAX));
+      li.append(txt, el('span', 'comment-time', timeAgo(Date.parse(c.created_at), Date.now())));
+      if (canDeleteComment(c, a, myId)) {
+        const del = iconEl('button', 'comment-act', 'fermer', '');
+        del.type = 'button';
+        del.dataset.delComment = c.id;
+        del.dataset.act = a.id;
+        del.setAttribute('aria-label', 'Supprimer ce commentaire');
+        li.append(del);
+      } else {
+        const rep = iconEl('button', 'comment-act', 'drapeau', '');
+        rep.type = 'button';
+        rep.dataset.reportComment = c.id;
+        rep.setAttribute('aria-label', 'Signaler ce commentaire');
+        li.append(rep);
+      }
+      ul.append(li);
+    }
+    box.append(ul);
+  }
+  const row = el('div', 'comment-new');
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'comment-input';
+  input.placeholder = 'Ajouter un commentaire…';
+  input.maxLength = COMMENT_MAX;
+  input.enterKeyHint = 'send';
+  input.dataset.commentFor = a.id;
+  input.setAttribute('aria-label', 'Ajouter un commentaire');
+  input.value = (social.drafts || {})[a.id] || '';
+  const send = iconEl('button', 'comment-send', 'suivant', '');
+  send.type = 'button';
+  send.dataset.sendComment = a.id;
+  send.setAttribute('aria-label', 'Envoyer le commentaire');
+  row.append(input, send);
+  box.append(row);
+  return box;
 }
 
 // Menu « … » d'un post d'un autre : masquer, signaler.
@@ -1960,6 +2191,7 @@ function renderSocial() {
   box.replaceChildren(...nodes);
   hydrateAvatars(box);
   document.body.classList.toggle('has-fab', Boolean(box.querySelector('#composeFab')));
+  document.body.classList.toggle('is-reacting', Boolean(box.querySelector('.react-panel')));
 }
 
 // Rafraîchit depuis le serveur (profil, amis, mes chiffres), puis redessine.
@@ -2135,6 +2367,34 @@ function initSocialUI() {
         writeJson(FRIENDS_KEY, loadFriendsCache().filter((r) => r.user_id !== b.dataset.remove));
         renderSocial();
       } catch { toast('Impossible pour le moment'); }
+    } else if (t.closest('[data-react]')) {
+      const id = Number(t.closest('[data-react]').dataset.react);
+      social.reactPost = social.reactPost === id ? null : id;
+      renderSocial();
+    } else if (t.closest('[data-react-kind]')) {
+      social.reactKind = t.closest('[data-react-kind]').dataset.reactKind; // le label ouvre ensuite la caméra
+    } else if (t.closest('[data-unreact]')) {
+      const b = t.closest('[data-unreact]');
+      b.disabled = true;
+      try { await socialRemoveRealmoji(Number(b.dataset.unreact)); social.reactPost = null; toast('Réaction retirée'); } catch { b.disabled = false; toast('Pas de connexion : réessaie plus tard'); }
+      renderSocial();
+    } else if (t.closest('[data-open-comments]')) {
+      social.openComments = Number(t.closest('[data-open-comments]').dataset.openComments);
+      renderSocial();
+    } else if (t.closest('[data-send-comment]')) {
+      sendComment(Number(t.closest('[data-send-comment]').dataset.sendComment));
+    } else if (t.closest('[data-del-comment]')) {
+      const b = t.closest('[data-del-comment]');
+      if (!confirm('Supprimer ce commentaire ?')) return;
+      b.disabled = true;
+      try { await socialDeleteComment(Number(b.dataset.act), Number(b.dataset.delComment)); toast('Commentaire supprimé'); } catch { b.disabled = false; toast('Pas de connexion : réessaie plus tard'); }
+      renderSocial();
+    } else if (t.closest('[data-report-comment]')) {
+      const b = t.closest('[data-report-comment]');
+      if (!confirm('Signaler ce commentaire ? Il sera masqué chez toi.')) return;
+      b.disabled = true;
+      try { await socialReportComment(Number(b.dataset.reportComment)); toast('Merci, c\'est signalé'); } catch { b.disabled = false; toast('Pas de connexion : réessaie plus tard'); }
+      renderSocial();
     } else if (t.closest('[data-oss]')) {
       const b = t.closest('[data-oss]');
       const id = Number(b.dataset.oss);
@@ -2262,6 +2522,20 @@ function initSocialUI() {
   });
   // Photo de profil choisie : recadrée, réduite, envoyée.
   box.addEventListener('change', async (e) => {
+    if (e.target.dataset && e.target.dataset.realmojiFor) {
+      const id = Number(e.target.dataset.realmojiFor);
+      const file = e.target.files && e.target.files[0];
+      if (!file || !/^image\//.test(file.type)) return;
+      const kind = REALMOJI_KINDS.some(([k]) => k === social.reactKind) ? social.reactKind : 'oss';
+      try {
+        await socialRealmoji(id, kind, file);
+        social.reactPost = null;
+        if (typeof playSfx === 'function') playSfx('coin');
+        toast('Réaction envoyée !');
+      } catch (ex) { toast(ex.info && ex.info.storage ? 'Envoi impossible : le stockage des photos n\'est pas prêt (SQL à coller dans Supabase ?)' : ex.info ? 'Le serveur refuse la réaction (SQL à recoller dans Supabase ?)' : 'Pas de connexion : réessaie plus tard'); }
+      renderSocial();
+      return;
+    }
     if (e.target.dataset && e.target.dataset.photoFor) {
       const id = Number(e.target.dataset.photoFor);
       const files = [...(e.target.files || [])].filter((f) => /^image\//.test(f.type));
@@ -2285,6 +2559,9 @@ function initSocialUI() {
     if (pick && typeof setBusy === 'function') setBusy(pick, false);
     renderSocial();
   });
+  // En écrivant un commentaire, le bouton « Poster » s'efface pour ne rien cacher.
+  box.addEventListener('focusin', (e) => { if (e.target.classList && e.target.classList.contains('comment-input')) document.body.classList.add('is-typing'); });
+  box.addEventListener('focusout', (e) => { if (e.target.classList && e.target.classList.contains('comment-input')) document.body.classList.remove('is-typing'); });
   // Compteur 2/3 quand on fait défiler les photos d'un post.
   box.addEventListener('scroll', (e) => {
     const strip = e.target;
@@ -2294,6 +2571,10 @@ function initSocialUI() {
   }, true);
   // Recherche d'amis : on filtre la liste sans tout redessiner (le clavier reste ouvert).
   box.addEventListener('input', (e) => {
+    if (e.target.dataset && e.target.dataset.commentFor) {
+      social.drafts = { ...(social.drafts || {}), [e.target.dataset.commentFor]: e.target.value };
+      return;
+    }
     if (e.target.id !== 'friendSearch') return;
     social.query = e.target.value;
     let any = false;
@@ -2307,9 +2588,25 @@ function initSocialUI() {
   box.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.closest('.board-row, .podium-slot[data-user]')) { e.preventDefault(); openFriendSheet(e.target.closest('.board-row, .podium-slot[data-user]').dataset.user); return; }
     if (e.key !== 'Enter') return;
+    if (e.target.dataset && e.target.dataset.commentFor) { e.preventDefault(); sendComment(Number(e.target.dataset.commentFor)); return; }
     if (e.target.id === 'pseudoInput') document.getElementById('pseudoSave').click();
     if (e.target.id === 'friendCodeInput') document.getElementById('addFriendBtn').click();
   });
+}
+
+async function sendComment(id) {
+  const text = commentOk((social.drafts || {})[id]);
+  if (!text || social.sending) return;
+  social.sending = true;
+  try {
+    await socialComment(id, text);
+    social.drafts = { ...(social.drafts || {}), [id]: '' };
+    social.openComments = id;
+    renderSocial();
+    const input = document.querySelector(`.comment-input[data-comment-for="${id}"]`);
+    if (input) input.focus({ preventScroll: true });
+  } catch (ex) { toast(ex.info ? 'Le serveur refuse le commentaire (SQL à recoller dans Supabase ?)' : 'Pas de connexion : réessaie plus tard'); }
+  social.sending = false;
 }
 
 function showSocial() {

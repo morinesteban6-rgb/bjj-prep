@@ -224,6 +224,92 @@ create policy "avatars : supprimer les siennes" on storage.objects for delete to
   bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid())::text
 );
 
+/* ---------- Réactions selfie (une par personne et par post) et commentaires ---------- */
+-- Le pseudo de l'auteur est recopié à l'écriture : un inconnu qui réagit à un post public a un nom à afficher.
+create or replace function public.copy_my_pseudo() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  new.user_id := auth.uid();
+  new.pseudo := coalesce((select p.pseudo from public.profiles p where p.user_id = auth.uid()), '?');
+  return new;
+end $$;
+
+create table if not exists public.realmojis (
+  activity_id bigint not null references public.activities (id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  pseudo text not null default '?',
+  kind text not null check (kind in ('oss', 'feu', 'fort', 'bravo', 'record')),
+  photo text not null,
+  created_at timestamptz not null default now(),
+  primary key (activity_id, user_id),
+  check (photo ~ ('^' || user_id::text || '/[a-z0-9]{1,24}\.jpg$'))
+);
+alter table public.realmojis enable row level security;
+drop policy if exists "voir les réactions" on public.realmojis;
+create policy "voir les réactions" on public.realmojis
+  for select to authenticated using (exists (select 1 from public.activities a where a.id = activity_id));
+drop policy if exists "réagir à ce que je vois" on public.realmojis;
+create policy "réagir à ce que je vois" on public.realmojis
+  for insert to authenticated with check (user_id = (select auth.uid()) and exists (select 1 from public.activities a where a.id = activity_id));
+drop policy if exists "changer sa réaction" on public.realmojis;
+create policy "changer sa réaction" on public.realmojis
+  for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+drop policy if exists "retirer sa réaction" on public.realmojis;
+create policy "retirer sa réaction" on public.realmojis
+  for delete to authenticated using (user_id = (select auth.uid()));
+drop trigger if exists realmojis_pseudo on public.realmojis;
+create trigger realmojis_pseudo before insert or update on public.realmojis for each row execute function public.copy_my_pseudo();
+
+create table if not exists public.comments (
+  id bigint generated always as identity primary key,
+  activity_id bigint not null references public.activities (id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  pseudo text not null default '?',
+  body text not null check (length(btrim(body)) between 1 and 280),
+  hidden boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index if not exists comments_activity_time on public.comments (activity_id, created_at);
+alter table public.comments enable row level security;
+drop policy if exists "voir les commentaires" on public.comments;
+create policy "voir les commentaires" on public.comments
+  for select to authenticated using (not hidden and exists (select 1 from public.activities a where a.id = activity_id));
+drop policy if exists "commenter ce que je vois" on public.comments;
+create policy "commenter ce que je vois" on public.comments
+  for insert to authenticated with check (user_id = (select auth.uid()) and not hidden and exists (select 1 from public.activities a where a.id = activity_id));
+-- Supprimer : son commentaire, ou n'importe quel commentaire sous son propre post.
+drop policy if exists "supprimer un commentaire" on public.comments;
+create policy "supprimer un commentaire" on public.comments
+  for delete to authenticated using (
+    user_id = (select auth.uid())
+    or exists (select 1 from public.activities a where a.id = activity_id and a.user_id = (select auth.uid()))
+  );
+drop trigger if exists comments_pseudo on public.comments;
+create trigger comments_pseudo before insert on public.comments for each row execute function public.copy_my_pseudo();
+
+-- Signaler un commentaire : caché pour tout le monde après 3 signalements.
+create table if not exists public.comment_reports (
+  comment_id bigint not null references public.comments (id) on delete cascade,
+  reporter uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (comment_id, reporter)
+);
+alter table public.comment_reports enable row level security;
+drop policy if exists "signaler un commentaire que je vois" on public.comment_reports;
+create policy "signaler un commentaire que je vois" on public.comment_reports for insert to authenticated with check (
+  reporter = (select auth.uid()) and exists (select 1 from public.comments c where c.id = comment_id and c.user_id <> (select auth.uid()))
+);
+create or replace function public.comment_reports_hide() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.comment_reports r where r.comment_id = new.comment_id) >= 3 then
+    update public.comments set hidden = true where id = new.comment_id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists comment_reports_hide on public.comment_reports;
+create trigger comment_reports_hide after insert on public.comment_reports for each row execute function public.comment_reports_hide();
+
 /* ---------- Photos de séance (stockage privé « posts », 4 par publication) ---------- */
 -- Seul l'auteur range ses photos dans sa publication, et seulement des photos de son dossier.
 create or replace function public.set_post_photos(activity bigint, photos text[]) returns void
@@ -243,8 +329,10 @@ create or replace function public.post_photo_visible(path text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.activities a
-    where a.payload -> 'photos' ? path
-      and split_part(path, '/', 1) = a.user_id::text
+    where (
+        (a.payload -> 'photos' ? path and split_part(path, '/', 1) = a.user_id::text)
+        or exists (select 1 from public.realmojis r where r.activity_id = a.id and r.photo = path)
+      )
       and (a.user_id = (select auth.uid()) or a.visibility = 'public' or (a.visibility = 'friends' and public.is_friend(a.user_id)))
   );
 $$;
@@ -366,3 +454,8 @@ revoke execute on function public.post_photo_visible(text) from anon, public;
 grant execute on function public.post_photo_visible(text) to authenticated;
 revoke execute on function public.reports_hide() from anon, public, authenticated;
 grant insert on public.reports to authenticated;
+grant select, insert, update, delete on public.realmojis to authenticated;
+grant select, insert, delete on public.comments to authenticated;
+grant insert on public.comment_reports to authenticated;
+revoke execute on function public.copy_my_pseudo() from anon, public, authenticated;
+revoke execute on function public.comment_reports_hide() from anon, public, authenticated;

@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
 const FILES = ['settings.js', 'generator.js', 'history.js', 'summary.js', 'mat.js', 'ranks.js', 'strength.js', 'rewards.js', 'streak.js', 'chests.js', 'cards.js', 'account.js', 'social.js'];
-const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'postView', 'friendMatches', 'photoPathOk', 'cropSquare', 'newPhotoPath', 'fitBox', 'postPhotos', 'withPostPhoto', 'withoutPostPhoto', 'visibleFeed', 'buildPost', 'composerReady', 'storyPeople', 'postChoices', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
+const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'postView', 'friendMatches', 'photoPathOk', 'cropSquare', 'newPhotoPath', 'fitBox', 'postPhotos', 'withPostPhoto', 'withoutPostPhoto', 'visibleFeed', 'buildPost', 'composerReady', 'storyPeople', 'postChoices', 'commentOk', 'commentsView', 'canDeleteComment', 'realmojiRow', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
 const mat = (date, minutes = 60, notes = '') => ({ id: 'm' + date + minutes, date, startedAt: Date.parse(date + 'T19:00:00'), minutes, type: 'cours', notes });
 
 test('pseudo : 3 à 20 lettres, chiffres, point, tiret ou souligné', () => {
@@ -349,4 +349,27 @@ test('bouton Poster : dernière séance, dernier succès ou libre', () => {
   assert.deepStrictEqual([none.session.state, none.win.state], ['none', 'none']);
   const allWins = j(postChoices(items, ['belt:3', 'flame:7:x', 'medal:a']));
   assert.deepStrictEqual([allWins.win.item.key, allWins.win.state], ['belt:3', 'shared']);
+});
+
+test('réactions selfie et commentaires', () => {
+  const { commentOk, commentsView, canDeleteComment, realmojiRow } = S();
+  const j = (x) => JSON.parse(JSON.stringify(x));
+  assert.strictEqual(commentOk('  Bien   joué  '), 'Bien joué');
+  assert.strictEqual(commentOk('   '), null);
+  assert.strictEqual(commentOk('x'.repeat(400)).length, 280);
+  const cs = [1, 2, 3, 4].map((id) => ({ id, created_at: `2026-12-20T1${id}:00:00Z` }));
+  assert.deepStrictEqual(j(commentsView([cs[2], cs[0], cs[3], cs[1]], false)), { shown: [cs[2], cs[3]], more: 2 });
+  assert.deepStrictEqual(j(commentsView(cs, true)), { shown: cs, more: 0 });
+  assert.deepStrictEqual(j(commentsView(undefined, false)), { shown: [], more: 0 });
+  assert.ok(canDeleteComment({ user_id: 'me' }, { user_id: 'x' }, 'me'), 'mon commentaire');
+  assert.ok(canDeleteComment({ user_id: 'x' }, { user_id: 'me' }, 'me'), 'sous mon post');
+  assert.ok(!canDeleteComment({ user_id: 'x' }, { user_id: 'y' }, 'me'));
+  const uid = (n) => `0b9c2f3e-1a2b-4c5d-8e9f-01234567890${n}`;
+  const r = (n, kind = 'feu') => ({ user_id: uid(n), kind, photo: `${uid(n)}/r.jpg`, pseudo: 'p' + n });
+  const list = [r(1), r(2, 'lol'), r(3), r(4), r(5), r(6), r(7), r(8), { ...r(9), photo: '../x' }];
+  const row = j(realmojiRow(list, uid(5)));
+  assert.strictEqual(row.mine.user_id, uid(5));
+  assert.deepStrictEqual(row.shown.map((x) => x.user_id), [uid(5), uid(1), uid(3), uid(4), uid(6)], 'moi d\'abord, réactions douteuses écartées');
+  assert.strictEqual(row.more, 2);
+  assert.strictEqual(j(realmojiRow([], 'me')).mine, null);
 });
