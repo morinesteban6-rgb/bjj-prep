@@ -326,6 +326,7 @@ async function submitAccount() {
   if (password.length < 6) { err.textContent = 'Mot de passe : au moins 6 caractères.'; return; }
   const label = next.textContent;
   next.disabled = true;
+  setBusy(next, true);
   next.textContent = 'Un instant…';
   try {
     if (page === 'login') {
@@ -356,6 +357,7 @@ async function submitAccount() {
   } catch (e) {
     err.textContent = authErrorText(e.info);
   } finally {
+    setBusy(next, false);
     if (document.getElementById('accountError') === err) {
       next.disabled = false;
       next.textContent = label;

@@ -21,8 +21,8 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="food-sheet" id="foodSheet" role="dialog" aria-modal="true" aria-labelledby="foodSheetTitle" hidden></div>
-  <div class="food-sheet premium-sheet" id="premiumSheet" role="dialog" aria-modal="true" aria-labelledby="premiumTitle" hidden></div>
+  <div class="food-sheet grows" id="foodSheet" role="dialog" aria-modal="true" aria-labelledby="foodSheetTitle" hidden></div>
+  <div class="food-sheet premium-sheet grows" id="premiumSheet" role="dialog" aria-modal="true" aria-labelledby="premiumTitle" hidden></div>
   <div class="splash" id="splash" aria-hidden="true"><img src="icons/icon.svg" alt=""><p>BJJ Prep</p></div>
   <header class="topbar">
     <button class="back" id="backBtn" hidden aria-label="Retour"><span class="ico" data-icon="retour"></span></button>
@@ -330,7 +330,7 @@
 
     <section class="view" id="view-amis" data-title="Feed" hidden>
       <div id="social" class="social"></div>
-      <dialog id="friendSheet" class="friend-sheet" aria-labelledby="friendSheetName"></dialog>
+      <dialog id="friendSheet" class="friend-sheet grows" aria-labelledby="friendSheetName"></dialog>
     </section>
 
     <section class="view" id="view-reglages" data-title="Réglages" data-parent="profil" hidden>
@@ -532,6 +532,7 @@
   <script src="themes.js"></script>
   <script src="hold.js"></script>
   <script src="tabpill.js"></script>
+  <script src="motion.js"></script>
   <script src="cards.js"></script>
   <script src="recap.js"></script>
   <script src="ring.js"></script>

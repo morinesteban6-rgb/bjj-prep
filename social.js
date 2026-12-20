@@ -1150,6 +1150,7 @@ function initSocialUI() {
       const err = document.getElementById('pseudoError');
       if (!pseudoOk(pseudo)) { err.textContent = '3 à 20 caractères : lettres sans accent, chiffres, point, tiret ou souligné.'; return; }
       t.disabled = true;
+      setBusy(t, true);
       try {
         const r = await socialCreateProfile(pseudo);
         if (r.error === 'pseudo_taken') { err.textContent = 'Ce pseudo est déjà pris, essaie une variante.'; return; }
@@ -1161,6 +1162,7 @@ function initSocialUI() {
         err.textContent = ex.info ? 'Le serveur des amis n\'est pas prêt (script social.sql à lancer dans Supabase ?).' : 'Pas de connexion : réessaie quand tu as du réseau.';
       } finally {
         t.disabled = false;
+        setBusy(t, false);
       }
     } else if (t.closest('#shareFriendLink')) {
       const p = loadProfile();
@@ -1175,6 +1177,7 @@ function initSocialUI() {
       const code = friendCodeFrom(document.getElementById('friendCodeInput').value);
       if (!code) { err.textContent = 'Un code ressemble à OSS-K7P2QX.'; return; }
       t.disabled = true;
+      setBusy(t, true);
       try {
         const r = await socialAddFriend(code);
         if (r.error) { err.textContent = r.error; return; }
@@ -1187,6 +1190,7 @@ function initSocialUI() {
         err.textContent = ex.info ? 'Impossible d\'ajouter cet ami pour le moment.' : 'Pas de connexion : réessaie quand tu as du réseau.';
       } finally {
         t.disabled = false;
+        setBusy(t, false);
       }
     } else if (t.closest('[data-remove]')) {
       const b = t.closest('[data-remove]');

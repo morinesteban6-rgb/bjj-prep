@@ -350,7 +350,8 @@ function initAccountUI() {
     if (b.id === 'signupBtn') openAccountPage('signup');
     else if (b.id === 'loginBtn') openAccountPage('login');
     else if (b.id === 'syncBtn') {
-      const r = await syncNow();
+      setBusy(b, true);
+      const r = await syncNow().finally(() => setBusy(b, false));
       toast(r === 'error' ? 'Synchro impossible pour le moment' : 'Synchronisé ✓');
     } else if (b.id === 'deleteAccountBtn') {
       const typed = prompt('Supprimer ton compte efface pour de bon ta sauvegarde, ton profil, tes amis, tes publications et tes pièces, sur le serveur et sur ce téléphone.\n\nTape SUPPRIMER pour confirmer.');

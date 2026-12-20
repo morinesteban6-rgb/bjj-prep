@@ -514,6 +514,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => { const t = pillTiming({ left: 0, width: 50 }, { left: 100, width: 50 }); return [t.dir, t.right.delay, t.left.delay > 0]; }), [1, 0, true]);
     // Étape 107 : « Oss » liquide (l'or monte dans le bouton quand on l'active).
     assert.strictEqual(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = '<button class="oss-btn oss-pop" aria-pressed="true">Oss</button>'; document.body.append(d); const n = getComputedStyle(d.firstChild, '::before').animationName; d.remove(); return n; }), 'oss-liquid');
+    // Étape 108 : fenêtres qui sortent du bouton touché, bouton qui devient une barre de chargement.
+    assert.deepStrictEqual(await page.evaluate(() => { const bt = document.createElement('button'); bt.className = 'btn'; setBusy(bt, true); const on = bt.getAttribute('aria-busy'); setBusy(bt, false); return [growOrigin({ x: 50, y: 60, t: 0 }, { left: 0, top: 10, width: 100, height: 100 }, 10), on, bt.hasAttribute('aria-busy')]; }), ['50px 50px', 'true', false]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

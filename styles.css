@@ -1807,3 +1807,14 @@ body.sheet-open { overflow: hidden; }
   .oss-btn.oss-pop[aria-pressed="true"] { background: var(--gold); animation: none; }
   .oss-btn.oss-pop[aria-pressed="true"]::before { display: none; }
 }
+
+/* Étape 108 : fenêtres qui sortent du bouton touché ; bouton qui devient une barre de chargement */
+.grow-in { animation: grow-in .42s cubic-bezier(.2, 1.1, .35, 1); }
+dialog.grow-in { animation: grow-in .42s cubic-bezier(.2, 1.1, .35, 1); }
+@keyframes grow-in { from { transform: scale(.12); opacity: 0; border-radius: 40px; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+.btn { clip-path: inset(-40px round var(--radius-s)); transition: transform .18s var(--ease), background-color .2s, box-shadow .2s, clip-path .32s var(--ease), color .15s; }
+.btn[aria-busy="true"], .btn[aria-busy="true"]:disabled { position: relative; clip-path: inset(calc(50% - 5px) 10% round 999px); color: transparent; opacity: 1; pointer-events: none; }
+.btn[aria-busy="true"] > * { opacity: 0; }
+.btn[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 0, rgba(255, 255, 255, .7) 50%, transparent 100%) no-repeat; background-size: 35% 100%; animation: busy-run 1s linear infinite; }
+@keyframes busy-run { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+@media (prefers-reduced-motion: reduce) { .grow-in, dialog.grow-in { animation: none; } .btn[aria-busy="true"]::after { animation: none; background: rgba(255, 255, 255, .35); } }
