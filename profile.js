@@ -531,7 +531,7 @@ function trophyCard() {
 
 // Boutique : les pièces (1 pour 2 XP, plus les doublons et les pièces achetées) achètent tenues, accessoires,
 // couleurs rares, animations de victoire et titres. Aperçu : mon perso qui porte l'objet.
-const SHOP_TABS = [['offres', 'Offres'], ['coins', 'Pièces'], ['premium', 'Premium'], ['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['banner', 'Bannières'], ['frame', 'Cadres'], ['victory', 'Victoires'], ['title', 'Titres']];
+const SHOP_TABS = [['offres', 'Offres'], ['coins', 'Pièces'], ['premium', 'Premium'], ['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['banner', 'Bannières'], ['frame', 'Cadres'], ['theme', 'Thèmes'], ['victory', 'Victoires'], ['title', 'Titres']];
 let shopTab = 'offres';
 let shopConfirm = null;
 let offerInfo = null; // offre dont la fiche « i » est ouverte
@@ -567,6 +567,7 @@ function shopPreview(item) {
   if (item.kind === 'bg') return mascotSvg(myAvatar(), figureBelt(), base, 'idle', item.name);
   if (item.kind === 'banner') return bannerSvg(item.id, item.name);
   if (item.kind === 'frame') return `<div class="frame-preview" role="img" aria-label="${item.name}">${framedAvatar(myMascot('idle', item.name), item.id, myFrameBelt())}</div>`;
+  if (item.kind === 'theme') return themeSwatch(item.id, item.name);
   if (item.kind === 'victory') return mascotSvg(myAvatar(), figureBelt(), { ...base, victory: item.id }, 'victoire', item.name);
   return mascotSvg({ ...myAvatar(), [item.kind]: item.id }, figureBelt(), base, 'idle', item.name);
 }
@@ -947,6 +948,7 @@ function outfitCard() {
   if (owned.some((u) => u.kind === 'bg')) row('Fond', 'bg', 'Classique');
   if (owned.some((u) => u.kind === 'banner')) row('Bannière', 'banner', 'Aucune');
   if (owned.some((u) => u.kind === 'frame')) row('Cadre', 'frame', 'Aucun');
+  if (owned.some((u) => u.kind === 'theme')) row('Thème', 'theme', 'Nuit (classique)');
   if (owned.some((u) => u.kind === 'acc')) row('Accessoire', 'acc', 'Aucun');
   if (owned.some((u) => u.kind === 'victory')) row('Victoire', 'victory', 'Classique');
   if (!owned.length) card.append(el('p', 'muted small', 'Ouvre des coffres pour débloquer des kimonos, des bandeaux et des fonds.'));

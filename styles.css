@@ -692,7 +692,7 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
 .wo-name, .wo-phase, .session-head .big, .block-title, .comp-card, .streak-line, .week-name { font-weight: 800; text-transform: none; letter-spacing: .005em; }
 
 /* Barre du haut : transparente, floutée */
-.topbar { background: rgba(15, 16, 34, .78); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.topbar { background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .topbar::after { content: none; }
 .topbar h1 { font-size: clamp(1.7rem, 8vw, 2.1rem); text-transform: none; letter-spacing: 0; }
 .back { background: var(--surface-2); color: var(--text); border-radius: 999px; }
@@ -712,12 +712,12 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
   transition: transform .18s var(--ease), background-color .2s, box-shadow .2s;
 }
 .btn:active { transform: scale(.96); filter: none; }
-.btn-primary { background: var(--accent); color: var(--accent-text); box-shadow: 0 8px 24px rgba(106, 72, 245, .35); }
-.btn-primary:active { background: var(--accent-press); box-shadow: 0 3px 10px rgba(106, 72, 245, .3); }
+.btn-primary { background: var(--accent); color: var(--accent-text); box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent); }
+.btn-primary:active { background: var(--accent-press); box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 30%, transparent); }
 .btn-big { min-height: 72px; border-radius: 22px; font-size: 1.3rem; font-weight: 600; }
 .btn-ghost { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--bone); font-size: 1.05rem; }
 .btn-danger { color: var(--danger); background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255, 138, 138, .4); }
-.wo .btn-big { box-shadow: 0 -16px 28px var(--bg), 0 8px 24px rgba(106, 72, 245, .35); }
+.wo .btn-big { box-shadow: 0 -16px 28px var(--bg), 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent); }
 
 /* Choix : pastilles */
 .chip {
@@ -730,11 +730,11 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
 .chip[aria-pressed="true"]::before { content: none; }
 
 /* Barre d'onglets : floutée, l'onglet actif dans une pastille violette */
-.bottomnav { background: rgba(15, 16, 34, .86); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
+.bottomnav { background: color-mix(in srgb, var(--bg) 86%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
 .navbtn[aria-current="page"] { color: var(--text); }
 .navbtn[aria-current="page"]::before { content: none; }
 .navbtn .ico { padding: 4px 12px; border-radius: 999px; transition: background-color .25s var(--ease), color .25s; }
-.navbtn[aria-current="page"] .ico { color: var(--text); background: rgba(106, 72, 245, .35); }
+.navbtn[aria-current="page"] .ico { color: var(--text); background: color-mix(in srgb, var(--accent) 35%, transparent); }
 .nav-dot { position: absolute; top: 8px; right: calc(50% - 24px); width: 10px; height: 10px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px var(--bg); }
 
 /* Séance du jour */
@@ -818,7 +818,7 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
 .celebrate-card { background: var(--surface); border-radius: 28px; box-shadow: 0 -10px 40px rgba(0, 0, 0, .5); padding: 26px 22px 20px; }
 .celebrate.pop .celebrate-card { animation: sheet-up .5s var(--ease); }
 @keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
-.celebrate-ico { width: 76px; height: 76px; background: rgba(106, 72, 245, .22); color: var(--ring); font-size: 2.4rem; }
+.celebrate-ico { width: 76px; height: 76px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--ring); font-size: 2.4rem; }
 .celebrate-title { font-size: 2.1rem; }
 .celebrate-text { color: var(--muted); }
 .celebrate-figure { margin: 0 auto 14px; width: fit-content; border-radius: 50%; background: var(--spot); padding: 6px 22px 0; }
@@ -845,7 +845,7 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
 /* Série validée : une petite pastille qui monte et s'efface */
 .onomatopee {
   position: fixed; left: 50%; top: 30%; z-index: 40; pointer-events: none;
-  padding: 6px 16px; border-radius: 999px; background: rgba(106, 72, 245, .9); color: #ffffff;
+  padding: 6px 16px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 90%, transparent); color: #ffffff;
   font-family: var(--font-display); font-weight: 800; font-size: 1.5rem;
   transform: translate(-50%, -50%);
   animation: ono .8s var(--ease) forwards;
@@ -877,7 +877,7 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
 
 /* Défi du jour, tournoi du mois */
 .daily-card { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
-.daily-ico { margin: 0; font-size: 1.8rem; padding: 12px; border-radius: 16px; background: rgba(106, 72, 245, .2); color: var(--ring); }
+.daily-ico { margin: 0; font-size: 1.8rem; padding: 12px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--ring); }
 .daily-title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; color: var(--muted); }
 .daily-text { margin: 2px 0 8px; font-weight: 600; }
 .daily-card .progress { margin: 0 0 6px; }
@@ -1088,7 +1088,7 @@ body.onboarding { overflow: hidden; }
 @keyframes onboard-in { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
 .onboard[data-page="welcome"] .onboard-body, .onboard[data-page="done"] .onboard-body { justify-content: center; }
 .onboard-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
-.onboard-logo { width: 136px; height: 136px; border-radius: 34px; box-shadow: 0 18px 60px rgba(106, 72, 245, .45); margin-bottom: 14px; }
+.onboard-logo { width: 136px; height: 136px; border-radius: 34px; box-shadow: 0 18px 60px color-mix(in srgb, var(--accent) 45%, transparent); margin-bottom: 14px; }
 .onboard-logo-small { width: 96px; height: 96px; border-radius: 24px; }
 .onboard-brand { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 3.2rem; line-height: 1; }
 .onboard-tagline { margin: 0; max-width: 26ch; color: var(--muted); font-size: 1.1rem; line-height: 1.45; }
@@ -1760,3 +1760,12 @@ body.sheet-open { overflow: hidden; }
 .frame-svg { position: absolute; left: 50%; top: 50%; width: 147%; height: 147%; transform: translate(-50%, -50%); pointer-events: none; overflow: visible; }
 .home-avatar.has-frame { margin: 14px 0 12px 14px; }
 .frame-preview { position: relative; width: 74px; height: 74px; margin: 27px auto; }
+
+/* Étape 104 : thèmes de l'appli (aperçu = un mini écran aux couleurs du thème) */
+.theme-swatch { width: 86px; height: 118px; margin: 5px auto; border-radius: 14px; padding: 10px 8px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
+.theme-sw-card { display: flex; align-items: center; gap: 6px; border: 1px solid; border-radius: 9px; padding: 7px 6px; }
+.theme-sw-ring { width: 20px; height: 20px; border-radius: 50%; border: 3px solid; flex: none; }
+.theme-sw-lines { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.theme-sw-lines span { height: 4px; border-radius: 2px; }
+.theme-sw-lines span:last-child { width: 65%; }
+.theme-sw-btn { margin-top: auto; border-radius: 8px; padding: 6px 0; text-align: center; font-size: .72rem; font-weight: 800; }

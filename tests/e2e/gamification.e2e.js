@@ -506,6 +506,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [SHOP_ITEMS.filter((i) => i.kind === 'banner').length, bannerSvg('ban_podium').startsWith('<svg'), WEARABLE.includes('banner')]), [9, true, true]);
     // Étape 103 : cadres d'avatar (8 cadres, celui de ceinture suit la progression).
     assert.deepStrictEqual(await page.evaluate(() => [SHOP_ITEMS.filter((i) => i.kind === 'frame').length, (frameSvg('cadre_ceinture', { color: '#1d3bff', stripes: 2 }).match(/stroke-width="4"/g) || []).length, WEARABLE.includes('frame')]), [8, 2, true]);
+    // Étape 104 : thèmes de l'appli (10 thèmes, appliqués à toute l'appli).
+    assert.deepStrictEqual(await page.evaluate(() => { const n = SHOP_ITEMS.filter((i) => i.kind === 'theme').length; applyTheme('theme_menthe'); const a = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); applyTheme(loadChests().theme); return [n, a, WEARABLE.includes('theme')]; }), [10, '#12805a', true]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

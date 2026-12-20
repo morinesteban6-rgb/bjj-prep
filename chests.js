@@ -225,6 +225,16 @@ const SHOP_ITEMS = [
   { id: 'cadre_foudre', kind: 'frame', name: 'Cadre de foudre' },
   { id: 'cadre_etoiles', kind: 'frame', name: 'Cadre étoilé' },
   { id: 'cadre_aurore', kind: 'frame', name: 'Cadre aurore' },
+  { id: 'theme_cerise', kind: 'theme', name: 'Thème Cerise' },
+  { id: 'theme_menthe', kind: 'theme', name: 'Thème Menthe' },
+  { id: 'theme_ocean', kind: 'theme', name: 'Thème Océan' },
+  { id: 'theme_ardoise', kind: 'theme', name: 'Thème Ardoise' },
+  { id: 'theme_automne', kind: 'theme', name: 'Thème Automne' },
+  { id: 'theme_hiver', kind: 'theme', name: 'Thème Hiver' },
+  { id: 'theme_printemps', kind: 'theme', name: 'Thème Printemps' },
+  { id: 'theme_minuit', kind: 'theme', name: 'Thème Minuit total' },
+  { id: 'theme_neon', kind: 'theme', name: 'Thème Néon' },
+  { id: 'theme_or', kind: 'theme', name: 'Thème Or noir' },
 ];
 // Raretés : la lumière derrière l'objet (blanche, bleue, violette, dorée) et son prix en pièces.
 // Plus c'est rare, moins il y en a. Tout se trouve dans les coffres et s'achète dans la boutique.
@@ -236,11 +246,14 @@ const RARITIES = [
 ];
 const RARITY_GROUPS = {
   commun: ['bandeau_rouge', 'bandeau_jaune', 'bandeau_bleu', 'bandeau_noir', 'gi_bleu', 'gi_noir', 'gi_rouge', 'gi_jaune',
-    'fond_tatami', 'nogi_noir', 'gi_marine', 'gi_olive', 'rash_noir', 'casquette', 'yeux_rouge', 'ban_aube', 'ban_nuit', 'cadre_ceinture', 'cadre_feuilles', 'cadre_glace'],
+    'fond_tatami', 'nogi_noir', 'gi_marine', 'gi_olive', 'rash_noir', 'casquette', 'yeux_rouge', 'ban_aube', 'ban_nuit', 'cadre_ceinture', 'cadre_feuilles', 'cadre_glace',
+    'theme_cerise', 'theme_menthe', 'theme_ocean', 'theme_ardoise'],
   rare: ['gi_violet', 'nogi_rouge', 'nogi_bleu', 'fond_soleil', 'fond_trame', 'gi_rose', 'rash_bleu', 'rash_blanc',
-    'lunettes', 'oreilles', 'cheveux_rose', 'cheveux_glace', 'vic_tour', 'ban_vagues', 'ban_cerisiers', 'ban_hiver', 'cadre_eau', 'cadre_foudre'],
+    'lunettes', 'oreilles', 'cheveux_rose', 'cheveux_glace', 'vic_tour', 'ban_vagues', 'ban_cerisiers', 'ban_hiver', 'cadre_eau', 'cadre_foudre',
+    'theme_automne', 'theme_hiver', 'theme_printemps'],
   epique: ['gi_ultra', 'gi_glace', 'rash_neon', 'chaine', 'fond_eclairs', 'cheveux_violet', 'cheveux_vert', 'yeux_or',
-    'yeux_violet', 'vic_danse', 'vic_oss', 'ban_montagne', 'ban_neon', 'ban_orage', 'cadre_feu', 'cadre_etoiles'],
+    'yeux_violet', 'vic_danse', 'vic_oss', 'ban_montagne', 'ban_neon', 'ban_orage', 'cadre_feu', 'cadre_etoiles',
+    'theme_minuit', 'theme_neon', 'theme_or'],
   legendaire: ['gi_or', 'couronne', 'peau_bleue', 'vic_flex', 'ban_podium', 'cadre_aurore'],
 };
 const COSMETICS = [...UNLOCKS, ...SHOP_ITEMS];
@@ -259,7 +272,7 @@ for (const item of PREMIUM_ITEMS) Object.assign(item, { premium: true, rarity: '
 const shopItem = (id) => COSMETICS.find((i) => i.id === id) || PREMIUM_ITEMS.find((i) => i.id === id);
 const rarityOf = (id) => (shopItem(id) || { rarity: 'commun' }).rarity;
 const rarityInfo = (id) => RARITIES.find((r) => r.id === id) || RARITIES[0];
-const WEARABLE = ['gi', 'band', 'bg', 'acc', 'victory', 'banner', 'frame'];
+const WEARABLE = ['gi', 'band', 'bg', 'acc', 'victory', 'banner', 'frame', 'theme'];
 
 // Objets possédés : sortis des coffres ou achetés, plus les tenues exclusives pour les membres Premium.
 function ownedItems(s, premium = typeof premiumActive === 'function' && premiumActive()) {
@@ -335,7 +348,7 @@ function bestRarity(s, avatar = null) {
 
 
 function sanitizeChests(v) {
-  const s = { opened: 0, gi: null, band: null, bg: null, banner: null, frame: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null, sinceEpic: 0, sinceLegend: 0, offers: null, deals: {}, rerollSpent: 0, boosts: { x2: 0, x3: 0 }, boostOn: null, boostSpent: 0 };
+  const s = { opened: 0, gi: null, band: null, bg: null, banner: null, frame: null, theme: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null, sinceEpic: 0, sinceLegend: 0, offers: null, deals: {}, rerollSpent: 0, boosts: { x2: 0, x3: 0 }, boostOn: null, boostSpent: 0 };
   if (!v || typeof v !== 'object') return s;
   if (Number.isInteger(v.opened) && v.opened > 0) s.opened = Math.min(v.opened, 100000);
   // Objets sortis des coffres. Avant les tirages, ils sortaient dans l'ordre de UNLOCKS.
@@ -514,6 +527,7 @@ function loadChests() {
 }
 function saveChests(s) {
   try { localStorage.setItem(CHESTS_KEY, JSON.stringify(s)); } catch { /* stockage bloqué */ }
+  if (typeof applyTheme === 'function') applyTheme(s && s.theme);
 }
 
 // Couleurs à passer au dessin du personnage.
