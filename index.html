@@ -22,6 +22,7 @@
 </head>
 <body>
   <div class="food-sheet" id="foodSheet" role="dialog" aria-modal="true" aria-labelledby="foodSheetTitle" hidden></div>
+  <div class="food-sheet premium-sheet" id="premiumSheet" role="dialog" aria-modal="true" aria-labelledby="premiumTitle" hidden></div>
   <div class="splash" id="splash" aria-hidden="true"><img src="icons/icon.svg" alt=""><p>BJJ Prep</p></div>
   <header class="topbar">
     <button class="back" id="backBtn" hidden aria-label="Retour"><span class="ico" data-icon="retour"></span></button>
@@ -332,6 +333,8 @@
     <section class="view" id="view-reglages" data-title="Réglages" data-parent="profil" hidden>
       <p class="muted small">Touche pour choisir. Tout est enregistré tout seul, dans ton téléphone.</p>
 
+      <div class="card premium-card" id="premiumCard"></div>
+
       <div class="card account-card" id="accountCard">
         <h2>Mon compte</h2>
         <p class="muted small" id="accountText"></p>
@@ -528,6 +531,7 @@
   <script src="belt.js"></script>
   <script src="foods.js"></script>
   <script src="nutrition.js"></script>
+  <script src="nutrients.js"></script>
   <script src="nutritips.js"></script>
   <script src="scan.js"></script>
   <script src="figure.js"></script>
@@ -541,6 +545,7 @@
   <script src="account.js"></script>
   <script src="social.js"></script>
   <script src="pay.js"></script>
+  <script src="premium.js"></script>
   <script src="onboard.js"></script>
   <script src="app.js"></script>
 </body>

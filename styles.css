@@ -1660,3 +1660,43 @@ body.sheet-open { overflow: hidden; }
   .food-scan-txt { display: none; }
   .food-scan-btn { padding: 0 12px; }
 }
+
+/* Étape 98 : Premium et détail des nutriments */
+.premium-sheet { z-index: 70; }
+.premium-intro { margin: 0; font-size: 1.05rem; }
+.premium-perks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.premium-perk { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: var(--radius-s); background: var(--surface); }
+.premium-perk.is-asked { box-shadow: inset 0 0 0 2px var(--ring); }
+.premium-perk p { margin: 0; }
+.premium-perk-title { font-weight: 700; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.premium-check { width: 22px; height: 22px; flex: none; color: var(--ring); margin-top: 1px; }
+.premium-soon { font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--line); color: var(--muted, inherit); }
+.premium-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.premium-plan { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 12px; border: 0; border-radius: var(--radius-s); background: var(--surface); color: var(--text); font: inherit; text-align: left; box-shadow: inset 0 0 0 1.5px var(--line); cursor: pointer; }
+.premium-plan[aria-checked="true"] { box-shadow: inset 0 0 0 2.5px var(--ring); }
+.premium-plan-label { font-weight: 800; }
+.premium-plan-price { font-size: .92rem; }
+.premium-plan-note { font-size: .78rem; opacity: .75; }
+.premium-terms { margin: 0; text-align: center; }
+.premium-sheet .onboard-link { align-self: center; }
+.premium-test { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+.premium-test input { width: 20px; height: 20px; }
+.premium-lock { width: 16px; height: 16px; flex: none; opacity: .8; }
+.premium-teaser h2 { display: flex; align-items: center; gap: 6px; }
+.nutri-detail-btn { width: 100%; justify-content: center; gap: 8px; }
+.nutri-detail-btn .icon { width: 20px; height: 20px; }
+.nutri-back { align-self: flex-start; width: auto; min-height: 40px; padding: 0 14px; }
+.nutri-detail-head h2 { margin: 0; }
+.nutri-detail-head p { margin: 2px 0 0; }
+.nutri-cover { margin: 0; }
+.nutri-detail { display: flex; flex-direction: column; }
+.nutri-detail-group { margin: 14px 0 4px; font-size: 1rem; }
+.nutri-detail-group:first-child { margin-top: 0; }
+.nutri-detail-row { display: grid; grid-template-columns: 1fr auto 3.4em; column-gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.nutri-detail-row:last-child { border-bottom: 0; }
+.nutri-detail-label { min-width: 0; }
+.nutri-detail-val { font-family: var(--font-num); font-weight: 700; white-space: nowrap; text-align: right; }
+.nutri-detail-pct { font-size: .82rem; opacity: .75; text-align: right; white-space: nowrap; }
+.nutri-detail-bar { grid-column: 1 / -1; height: 4px; border-radius: 999px; background: var(--line); margin-top: 4px; overflow: hidden; }
+.nutri-detail-bar span { display: block; height: 100%; border-radius: inherit; background: var(--ring); }
+.premium-sheet #premiumBuy { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 1; flex: none; }

@@ -42,10 +42,13 @@ let ciqualLoading = null;
 // [code, nom, kcal, protéines, glucides, lipides, sucres, saturés, fibres, sel] -> aliment de l'appli (pour 100 g).
 function ciqualFoods(data) {
   const rows = data && Array.isArray(data.foods) ? data.foods : [];
-  return rows.map(([code, name, kcal, p, c, f, sugars, sat, fiber, salt]) => {
+  return rows.map((row) => {
+    const [code, name, kcal, p, c, f, sugars, sat, fiber, salt] = row;
     const food = { id: `cq:${code}`, name, kcal, p: p ?? 0, c: c ?? 0, f: f ?? 0, portion: { label: '100 g', g: 100 } };
     const more = cleanMore({ sugars, sat, fiber, salt });
     if (more) food.more = more;
+    const micro = typeof ciqualMicro === 'function' ? ciqualMicro(row) : null;
+    if (micro) food.micro = micro;
     food.src = 'ciqual';
     return food;
   });
@@ -115,6 +118,8 @@ function sanitizeEntry(e) {
   if (!foodNum(e.g, 5000) || e.g <= 0 || !foodNum(e.kcal, 20000) || !foodNum(e.p, 2000) || !foodNum(e.c, 2000) || !foodNum(e.f, 2000)) return null;
   const out = { id: e.id.slice(0, 40), meal: e.meal, name: e.name.slice(0, 80), g: Math.round(e.g), kcal: Math.round(e.kcal), p: r1(e.p), c: r1(e.c), f: r1(e.f) };
   if (typeof e.ref === 'string') out.ref = e.ref.slice(0, 40);
+  const mi = typeof cleanEntryMicros === 'function' ? cleanEntryMicros(e.mi) : undefined;
+  if (mi) out.mi = mi;
   return out;
 }
 
@@ -135,6 +140,8 @@ function sanitizeFood(saved) {
     const c = { id: k, name: f.name.slice(0, 80), brand: typeof f.brand === 'string' ? f.brand.slice(0, 40) : undefined, kcal: f.kcal, p: f.p, c: f.c, f: f.f, portion: f.portion && foodNum(f.portion.g, 2000) && f.portion.g > 0 ? { label: String(f.portion.label).slice(0, 30), g: f.portion.g } : { label: '100 g', g: 100 } };
     const more = cleanMore(f.more);
     if (more) c.more = more;
+    const micro = typeof cleanMicro === 'function' ? cleanMicro(f.micro) : null;
+    if (micro) c.micro = micro;
     if (/^[a-e]$/.test(f.nutriscore)) c.nutriscore = f.nutriscore;
     if (typeof f.image === 'string' && OFF_IMAGE.test(f.image)) c.image = f.image;
     if (f.mine === true) c.mine = true;
@@ -164,6 +171,8 @@ const foodUid = () => Date.now().toString(36) + Math.random().toString(36).slice
 
 function addFoodEntry(s, date, meal, food, grams, uid = foodUid) {
   const entry = { id: uid(), meal, name: food.brand ? `${food.name} (${food.brand})` : food.name, g: Math.round(grams), ...macrosFor(food, grams), ref: food.id };
+  const mi = typeof microsFor === 'function' ? microsFor(food, grams) : undefined;
+  if (mi) entry.mi = mi;
   const days = { ...s.days, [date]: [...(s.days[date] || []), entry] };
   const recent = [food.id, ...s.recent.filter((r) => r !== food.id)].slice(0, RECENT_MAX);
   const custom = /^(off|cq):/.test(String(food.id)) ? { ...s.custom, [food.id]: food } : s.custom;
@@ -235,6 +244,8 @@ function offToFood(p) {
   };
   const more = cleanMore(Object.fromEntries(MORE_FIELDS.map(([k, key]) => [k, n[key]])));
   if (more) food.more = more;
+  const micro = typeof offMicros === 'function' ? offMicros(n) : null;
+  if (micro) food.micro = micro;
   if (/^[a-e]$/.test(p.nutriscore_grade)) food.nutriscore = p.nutriscore_grade;
   const img = p.image_front_small_url || p.image_small_url;
   if (typeof img === 'string' && OFF_IMAGE.test(img)) food.image = img;
@@ -444,8 +455,72 @@ function nutriTabs() {
   return tabs;
 }
 
+// Premium (premium.js) ; sans ce fichier (tests), tout est ouvert.
+const premiumOk = () => typeof isPremium !== 'function' || isPremium();
+
+// Carte « réservé Premium » à la place d'une fonction.
+function premiumTeaser(perk, title, text) {
+  const card = el('div', 'card premium-teaser');
+  const h = el('h2');
+  h.append(icon('cadenas', 'premium-lock'), document.createTextNode(` ${title}`));
+  const b = el('button', 'btn btn-primary', 'Découvrir Premium');
+  b.type = 'button';
+  b.dataset.premium = perk;
+  card.append(h, el('p', 'muted', text), b);
+  return card;
+}
+
+function nutriDetailButton() {
+  const b = el('button', 'btn nutri-detail-btn');
+  b.type = 'button';
+  b.id = 'nutriDetail';
+  b.append(icon('stats'), document.createTextNode('Vitamines, minéraux et détail'));
+  if (!premiumOk()) b.append(icon('cadenas', 'premium-lock'));
+  return b;
+}
+
+function nutriDetailView(date, entries) {
+  const back = el('button', 'btn btn-ghost nutri-back', '‹ Mon journal');
+  back.type = 'button';
+  back.dataset.ntab = 'journal';
+  const head = el('div', 'nutri-detail-head');
+  head.append(el('h2', null, 'Détail des nutriments'), el('p', 'muted small', dayLabel(date)));
+  const day = dayNutrients(entries);
+  const note = el('p', 'muted small nutri-cover');
+  note.textContent = !day.count ? 'Ajoute un repas pour voir le détail de ta journée.'
+    : day.known === day.count ? `Détail connu pour tous tes aliments (${day.count}).`
+      : `Détail connu pour ${day.known} aliment${day.known > 1 ? 's' : ''} sur ${day.count} : les autres n'ont que les calories et les macros. Les aliments de la liste « Tous les aliments » sont les plus complets.`;
+  const card = el('div', 'card nutri-detail');
+  let group = null;
+  for (const r of nutrientRows(day)) {
+    if (r.group !== group) { group = r.group; card.append(el('h3', 'nutri-detail-group', group)); }
+    const row = el('div', 'nutri-detail-row');
+    row.dataset.nutrient = r.key;
+    const val = el('span', 'nutri-detail-val', r.value);
+    row.append(el('span', 'nutri-detail-label', r.label), val);
+    if (r.pct !== null) {
+      row.append(el('span', 'nutri-detail-pct', `${r.pct} %`));
+      const bar = el('span', 'nutri-detail-bar');
+      const fill = el('span');
+      fill.style.width = `${Math.min(100, r.pct)}%`;
+      bar.append(fill);
+      row.append(bar);
+    }
+    card.append(row);
+  }
+  const src = el('p', 'muted small', '% : apports de référence pour un adulte (règlement européen). Valeurs : Anses (table Ciqual 2025) et Open Food Facts.');
+  return [back, head, note, card, src];
+}
+
 function renderNutrition() {
-  if (nutriTab === 'conseils') { document.getElementById('nutri').replaceChildren(nutriTabs(), ...nutriTipsCards()); return; }
+  const nutri = document.getElementById('nutri');
+  if (nutriTab === 'conseils') {
+    nutri.replaceChildren(nutriTabs(), ...(premiumOk() ? nutriTipsCards()
+      : [premiumTeaser('tips', 'Conseils nutrition', 'Quoi manger avant et après l\'entraînement, des idées de repas, et ton plan pour faire le poids avant une compétition.')]));
+    return;
+  }
+  if (nutriTab === 'detail' && !premiumOk()) nutriTab = 'journal';
+  if (nutriTab === 'detail') { nutri.replaceChildren(...nutriDetailView(nutriDate(), loadFood().days[nutriDate()] || [])); return; }
   const date = nutriDate();
   const s = loadFood();
   const input = goalInput(settings, loadWeights());
@@ -463,7 +538,7 @@ function renderNutrition() {
   next.disabled = date >= dateKey(new Date());
   bar.append(prev, el('p', null, dayLabel(date)), next);
   const meals = MEALS.map(([k, label]) => mealCard(k, label, entries.filter((e) => e.meal === k)));
-  document.getElementById('nutri').replaceChildren(nutriTabs(), bar, nutriSummaryCard(goals, dayTotals(entries), input), ...meals, waterCard(goals, s.water[date] || 0));
+  nutri.replaceChildren(nutriTabs(), bar, nutriSummaryCard(goals, dayTotals(entries), input), nutriDetailButton(), ...meals, waterCard(goals, s.water[date] || 0));
 }
 
 /* ----- Ajout d'un aliment ----- */
@@ -707,6 +782,7 @@ function openFoodSheet(meal) {
   scan.type = 'button';
   scan.id = 'foodScan';
   scan.append(icon('scan'), el('span', 'food-scan-txt', 'Scanner'));
+  if (!premiumOk()) scan.append(icon('cadenas', 'premium-lock'));
   scan.setAttribute('aria-label', 'Scanner un code-barres');
   const bar = el('div', 'food-search-row');
   bar.append(input, scan);
@@ -845,6 +921,10 @@ if (typeof document !== 'undefined' && document.getElementById('nutri')) {
     const t = e.target;
     const tab = t.closest('[data-ntab]');
     if (tab) { nutriTab = tab.dataset.ntab; renderNutrition(); return; }
+    if (t.closest('#nutriDetail')) {
+      if (typeof premiumGate !== 'function' || premiumGate('nutrients')) { nutriTab = 'detail'; renderNutrition(); window.scrollTo(0, 0); }
+      return;
+    }
     if (typeof nutriTipsClick === 'function' && nutriTipsClick(t)) return;
     const day = t.closest('[data-nday]');
     if (day) {
@@ -898,7 +978,7 @@ if (typeof document !== 'undefined' && document.getElementById('nutri')) {
       return;
     }
     if (t.closest('#foodAdd')) addSelectedFood();
-    if (t.closest('#foodScan')) startScan();
+    if (t.closest('#foodScan') && (typeof premiumGate !== 'function' || premiumGate('scan'))) startScan();
     if (t.closest('#scanStop')) stopScan();
     if (t.closest('#scanTorch')) toggleTorch();
     if (t.closest('#offMore')) moreOff();

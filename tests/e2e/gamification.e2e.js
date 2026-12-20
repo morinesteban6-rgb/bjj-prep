@@ -464,8 +464,10 @@ async function waitForServer(url) {
     await page.click('#foodAdd');
     assert.match(await page.textContent('.nutri-meal[data-meal=diner]'), /Riz blanc cuit/);
     assert.match(await page.textContent('#nutriSum'), /260/);
-    // Étape 91 : conseils nutrition (entraînement, compétition, idées de repas).
+    // Étape 91 : conseils nutrition (entraînement, compétition, idées de repas) ; Premium depuis l'étape 98.
     await page.click('[data-ntab=conseils]');
+    assert.ok(await page.isVisible('.premium-teaser'), 'réservé Premium');
+    await page.evaluate(() => { savePremium({ ...loadPremium(), test: true }); premiumChanged(); });
     await page.waitForSelector('#tipsFuel');
     assert.ok(await page.isVisible('#tipsIdeas'));
     assert.ok(await page.isVisible('#tipsComp'));
@@ -484,6 +486,8 @@ async function waitForServer(url) {
     await page.fill('#foodSearch', 'oeuf dur');
     await page.waitForSelector('#foodResults [data-food="cq:22010"]');
     await page.keyboard.press('Escape');
+    // Étape 98 : Premium (4,99 €/mois, 29,99 €/an, 7 jours d'essai) et détail des nutriments.
+    assert.deepStrictEqual(await page.evaluate(() => [PREMIUM_PLANS.map((p) => premiumPrice(p)).join(' / '), PREMIUM_TRIAL_DAYS, nutrientRows(dayNutrients([{ mi: { iron: 7 } }])).find((r) => r.key === 'iron').pct]), ['29,99 € par an / 4,99 € par mois', 7, 50]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
