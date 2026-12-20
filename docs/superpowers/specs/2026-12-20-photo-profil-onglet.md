@@ -13,3 +13,8 @@
 ## Tests
 - Unitaire : `myPhotoAction`.
 - t_heropic (iPhone 13 et SE) : sans compte → Feed + message ; avec compte → envoi, « Changer ma photo », photo affichée, profil mis à jour sur le serveur.
+
+## Correctif 0.123.1 : le bouton n'ouvrait pas les photos
+- Cause : tout appui non géré dans le Profil finissait dans `shopClick`, qui cherchait `[data-item], [data-title]`. La section de l'écran porte `data-title="Profil"` : la boutique la prenait pour un titre à acheter et appelait `refreshShop()`, qui remplace le héros. Le bouton photo (un label) était retiré de la page avant d'ouvrir le sélecteur.
+- Correctif : `shopClick` ne réagit qu'aux vrais boutons (`button[data-item], button[data-title]`).
+- Test : t_heropic appuie sur le bouton et attend l'ouverture du sélecteur de photos (échouait avant le correctif).

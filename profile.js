@@ -914,7 +914,8 @@ function shopClick(e) {
   if (pack) { if (!pack.disabled) buyPack(pack.dataset.pack); return; }
   const check = e.target.closest('#payConsent, #payParent');
   if (check) { payForm[check.id === 'payConsent' ? 'consent' : 'parent'] = check.checked; refreshShop(); return; }
-  const btn = e.target.closest('[data-item], [data-title]');
+  // Seulement les boutons de la boutique : les écrans ont aussi un data-title (leur titre).
+  const btn = e.target.closest('button[data-item], button[data-title]');
   if (!btn || btn.disabled) return;
   const { s, earned, xp, bought } = shopWallet();
   const id = btn.dataset.item || btn.dataset.title;
