@@ -142,12 +142,15 @@ create table if not exists public.activities (
   id bigint generated always as identity primary key,
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   key text not null check (length(key) between 1 and 80),
-  kind text not null check (kind in ('session', 'mat', 'belt', 'medal', 'card', 'flame', 'challenge')),
+  kind text not null check (kind in ('session', 'mat', 'belt', 'medal', 'card', 'flame', 'challenge', 'photo')),
   payload jsonb not null default '{}'::jsonb check (pg_column_size(payload) < 4000),
   created_at timestamptz not null default now(),
   unique (user_id, key)
 );
 create index if not exists activities_user_time on public.activities (user_id, created_at desc);
+-- Étape 117 : posts « juste une photo » (kind photo).
+alter table public.activities drop constraint if exists activities_kind_check;
+alter table public.activities add constraint activities_kind_check check (kind in ('session', 'mat', 'belt', 'medal', 'card', 'flame', 'challenge', 'photo'));
 -- Qui voit chaque publication : moi seul, mes amis, tout le monde (étape 92).
 alter table public.activities add column if not exists visibility text not null default 'friends';
 do $$ begin
@@ -241,6 +244,7 @@ language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.activities a
     where a.payload -> 'photos' ? path
+      and split_part(path, '/', 1) = a.user_id::text
       and (a.user_id = (select auth.uid()) or a.visibility = 'public' or (a.visibility = 'friends' and public.is_friend(a.user_id)))
   );
 $$;

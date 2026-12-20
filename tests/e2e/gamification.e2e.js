@@ -534,6 +534,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [photoPathOk('0b9c2f3e-1a2b-4c5d-8e9f-0123456789ab/a1.jpg'), photoPathOk('../a.jpg'), cropSquare(1000, 500).size]), [true, false, 256]);
     // Étape 116 : photos de séance (1280 px, 4 au plus) et posts masqués.
     assert.deepStrictEqual(await page.evaluate(() => [fitBox(2560, 1440).w, withPostPhoto({ photos: ['a', 'b', 'c', 'd'].map((x) => `0b9c2f3e-1a2b-4c5d-8e9f-0123456789ab/${x}.jpg`) }, 'x'), visibleFeed([{ id: 1 }, { id: 2 }], [1]).length]), [1280, null, 1]);
+    // Étape 117 : publier comme une story (photo seule + légende).
+    assert.deepStrictEqual(await page.evaluate(() => { const p = buildPost(null, ['0b9c2f3e-1a2b-4c5d-8e9f-0123456789ab/a.jpg'], ' Oss ', 0, 0); return [p.kind, p.payload.caption, composerReady({ item: null, photos: 0 })]; }), ['photo', 'Oss', false]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

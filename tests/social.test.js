@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
 const FILES = ['settings.js', 'generator.js', 'history.js', 'summary.js', 'mat.js', 'ranks.js', 'strength.js', 'rewards.js', 'streak.js', 'chests.js', 'cards.js', 'account.js', 'social.js'];
-const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'postView', 'friendMatches', 'photoPathOk', 'cropSquare', 'newPhotoPath', 'fitBox', 'postPhotos', 'withPostPhoto', 'withoutPostPhoto', 'visibleFeed', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
+const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'postView', 'friendMatches', 'photoPathOk', 'cropSquare', 'newPhotoPath', 'fitBox', 'postPhotos', 'withPostPhoto', 'withoutPostPhoto', 'visibleFeed', 'buildPost', 'composerReady', 'storyPeople', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
 const mat = (date, minutes = 60, notes = '') => ({ id: 'm' + date + minutes, date, startedAt: Date.parse(date + 'T19:00:00'), minutes, type: 'cours', notes });
 
 test('pseudo : 3 à 20 lettres, chiffres, point, tiret ou souligné', () => {
@@ -300,4 +300,29 @@ test('photos de séance : taille, 4 au plus, ajout et retrait, posts masqués', 
   assert.deepStrictEqual(j(withoutPostPhoto(p, ph(1))), { minutes: 30, photos: [] });
   assert.deepStrictEqual(j(p), { minutes: 30, photos: [ph(1)] }, 'pas modifié sur place');
   assert.deepStrictEqual(j(visibleFeed([{ id: 1 }, { id: 2 }, { id: 3 }], [2]).map((a) => a.id)), [1, 3]);
+});
+
+test('nouveau post façon story : photo seule ou séance, légende, gens du jour', () => {
+  const { buildPost, composerReady, storyPeople, postView } = S();
+  const j = (x) => JSON.parse(JSON.stringify(x));
+  const uid = '0b9c2f3e-1a2b-4c5d-8e9f-0123456789ab';
+  const ph = `${uid}/a1.jpg`;
+  const now = Date.UTC(2026, 11, 20, 12);
+  const photoOnly = j(buildPost(null, [ph, '../x'], '  Super cours   ce soir  ', now, 0.5));
+  assert.strictEqual(photoOnly.kind, 'photo');
+  assert.match(photoOnly.key, /^p:[a-z0-9]+$/);
+  assert.deepStrictEqual(photoOnly.payload, { caption: 'Super cours ce soir', photos: [ph] });
+  assert.strictEqual(photoOnly.created_at, new Date(now).toISOString());
+  const item = { key: 'm:m1', kind: 'mat', at: now - 3600e3, payload: { minutes: 90 } };
+  const withItem = j(buildPost(item, [], '', now));
+  assert.deepStrictEqual(withItem, { key: 'm:m1', kind: 'mat', payload: { minutes: 90 }, created_at: new Date(now - 3600e3).toISOString() });
+  assert.deepStrictEqual(j(item.payload), { minutes: 90 }, 'séance pas modifiée');
+  assert.strictEqual(j(buildPost(null, [], 'x'.repeat(300), now)).payload.caption.length, 140);
+  assert.ok(composerReady({ item: null, photos: 1 }));
+  assert.ok(composerReady({ item, photos: 0 }));
+  assert.ok(!composerReady({ item: null, photos: 0 }));
+  const iso = (h) => new Date(now - h * 3600e3).toISOString();
+  const rows = [{ user_id: 'b', created_at: iso(1) }, { user_id: 'me', created_at: iso(2) }, { user_id: 'c', created_at: iso(5) }, { user_id: 'b', created_at: iso(6) }, { user_id: 'd', created_at: iso(60) }];
+  assert.deepStrictEqual(j(storyPeople(rows, 'me', now)), ['b', 'c']);
+  assert.deepStrictEqual(j(postView({ kind: 'photo', payload: { caption: 'hey' } })), { title: '', stats: [], badge: null });
 });

@@ -126,6 +126,37 @@ function withPostPhoto(payload, path) {
 function withoutPostPhoto(payload, path) {
   return { ...payload, photos: postPhotos(payload).filter((p) => p !== path) };
 }
+// Nouveau post façon story : une séance à partager (ou rien), des photos, une légende courte.
+const CAPTION_MAX = 140;
+function buildPost(item, photos, caption, now = Date.now(), rand = Math.random()) {
+  const payload = item ? { ...item.payload } : {};
+  const text = String(caption || '').replace(/\s+/g, ' ').trim().slice(0, CAPTION_MAX);
+  if (text) payload.caption = text;
+  const list = (photos || []).filter(photoPathOk).slice(0, POST_PHOTO_MAX);
+  if (list.length) payload.photos = list;
+  return {
+    key: item ? item.key : `p:${now.toString(36)}${Math.floor(rand * 1e6).toString(36)}`,
+    kind: item ? item.kind : 'photo',
+    payload,
+    created_at: new Date(item ? item.at : now).toISOString(),
+  };
+}
+function composerReady({ item, photos }) {
+  return Boolean(item) || photos > 0;
+}
+// En haut du fil : les amis qui ont publié ces 48 dernières heures, le plus récent d'abord.
+const STORY_HOURS = 48;
+function storyPeople(rows, myId, now = Date.now()) {
+  const seen = [];
+  const sorted = [...rows].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  for (const a of sorted) {
+    if (a.user_id === myId || seen.includes(a.user_id)) continue;
+    if (now - Date.parse(a.created_at) > STORY_HOURS * 3600e3) continue;
+    seen.push(a.user_id);
+  }
+  return seen.slice(0, 12);
+}
+
 // Publications que j'ai masquées (ou signalées) : elles ne s'affichent plus chez moi.
 function visibleFeed(rows, hidden) {
   const h = new Set((hidden || []).map(Number));
@@ -260,6 +291,7 @@ function activityText(a) {
   if (a.kind === 'medal') return `gagne la médaille « ${p.name} »`;
   if (a.kind === 'flame') return `tient sa flamme depuis ${p.days} jours`;
   if (a.kind === 'challenge') return p.text || 'a relevé un défi';
+  if (a.kind === 'photo') return 'a partagé une photo';
   return 'a progressé';
 }
 
@@ -289,6 +321,7 @@ function postView(a) {
   if (a.kind === 'medal') return { title: `Médaille « ${p.name} »`, stats, badge: 'medaille' };
   if (a.kind === 'flame') return { title: `${p.days} jours de flamme`, stats, badge: 'flamme' };
   if (a.kind === 'challenge') return { title: p.text || 'Défi relevé', stats, badge: 'record' };
+  if (a.kind === 'photo') return { title: '', stats, badge: null };
   return { title: 'A progressé', stats, badge: 'fete' };
 }
 
@@ -629,20 +662,30 @@ function markShared(keys) {
   writeJson(PUBLISHED_KEY, [...done, ...keys.filter((k) => !done.includes(k))].slice(-600));
 }
 
-// Partage dans le Feed avec le public choisi (moi seul, amis, tout le monde).
-async function socialShare(keys, audience) {
+// Nouveau post : photos envoyées d'abord (réduites), puis la publication avec le public choisi.
+async function socialPost({ item, files, caption, audience }) {
   const t = await socialToken();
-  if (!t) return;
-  const items = sharePending().filter((i) => keys.includes(i.key));
-  if (items.length) {
+  if (!t) { const e = new Error('session'); e.info = null; throw e; }
+  const paths = [];
+  const drop = () => { for (const p of paths) fetch(`${SUPA_URL}/storage/v1/object/posts/${p}`, { method: 'DELETE', headers: storageHeaders(t) }).catch(() => {}); };
+  try {
+    for (const file of files.slice(0, POST_PHOTO_MAX)) {
+      const blob = await imageToJpeg(file, 'fit');
+      const path = newPhotoPath(t.id);
+      const res = await fetch(`${SUPA_URL}/storage/v1/object/posts/${path}`, { method: 'POST', headers: storageHeaders(t, { 'Content-Type': 'image/jpeg' }), body: blob });
+      if (!res.ok) { const e = new Error('upload'); e.info = { status: res.status, storage: true }; throw e; }
+      photoUrls.set(`posts:${path}`, Promise.resolve(URL.createObjectURL(blob)));
+      paths.push(path);
+    }
+    const post = buildPost(item, paths, caption);
     await supaFetch('/rest/v1/activities?on_conflict=user_id,key', {
       method: 'POST',
       token: t.token,
       headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
-      body: items.map((i) => ({ user_id: t.id, key: i.key, kind: i.kind, payload: i.payload, visibility: audience, created_at: new Date(i.at).toISOString() })),
+      body: [{ user_id: t.id, ...post, visibility: audience }],
     });
-  }
-  markShared(keys);
+  } catch (ex) { drop(); throw ex; }
+  if (item) markShared([item.key]);
 }
 
 async function socialSetVisibility(id, visibility) {
@@ -954,9 +997,12 @@ function feedRow(a, names, myId, now) {
   const sr = el('span', 'visually-hidden', `${who.pseudo} ${activityText(a)}`);
   li.append(head);
   if (a.user_id !== myId && social.menuPost === a.id) li.append(postMenu(a));
-  li.append(title, sr);
+  if (v.title) li.append(title);
+  li.append(sr);
   const photos = postPhotos(a.payload);
   if (photos.length) li.append(postPhotosEl(a, photos, a.user_id === myId));
+  const caption = a.payload && typeof a.payload.caption === 'string' ? a.payload.caption.slice(0, CAPTION_MAX) : '';
+  if (caption) li.append(el('p', 'post-caption', caption));
   if (v.stats.length) {
     const st = el('div', 'post-stats');
     for (const [label, value] of v.stats) {
@@ -1047,54 +1093,238 @@ function audienceLabel(v) {
   return found ? found[1] : 'Amis';
 }
 
-function audienceChips(current) {
-  const row = el('div', 'chips share-aud');
-  row.setAttribute('role', 'group');
-  row.setAttribute('aria-label', 'Qui peut voir');
+// Nouveau post, plein écran, comme une story : photos, légende, séance, qui voit, « Publier ».
+const composer = { files: [], urls: [], pick: '', caption: '', audience: 'friends', busy: false };
+
+function composerDialog() {
+  let dlg = document.getElementById('composer');
+  if (dlg) return dlg;
+  dlg = document.createElement('dialog');
+  dlg.id = 'composer';
+  dlg.className = 'composer';
+  dlg.setAttribute('aria-labelledby', 'composerTitle');
+  document.body.append(dlg);
+  dlg.addEventListener('click', composerClick);
+  dlg.addEventListener('change', (e) => {
+    if (e.target.id !== 'composerFile') return;
+    const files = [...(e.target.files || [])].filter((f) => /^image\//.test(f.type));
+    const room = POST_PHOTO_MAX - composer.files.length;
+    if (files.length > room) toast(`${POST_PHOTO_MAX} photos au plus`);
+    for (const f of files.slice(0, Math.max(0, room))) {
+      composer.files.push(f);
+      composer.urls.push(URL.createObjectURL(f));
+    }
+    renderComposer();
+  });
+  dlg.addEventListener('input', (e) => {
+    if (e.target.id !== 'composerCaption') return;
+    composer.caption = e.target.value;
+    const n = dlg.querySelector('#composerCount');
+    if (n) n.textContent = `${composer.caption.length}/${CAPTION_MAX}`;
+  });
+  dlg.addEventListener('close', () => { composer.urls.forEach((u) => URL.revokeObjectURL(u)); composer.files = []; composer.urls = []; });
+  return dlg;
+}
+
+function openComposer() {
+  const dlg = composerDialog();
+  const pending = sharePending();
+  composer.files = [];
+  composer.urls = [];
+  composer.caption = '';
+  composer.pick = pending.length ? pending[0].key : '';
+  composer.audience = feedAudience(settings);
+  composer.busy = false;
+  renderComposer();
+  if (!dlg.open) dlg.showModal();
+}
+
+function renderComposer() {
+  const dlg = composerDialog();
+  const pending = sharePending();
+  const nodes = [];
+  const head = el('div', 'composer-head');
+  const close = iconEl('button', 'composer-close', 'fermer', '');
+  close.type = 'button';
+  close.id = 'composerClose';
+  close.setAttribute('aria-label', 'Fermer');
+  const h = el('h2', 'composer-title', 'Nouveau post');
+  h.id = 'composerTitle';
+  head.append(close, h);
+  nodes.push(head);
+  const body = el('div', 'composer-body');
+  // Photos d'abord : c'est la partie la plus visible.
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.multiple = true;
+  input.id = 'composerFile';
+  input.className = 'visually-hidden';
+  const zone = el('div', 'composer-photos' + (composer.files.length ? ' has-photos' : ''));
+  if (!composer.files.length) {
+    const big = el('label', 'composer-drop');
+    big.htmlFor = 'composerFile';
+    big.id = 'composerAddPhoto';
+    big.append(icon('photo', 'composer-drop-ico'), el('strong', null, 'Ajouter des photos'), el('span', null, `Galerie ou appareil photo, ${POST_PHOTO_MAX} au plus`));
+    zone.append(input, big);
+  } else {
+    zone.append(input);
+    composer.urls.forEach((u, i) => {
+      const f = el('figure', 'composer-thumb');
+      const img = document.createElement('img');
+      img.src = u;
+      img.alt = `Photo ${i + 1}`;
+      const rm = iconEl('button', 'post-photo-del', 'fermer', '');
+      rm.type = 'button';
+      rm.dataset.unpick = i;
+      rm.setAttribute('aria-label', `Enlever la photo ${i + 1}`);
+      f.append(img, rm);
+      zone.append(f);
+    });
+    if (composer.files.length < POST_PHOTO_MAX) {
+      const more = el('label', 'composer-thumb composer-more');
+      more.htmlFor = 'composerFile';
+      more.id = 'composerAddPhoto';
+      more.setAttribute('aria-label', 'Ajouter une photo');
+      more.append(icon('plus'));
+      zone.append(more);
+    }
+  }
+  body.append(zone);
+  const cap = document.createElement('textarea');
+  cap.id = 'composerCaption';
+  cap.className = 'social-input composer-caption';
+  cap.placeholder = 'Écris une légende (facultatif)';
+  cap.setAttribute('aria-label', 'Légende');
+  cap.maxLength = CAPTION_MAX;
+  cap.rows = 2;
+  cap.value = composer.caption;
+  const count = el('span', 'composer-count', `${composer.caption.length}/${CAPTION_MAX}`);
+  count.id = 'composerCount';
+  body.append(cap, count);
+  // La séance (ou rien : juste la photo).
+  body.append(el('h3', 'composer-h', 'Avec ta séance'));
+  const list = el('div', 'composer-items');
+  list.setAttribute('role', 'radiogroup');
+  list.setAttribute('aria-label', 'Avec ta séance');
+  const opt = (key, label, sub) => {
+    const b = el('button', 'composer-item');
+    b.type = 'button';
+    b.dataset.pick = key;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', String(composer.pick === key));
+    b.append(el('span', 'composer-radio'), el('span', 'composer-item-text', label));
+    if (sub) b.append(el('span', 'composer-item-sub', sub));
+    return b;
+  };
+  for (const i of pending.slice(0, 5)) {
+    const v = postView(i);
+    list.append(opt(i.key, v.title || activityText(i), timeAgo(i.at, Date.now())));
+  }
+  list.append(opt('', 'Rien, juste la photo'));
+  body.append(list);
+  body.append(el('h3', 'composer-h', 'Qui peut voir ?'));
+  const aud = el('div', 'chips composer-aud');
   for (const [k, label] of audienceOptions(settings)) {
     const c = el('button', 'chip', label);
     c.type = 'button';
-    c.dataset.audience = k;
-    c.setAttribute('aria-pressed', k === current);
-    row.append(c);
+    c.dataset.caud = k;
+    c.setAttribute('aria-pressed', String(composer.audience === k));
+    aud.append(c);
   }
-  return row;
+  body.append(aud);
+  nodes.push(body);
+  const foot = el('div', 'composer-foot');
+  const item = pending.find((i) => i.key === composer.pick) || null;
+  const go = el('button', 'btn btn-primary composer-publish', 'Publier');
+  go.type = 'button';
+  go.id = 'composerPublish';
+  go.disabled = composer.busy || !composerReady({ item, photos: composer.files.length });
+  if (!item && !composer.files.length) foot.append(el('p', 'muted small composer-hint', 'Ajoute une photo ou choisis une séance'));
+  foot.append(go);
+  nodes.push(foot);
+  dlg.replaceChildren(...nodes);
 }
 
-const SHARE_MAX = 5;
+async function composerClick(e) {
+  const t = e.target;
+  const dlg = composerDialog();
+  if (t === dlg || t.closest('#composerClose')) { dlg.close(); return; }
+  if (t.closest('[data-unpick]')) {
+    const i = Number(t.closest('[data-unpick]').dataset.unpick);
+    URL.revokeObjectURL(composer.urls[i]);
+    composer.files.splice(i, 1);
+    composer.urls.splice(i, 1);
+    renderComposer();
+  } else if (t.closest('[data-pick]')) {
+    composer.pick = t.closest('[data-pick]').dataset.pick;
+    renderComposer();
+  } else if (t.closest('[data-caud]')) {
+    composer.audience = t.closest('[data-caud]').dataset.caud;
+    settings.feedAudience = composer.audience;
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* gardé pour cette visite */ }
+    renderComposer();
+  } else if (t.closest('#composerPublish')) {
+    const item = sharePending().find((i) => i.key === composer.pick) || null;
+    const go = t.closest('#composerPublish');
+    composer.busy = true;
+    if (typeof setBusy === 'function') setBusy(go, true);
+    try {
+      await socialPost({ item, files: composer.files, caption: composer.caption, audience: composer.audience });
+      const audience = composer.audience;
+      dlg.close();
+      toast(audience === 'private' ? 'Publié, rien que pour toi' : `Publié pour ${audience === 'public' ? 'tout le monde' : 'tes amis'} !`);
+      if (typeof playSfx === 'function') playSfx('coin');
+      social.screen = 'feed';
+      social.feedTab = audience === 'public' ? 'public' : 'amis';
+      try {
+        await socialFetchFeed();
+        if (audience === 'public') await socialFetchPublic();
+      } catch { /* le fil se mettra à jour à la prochaine visite */ }
+      updateDuelDot();
+      renderSocial();
+      window.scrollTo(0, 0);
+    } catch (ex) {
+      composer.busy = false;
+      if (typeof setBusy === 'function') setBusy(go, false);
+      go.disabled = false;
+      toast(ex.info && ex.info.storage ? 'Envoi des photos impossible : le stockage n\'est pas prêt (SQL à coller dans Supabase ?)'
+        : ex.info ? 'Le serveur refuse ce post (script social.sql à relancer ?)' : 'Pas de connexion : réessaie quand tu as du réseau');
+    }
+  }
+}
 
-// Ce qui attend mon feu vert, avec le choix de qui le verra.
-function shareCard() {
-  const pending = sharePending();
-  if (!pending.length) return null;
-  const card = el('div', 'card share-card');
-  card.id = 'shareCard';
-  card.append(el('h2', null, 'À partager'), el('p', 'muted small', 'Qui peut voir\u00a0?'), audienceChips(feedAudience(settings)));
-  const ul = el('ul', 'share-list');
-  for (const i of pending.slice(0, SHARE_MAX)) {
-    const li = el('li', 'share-item');
-    li.dataset.shareKey = i.key;
-    const p = el('p', 'feed-text');
-    p.append(el('strong', null, 'Toi'), ' ', activityText(i));
-    const btns = el('div', 'share-btns');
-    const go = el('button', 'btn btn-small btn-primary', 'Partager');
-    go.type = 'button';
-    go.dataset.share = i.key;
-    const skip = el('button', 'btn btn-small btn-ghost', 'Ignorer');
-    skip.type = 'button';
-    skip.dataset.skip = i.key;
-    btns.append(go, skip);
-    li.append(p, btns);
-    ul.append(li);
+// Story : en haut du fil, moi (« Publier », avec un +) puis les amis qui ont publié depuis 2 jours.
+function storyBar(profile, rows, names, feed) {
+  const bar = el('div', 'story-bar');
+  bar.id = 'storyBar';
+  const pending = sharePending().length;
+  const me = el('button', 'story story-me' + (pending ? ' has-pending' : ''));
+  me.type = 'button';
+  me.id = 'composeBtn';
+  me.dataset.compose = '1';
+  me.setAttribute('aria-label', pending ? `Publier : ${pending} à partager` : 'Publier un post');
+  const mine = rows.find((r) => r.user_id === profile.user_id) || {};
+  const ring = el('span', 'story-ring');
+  ring.append(avatarEl({ pseudo: profile.pseudo, stats: mine.stats, photo: profile.photo }, 'board-avatar story-avatar'));
+  const plus = el('span', 'story-plus');
+  plus.append(icon('plus'));
+  ring.append(plus);
+  me.append(ring, el('span', 'story-name', pending ? 'À partager' : 'Publier'));
+  bar.append(me);
+  for (const uid of storyPeople(feed, profile.user_id)) {
+    const who = names.get(uid);
+    if (!who) continue;
+    const b = el('button', 'story');
+    b.type = 'button';
+    b.dataset.story = uid;
+    b.setAttribute('aria-label', `Voir le dernier post de ${who.pseudo}`);
+    const r = el('span', 'story-ring is-new');
+    r.append(avatarEl(who, 'board-avatar story-avatar'));
+    b.append(r, el('span', 'story-name', who.pseudo));
+    bar.append(b);
   }
-  card.append(ul);
-  if (pending.length > 1) {
-    const all = el('button', 'btn', `Tout partager (${Math.min(pending.length, SHARE_MAX)})`);
-    all.type = 'button';
-    all.id = 'shareAll';
-    card.append(all);
-  }
-  return card;
+  return bar;
 }
 
 const SOCIAL_SCREENS = [['feed:amis', 'Amis', 'amis'], ['feed:public', 'Découverte', 'monde'], ['classement', 'Classements', 'medaille']];
@@ -1143,7 +1373,7 @@ function socialTopBar() {
 
 // Fil : à partager, puis une carte par publication.
 function feedScreen(rows, profile) {
-  const nodes = [];
+  const nodes = [storyBar(profile, rows, new Map(rows.map((r) => [r.user_id, r])), visibleFeed(readJson(FEED_KEY) || [], readJson(HIDDEN_KEY)))];
   const incoming = (readJson(REQUESTS_KEY) || []).filter((r) => r.incoming);
   if (incoming.length) {
     const b = el('button', 'social-banner');
@@ -1163,10 +1393,24 @@ function feedScreen(rows, profile) {
     b.append(icon('record'), el('span', null, invites.length > 1 ? `${invites.length} défis t'attendent` : `${from ? from.pseudo : 'Un ami'} te lance un défi`));
     nodes.push(b);
   }
-  const toShare = shareCard();
-  if (toShare) nodes.push(toShare);
   const now = Date.now();
   const names = new Map(rows.map((r) => [r.user_id, r]));
+  const fab = el('button', 'compose-fab');
+  fab.type = 'button';
+  fab.id = 'composeFab';
+  fab.dataset.compose = '1';
+  fab.setAttribute('aria-label', 'Nouveau post');
+  fab.append(icon('plus'));
+  nodes.push(fab);
+  const pendingN = sharePending().length;
+  if (pendingN) {
+    const nudge = el('button', 'social-banner share-nudge');
+    nudge.type = 'button';
+    nudge.id = 'shareNudge';
+    nudge.dataset.compose = '1';
+    nudge.append(icon('photo'), el('span', null, pendingN > 1 ? `${pendingN} séances à partager : ajoute une photo et publie` : 'Ta dernière séance attend : ajoute une photo et publie'));
+    nodes.push(nudge);
+  }
   const friends = rows.filter((r) => r.user_id !== profile.user_id);
   let feed;
   if (social.feedTab === 'public') {
@@ -1714,30 +1958,16 @@ function initSocialUI() {
     }
     if (t.closest('#socialSignup')) openAccountPage('signup');
     else if (t.closest('#socialLogin')) openAccountPage('login');
-    else if (t.closest('[data-audience]')) {
-      settings.feedAudience = t.closest('[data-audience]').dataset.audience;
-      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* gardé pour cette visite */ }
-      renderSocial();
-    } else if (t.closest('[data-share], #shareAll')) {
-      const one = t.closest('[data-share]');
-      const keys = one ? [one.dataset.share] : sharePending().slice(0, SHARE_MAX).map((i) => i.key);
-      const audience = feedAudience(settings);
-      t.closest('button').disabled = true;
-      try {
-        await socialShare(keys, audience);
-        toast(audience === 'private' ? 'Gardé dans ton fil, rien que pour toi' : `Partagé avec ${audience === 'public' ? 'tout le monde' : 'tes amis'} ✓`);
-        if (typeof playSfx === 'function') playSfx('coin');
-        await socialFetchFeed();
-        if (audience === 'public') { social.feedTab = 'public'; await socialFetchPublic(); }
-      } catch (ex) {
-        toast(ex.info ? 'Le serveur n\'accepte pas encore ce choix (script social.sql à relancer ?)' : 'Pas de connexion : réessaie quand tu as du réseau');
+    else if (t.closest('[data-compose]')) {
+      openComposer();
+    } else if (t.closest('[data-story]')) {
+      const row = box.querySelector(`#feed .feed-row[data-user="${t.closest('[data-story]').dataset.story}"]`);
+      if (row) {
+        row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        row.classList.remove('is-flash');
+        void row.offsetWidth;
+        row.classList.add('is-flash');
       }
-      updateDuelDot();
-      renderSocial();
-    } else if (t.closest('[data-skip]')) {
-      markShared([t.closest('[data-skip]').dataset.skip]);
-      updateDuelDot();
-      renderSocial();
     } else if (t.closest('[data-ftab]')) {
       social.feedTab = t.closest('[data-ftab]').dataset.ftab;
       renderSocial();
@@ -1968,7 +2198,7 @@ function initSocialUI() {
       try {
         const n = await socialAddPostPhotos(id, files);
         toast(n > 1 ? `${n} photos ajoutées` : n ? 'Photo ajoutée' : '4 photos au plus par séance');
-      } catch (ex) { toast(ex.info ? 'Envoi impossible : réessaie plus tard' : 'Pas de connexion : réessaie plus tard'); }
+      } catch (ex) { toast(ex.info ? 'Envoi impossible : le stockage des photos n\'est pas prêt (SQL à coller dans Supabase ?)' : 'Pas de connexion : réessaie plus tard'); }
       renderSocial();
       return;
     }
@@ -1978,7 +2208,7 @@ function initSocialUI() {
     if (!/^image\//.test(file.type)) { toast('Choisis une image'); return; }
     const pick = document.getElementById('photoPick');
     if (pick && typeof setBusy === 'function') setBusy(pick, true);
-    try { await socialSetPhoto(file); toast('Photo enregistrée'); } catch (ex) { toast(ex.info ? 'Envoi impossible : réessaie plus tard' : 'Pas de connexion : réessaie plus tard'); }
+    try { await socialSetPhoto(file); toast('Photo enregistrée'); } catch (ex) { toast(ex.info ? 'Envoi impossible : le stockage des photos n\'est pas prêt (SQL à coller dans Supabase ?)' : 'Pas de connexion : réessaie plus tard'); }
     if (pick && typeof setBusy === 'function') setBusy(pick, false);
     renderSocial();
   });
