@@ -20,13 +20,21 @@ const PREMIUM_PERKS = [
   { id: 'scan', title: 'Scan des codes-barres', text: 'Vise un produit, ses valeurs s\'ajoutent.' },
   { id: 'nutrients', title: 'Vitamines et minéraux', text: 'Le détail de ta journée : fer, magnésium, vitamine D… et le % de tes besoins.' },
   { id: 'tips', title: 'Conseils et plan compétition', text: 'Quoi manger avant et après l\'entraînement, et pour faire le poids.' },
-  { id: 'coins', title: 'Pièces chaque mois', text: '2 000 pièces offertes chaque mois pour la boutique.' },
-  { id: 'outfits', title: 'Tenues exclusives', text: '4 tenues réservées aux membres, introuvables dans les coffres.' },
+  { id: 'coins', title: 'Pièces chaque mois', text: '2 000 pièces offertes chaque mois pour la boutique.', premium: '2 000' },
+  { id: 'outfits', title: 'Tenues exclusives', text: '4 tenues réservées aux membres, introuvables dans les coffres.', premium: '4' },
   { id: 'stats', title: 'Stats avancées', text: '12 semaines de séances et de volume, tes séries par groupe, ton jour fort.' },
-  { id: 'programs', title: 'Séances perso illimitées', text: 'Jusqu\'à 30 séances perso au lieu de 3.' },
+  { id: 'programs', title: 'Séances perso', text: 'Jusqu\'à 30 séances perso au lieu de 3.', free: '3', premium: '30' },
   { id: 'offers', title: 'Offres Premium', text: 'Chaque jour dans la boutique, 2 objets rares à -40 ou -50 %.' },
 ];
 const PREMIUM_MONTHLY_COINS = 2000;
+
+// Tableau de la page Premium : ce qui est gratuit d'abord, puis chaque avantage (false = pas inclus).
+function paywallRows() {
+  return [
+    { id: 'base', title: 'Séances, ceinture, coffres et amis', free: true, premium: true },
+    ...PREMIUM_PERKS.map((p) => ({ id: p.id, title: p.title, free: p.free || false, premium: p.premium || true })),
+  ];
+}
 
 function sanitizePremium(o) {
   const s = o && typeof o === 'object' ? o : {};
@@ -173,14 +181,37 @@ function renderPaywall() {
   close.setAttribute('aria-label', 'Fermer');
   head.append(title, close);
   const intro = el('p', 'premium-intro', isPremium() ? 'Tu es membre Premium. Merci !' : 'Va plus loin dans ta prépa : nutrition complète et plein d\'avantages.');
-  const list = el('ul', 'premium-perks');
-  for (const p of PREMIUM_PERKS) {
-    const li = el('li', 'premium-perk');
-    if (p.id === paywall.perk) li.classList.add('is-asked');
-    const txt = el('div');
-    txt.append(el('p', 'premium-perk-title', p.title), el('p', 'muted small', p.text));
-    li.append(icon('check', 'premium-check'), txt);
-    list.append(li);
+  // Tableau Gratuit / Premium : la colonne Premium est encadrée, l'avantage demandé est surligné et expliqué.
+  const list = el('div', 'premium-table');
+  list.setAttribute('role', 'table');
+  list.setAttribute('aria-label', 'Gratuit ou Premium');
+  const headRow = el('div', 'premium-row premium-row-head');
+  headRow.setAttribute('role', 'row');
+  for (const [cls, txt] of [['premium-cell-title', ''], ['premium-cell-free', 'Gratuit'], ['premium-cell-prem', 'Premium']]) {
+    const c = el('span', `premium-cell ${cls}`, txt);
+    c.setAttribute('role', 'columnheader');
+    headRow.append(c);
+  }
+  list.append(headRow);
+  const mark = (v, cls) => {
+    const c = el('span', `premium-cell ${cls}`);
+    c.setAttribute('role', 'cell');
+    if (v === true) { c.append(icon('check', 'premium-check')); c.setAttribute('aria-label', 'inclus'); }
+    else if (v === false) { c.append(el('span', 'premium-dash', '—')); c.setAttribute('aria-label', 'non inclus'); }
+    else c.textContent = v;
+    return c;
+  };
+  for (const r of paywallRows()) {
+    const row = el('div', 'premium-row premium-perk');
+    row.setAttribute('role', 'row');
+    if (r.id === paywall.perk) row.classList.add('is-asked');
+    const t = el('span', 'premium-cell premium-cell-title');
+    t.setAttribute('role', 'rowheader');
+    t.append(el('span', 'premium-perk-title', r.title));
+    const perk = PREMIUM_PERKS.find((p) => p.id === r.id);
+    if (perk && r.id === paywall.perk) t.append(el('span', 'muted small premium-perk-text', perk.text));
+    row.append(t, mark(r.free, 'premium-cell-free'), mark(r.premium, 'premium-cell-prem'));
+    list.append(row);
   }
   const plans = el('div', 'premium-plans');
   plans.setAttribute('role', 'radiogroup');

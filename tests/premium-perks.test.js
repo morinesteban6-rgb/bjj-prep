@@ -6,7 +6,7 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 const FILES = ['settings.js', 'exercises.js', 'generator.js', 'history.js', 'summary.js', 'mat.js', 'ranks.js', 'strength.js', 'rewards.js',
   'templates.js', 'chests.js', 'premium.js'];
 const P = () => loadScripts(FILES, ['claimMonthlyCoins', 'PREMIUM_MONTHLY_COINS', 'sanitizePremium', 'sanitizeChests', 'PREMIUM_ITEMS', 'COSMETICS',
-  'ownedItems', 'shopItem', 'buyItem', 'rollChest', 'advancedStats', 'templateLimit', 'saveTemplate', 'localStorage', 'PREMIUM_PERKS']);
+  'ownedItems', 'shopItem', 'buyItem', 'rollChest', 'advancedStats', 'templateLimit', 'saveTemplate', 'localStorage', 'PREMIUM_PERKS', 'paywallRows']);
 
 test('pièces du mois : une bourse par mois pour les membres Premium', () => {
   const { claimMonthlyCoins, PREMIUM_MONTHLY_COINS, sanitizePremium, sanitizeChests } = P();
@@ -63,4 +63,15 @@ test('page d\'abonnement : les 8 avantages sont disponibles', () => {
   const { PREMIUM_PERKS } = P();
   assert.strictEqual(PREMIUM_PERKS.length, 8);
   assert.ok(PREMIUM_PERKS.every((p) => !p.soon));
+});
+
+test('page Premium : un tableau Gratuit / Premium, l\'essentiel gratuit en premier', () => {
+  const { paywallRows, PREMIUM_PERKS } = P();
+  const rows = plain(paywallRows());
+  assert.deepStrictEqual(rows[0], { id: 'base', title: 'Séances, ceinture, coffres et amis', free: true, premium: true });
+  assert.strictEqual(rows.length, PREMIUM_PERKS.length + 1);
+  for (const r of rows.slice(1)) assert.ok(r.premium, r.id);
+  const prog = rows.find((r) => r.id === 'programs');
+  assert.deepStrictEqual([prog.free, prog.premium], ['3', '30']);
+  assert.strictEqual(rows.find((r) => r.id === 'scan').free, false);
 });

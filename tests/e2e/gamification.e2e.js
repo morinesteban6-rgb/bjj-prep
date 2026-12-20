@@ -522,6 +522,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [dayRolled('2026-12-19', new Date(2026, 11, 20, 0, 1)), dayRolled('2026-12-20', new Date(2026, 11, 20, 23, 0))]), ['2026-12-20', null]);
     // 0.108.2 : séance pas finie un jour d'avant : plus proposée, rangée à sa vraie date.
     assert.strictEqual(await page.evaluate(() => expireWorkout({ date: '2000-01-01', startedAt: 1, items: [{ log: [] }] }, '2000-01-02').entry), null);
+    // Étape 111 : page Premium en tableau Gratuit / Premium.
+    assert.strictEqual(await page.evaluate(() => paywallRows().length), await page.evaluate(() => PREMIUM_PERKS.length + 1));
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
