@@ -1950,7 +1950,7 @@ dialog.grow-in { animation: grow-in .42s cubic-bezier(.2, 1.1, .35, 1); }
 
 ul.feed.social-feed { gap: 14px; margin: 0; }
 .post { display: flex; flex-direction: column; align-items: stretch; text-align: left; gap: 12px; border-top: 0 !important; padding: 14px 16px; }
-.post-head { justify-items: start; display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.post-head { justify-items: start; display: grid; grid-template-columns: 48px minmax(0, 1fr); grid-auto-flow: column; grid-auto-columns: auto; align-items: center; gap: 12px; }
 .post-avatar { width: 48px; height: 48px; font-size: 1.3rem; cursor: pointer; }
 .post-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .post-who .feed-text strong { font-size: 1.05rem; }
@@ -2193,3 +2193,26 @@ body.has-fab .toast { bottom: calc(var(--nav-h) + 90px + env(safe-area-inset-bot
 body.is-typing .compose-fab, body.is-reacting .compose-fab { opacity: 0; pointer-events: none; transform: scale(.8); }
 .compose-fab { transition: transform .18s var(--ease), opacity .18s; }
 #social[data-screen="feed"] .social-feed:last-child { margin-bottom: 76px; }
+
+/* Étape 122 : mes posts */
+.my-posts { display: flex; flex-direction: column; gap: 12px; }
+.my-posts-empty { margin: 0; font-weight: 700; }
+.my-post-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.my-post { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; background: var(--surface-2); text-align: left; }
+.my-post-thumb { position: relative; width: 64px; height: 64px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--surface); color: var(--ring); }
+.my-post-thumb .icon { width: 28px; height: 28px; }
+.my-post-thumb .post-photo-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.my-post-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.my-post-title { margin: 0; font-weight: 700; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+.my-post-caption { margin: 0; color: var(--muted); font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-post-meta { margin: 0; color: var(--muted); font-size: .8rem; }
+.my-post-del { width: 44px; height: 44px; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; color: var(--muted); cursor: pointer; }
+.my-post-del:hover, .my-post-del:focus-visible { background: var(--surface); color: var(--danger); }
+.my-post-del:focus-visible { outline: 3px solid var(--ring); }
+.my-post-del .icon { width: 22px; height: 22px; }
+.my-post-confirm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface); }
+.my-post-confirm p { flex: 1 1 100%; margin: 0; font-weight: 700; }
+.my-post-confirm p.muted { font-weight: 400; margin-top: -4px; }
+.my-post-confirm .btn { margin-top: 0; flex: 1 1 0; width: auto; min-width: 0; }
+.feed-row .my-post-confirm { margin-top: 4px; }
+.my-post.is-confirming { box-shadow: inset 0 0 0 2px rgba(255, 138, 138, .4); }

@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
 const FILES = ['settings.js', 'generator.js', 'history.js', 'summary.js', 'mat.js', 'ranks.js', 'strength.js', 'rewards.js', 'streak.js', 'chests.js', 'cards.js', 'account.js', 'social.js'];
-const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'postView', 'friendMatches', 'photoPathOk', 'cropSquare', 'newPhotoPath', 'fitBox', 'postPhotos', 'withPostPhoto', 'withoutPostPhoto', 'visibleFeed', 'buildPost', 'composerReady', 'storyPeople', 'postChoices', 'commentOk', 'commentsView', 'canDeleteComment', 'realmojiRow', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
+const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'postView', 'friendMatches', 'photoPathOk', 'cropSquare', 'newPhotoPath', 'fitBox', 'postPhotos', 'withPostPhoto', 'withoutPostPhoto', 'visibleFeed', 'buildPost', 'composerReady', 'storyPeople', 'postChoices', 'commentOk', 'myPostsView', 'dropPost', 'commentsView', 'canDeleteComment', 'realmojiRow', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
 const mat = (date, minutes = 60, notes = '') => ({ id: 'm' + date + minutes, date, startedAt: Date.parse(date + 'T19:00:00'), minutes, type: 'cours', notes });
 
 test('pseudo : 3 à 20 lettres, chiffres, point, tiret ou souligné', () => {
@@ -372,4 +372,29 @@ test('réactions selfie et commentaires', () => {
   assert.deepStrictEqual(row.shown.map((x) => x.user_id), [uid(5), uid(1), uid(3), uid(4), uid(6)], 'moi d\'abord, réactions douteuses écartées');
   assert.strictEqual(row.more, 2);
   assert.strictEqual(j(realmojiRow([], 'me')).mine, null);
+});
+
+test('mes posts : les miens seulement, du plus récent au plus ancien, avec leurs compteurs', () => {
+  const { myPostsView: raw } = S();
+  const myPostsView = (...a) => JSON.parse(JSON.stringify(raw(...a)));
+  const ph = (n) => `0b9c2f3e-1a2b-4c5d-8e9f-0123456789ab/${n}.jpg`;
+  const rows = [
+    { id: 1, user_id: 'me', kind: 'photo', created_at: '2026-12-01T10:00:00Z', payload: { photos: [ph('a'), ph('b')] }, reactions: [{ user_id: 'x' }], realmojis: [{ user_id: 'x' }], comments: [{ id: 1 }, { id: 2 }] },
+    { id: 2, user_id: 'lea', kind: 'mat', created_at: '2026-12-05T10:00:00Z', payload: {} },
+    { id: 3, user_id: 'me', kind: 'mat', created_at: '2026-12-03T10:00:00Z', payload: {} },
+    { id: 3, user_id: 'me', kind: 'mat', created_at: '2026-12-03T10:00:00Z', payload: {} },
+  ];
+  const v = myPostsView(rows, 'me');
+  assert.deepStrictEqual(v.map((p) => p.id), [3, 1]);
+  assert.deepStrictEqual(v[1].counts, { oss: 1, reactions: 1, comments: 2, photos: 2 });
+  assert.deepStrictEqual(v[0].counts, { oss: 0, reactions: 0, comments: 0, photos: 0 });
+  assert.deepStrictEqual(myPostsView(null, 'me'), []);
+});
+
+test('supprimer un post : il disparaît de tous les fils gardés dans le téléphone', () => {
+  const { dropPost: raw } = S();
+  const dropPost = (...a) => JSON.parse(JSON.stringify(raw(...a)));
+  assert.deepStrictEqual(dropPost([{ id: 1 }, { id: 2 }], 1), [{ id: 2 }]);
+  assert.deepStrictEqual(dropPost({ rows: [{ id: 1 }, { id: 2 }], names: ['n'] }, '2'), { rows: [{ id: 1 }], names: ['n'] });
+  assert.strictEqual(dropPost(null, 1), null);
 });

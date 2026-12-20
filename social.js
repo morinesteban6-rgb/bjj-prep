@@ -14,6 +14,7 @@ const PENDING_FRIEND_KEY = 'bjjprep.pendingFriend';
 const PUBLISHED_KEY = 'bjjprep.published';
 const FEED_KEY = 'bjjprep.feed';
 const PUBLIC_FEED_KEY = 'bjjprep.feedPublic';
+const MY_POSTS_KEY = 'bjjprep.myPosts';
 const DUELS_KEY = 'bjjprep.duels';
 const REQUESTS_KEY = 'bjjprep.friendRequests';
 const NUDGED_KEY = 'bjjprep.nudged';
@@ -196,6 +197,20 @@ function realmojiRow(list, myId) {
   const mine = ok.find((r) => r.user_id === myId) || null;
   const ordered = mine ? [mine, ...ok.filter((r) => r !== mine)] : ok;
   return { mine, shown: ordered.slice(0, REALMOJI_SHOWN), more: Math.max(0, ordered.length - REALMOJI_SHOWN) };
+}
+
+// Mes posts : les miens (sans doublon), du plus récent au plus ancien, avec leurs compteurs.
+function myPostsView(rows, myId) {
+  const seen = new Set();
+  return (rows || []).filter((a) => a && a.user_id === myId && !seen.has(a.id) && seen.add(a.id))
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+    .map((a) => ({ ...a, counts: { oss: (a.reactions || []).length, reactions: (a.realmojis || []).length, comments: (a.comments || []).length, photos: postPhotos(a.payload).length } }));
+}
+// Retire un post d'un fil gardé (liste, ou { rows, names } pour Découverte).
+function dropPost(cache, id) {
+  if (!cache) return cache;
+  const keep = (rows) => rows.filter((a) => String(a.id) !== String(id));
+  return Array.isArray(cache) ? keep(cache) : { ...cache, rows: keep(cache.rows || []) };
 }
 
 // Publications que j'ai masquées (ou signalées) : elles ne s'affichent plus chez moi.
@@ -834,6 +849,30 @@ async function socialFetchFeed() {
   return rows || [];
 }
 
+// Tous mes posts (200 derniers), pour l'écran « Mes posts ».
+async function socialFetchMyPosts() {
+  const t = await socialToken();
+  if (!t) return [];
+  const rows = await feedQuery(`user_id=eq.${t.id}&order=created_at.desc&limit=200`, t.token) || [];
+  writeJson(MY_POSTS_KEY, rows);
+  return rows;
+}
+
+// Supprimer un de mes posts : le serveur emporte ses Oss, réactions et commentaires ; je retire ses photos.
+async function socialDeletePost(id) {
+  const t = await socialToken();
+  if (!t) throw new Error('pas de session');
+  const row = myPostAny(id) || (readJson(MY_POSTS_KEY) || []).find((a) => String(a.id) === String(id));
+  await supaFetch(`/rest/v1/activities?id=eq.${Number(id)}&user_id=eq.${t.id}`, { method: 'DELETE', token: t.token, headers: { Prefer: 'return=minimal' } });
+  for (const path of postPhotos(row && row.payload)) {
+    if (path.startsWith(t.id + '/')) fetch(`${SUPA_URL}/storage/v1/object/posts/${path}`, { method: 'DELETE', headers: storageHeaders(t) }).catch(() => {});
+  }
+  for (const k of [FEED_KEY, PUBLIC_FEED_KEY, MY_POSTS_KEY]) {
+    const c = readJson(k);
+    if (c) writeJson(k, dropPost(c, id));
+  }
+}
+
 // Fil « Tout le monde » : les publications publiques, avec le pseudo de leurs auteurs.
 async function socialFetchPublic() {
   const t = await socialToken();
@@ -1000,7 +1039,7 @@ async function socialRemoveFriend(id) {
 /* ---------- Écran Amis ---------- */
 
 const SOCIAL_METRICS = [['xpWeek', 'XP'], ['daysWeek', 'Jours'], ['flame', 'Série'], ['xp', 'Ceinture']];
-const social = { metric: 'xpWeek', feedTab: 'amis', screen: 'feed', query: '', menuOpen: false, menuPost: null, reactPost: null, reactKind: null, openComments: null, drafts: {}, sending: false, loading: false, error: '' };
+const social = { metric: 'xpWeek', feedTab: 'amis', screen: 'feed', query: '', menuOpen: false, menuPost: null, reactPost: null, reactKind: null, confirmDel: null, openComments: null, drafts: {}, sending: false, loading: false, error: '' };
 
 function metricText(metric, v, stats = {}) {
   if (metric === 'xpWeek') return `${v} XP`;
@@ -1111,15 +1150,14 @@ function feedRow(a, names, myId, now) {
     aud.dataset.aud = a.visibility || 'friends';
     aud.setAttribute('aria-label', `Visible par : ${audienceLabel(a.visibility)}. Changer`);
     head.append(aud);
-  } else {
-    const more = el('button', 'post-more');
-    more.type = 'button';
-    more.dataset.more = a.id;
-    more.setAttribute('aria-label', 'Plus d\'options');
-    more.setAttribute('aria-expanded', String(social.menuPost === a.id));
-    more.append(icon('points'));
-    head.append(more);
   }
+  const more = el('button', 'post-more');
+  more.type = 'button';
+  more.dataset.more = a.id;
+  more.setAttribute('aria-label', 'Plus d\'options');
+  more.setAttribute('aria-expanded', String(social.menuPost === a.id));
+  more.append(icon('points'));
+  head.append(more);
   const v = postView(a);
   const title = el('h3', 'post-title');
   if (v.badge) title.append(icon(v.badge, 'post-badge'));
@@ -1127,7 +1165,8 @@ function feedRow(a, names, myId, now) {
   // Phrase complète pour les lecteurs d'écran (et la recherche dans la page).
   const sr = el('span', 'visually-hidden', `${who.pseudo} ${activityText(a)}`);
   li.append(head);
-  if (a.user_id !== myId && social.menuPost === a.id) li.append(postMenu(a));
+  if (social.menuPost === a.id) li.append(postMenu(a, myId));
+  if (a.user_id === myId && social.confirmDel === a.id) li.append(delConfirmEl(a));
   if (v.title) li.append(title);
   li.append(sr);
   const photos = postPhotos(a.payload);
@@ -1318,7 +1357,7 @@ function commentsEl(a, myId) {
 }
 
 // Menu « … » d'un post d'un autre : masquer, signaler.
-function postMenu(a) {
+function postMenu(a, mine) {
   const m = el('div', 'post-menu');
   m.setAttribute('role', 'menu');
   const item = (label, data, val) => {
@@ -1329,6 +1368,15 @@ function postMenu(a) {
     b.dataset.act = a.id;
     return b;
   };
+  if (a.user_id === mine) {
+    m.append(item('Supprimer ce post', 'delPost', a.id));
+    const all = el('button', 'post-menu-item', 'Voir tous mes posts');
+    all.type = 'button';
+    all.setAttribute('role', 'menuitem');
+    all.dataset.go = 'mesposts';
+    m.append(all);
+    return m;
+  }
   m.append(item('Masquer ce post', 'hidePost', a.id));
   if (postPhotos(a.payload).length) m.append(item('Signaler une photo choquante', 'report', 'photo'));
   m.append(item('Signaler : spam ou faux', 'report', 'spam'));
@@ -1631,16 +1679,16 @@ function storyBar(profile, rows, names, feed) {
   return bar;
 }
 
-const SOCIAL_SCREENS = [['feed:amis', 'Amis', 'amis'], ['feed:public', 'Découverte', 'monde'], ['classement', 'Classements', 'medaille']];
+const SOCIAL_SCREENS = [['feed:amis', 'Amis', 'amis'], ['feed:public', 'Découverte', 'monde'], ['classement', 'Classements', 'medaille'], ['mesposts', 'Mes posts', 'photo']];
 
 // En-tête du social : menu Amis / Découverte / Classements à gauche, bouton « mes amis » à droite.
 function socialTopBar() {
   const bar = el('div', 'social-top');
-  if (social.screen === 'amis') {
+  if (social.screen === 'amis' || social.screen === 'mesposts') {
     const back = iconEl('button', 'social-back', 'retour', 'Retour');
     back.type = 'button';
     back.id = 'socialBack';
-    bar.append(back, el('h2', 'social-top-title', 'Mes amis'));
+    bar.append(back, el('h2', 'social-top-title', social.screen === 'amis' ? 'Mes amis' : 'Mes posts'));
     return bar;
   }
   const cur = social.screen === 'classement' ? 'classement' : `feed:${social.feedTab}`;
@@ -1787,6 +1835,75 @@ function classementScreen(rows, profile, week) {
 }
 
 // Mes amis : recherche, demandes, liste (avec « Flemme ! »), inviter et ajouter par code.
+// Confirmation avant de supprimer un post (dans « Mes posts » et dans le fil).
+function delConfirmEl(a) {
+  const box = el('div', 'my-post-confirm');
+  box.setAttribute('role', 'alert');
+  box.append(el('p', null, 'Supprimer ce post pour de bon ?'), el('p', 'muted small', 'Ses photos, réactions et commentaires partent avec.'));
+  const no = el('button', 'btn btn-small btn-ghost', 'Annuler');
+  no.type = 'button';
+  no.dataset.cancelDel = a.id;
+  const yes = el('button', 'btn btn-small btn-danger', 'Supprimer');
+  yes.type = 'button';
+  yes.dataset.confirmDel = a.id;
+  box.append(no, yes);
+  return box;
+}
+
+// « Mes posts » : tous mes posts, chacun avec ses compteurs et un bouton pour le supprimer.
+function myPostsScreen(profile) {
+  const cache = readJson(MY_POSTS_KEY);
+  const posts = myPostsView(cache, profile.user_id);
+  const card = el('div', 'card my-posts');
+  if (!cache) { card.append(el('p', 'muted', 'Chargement de tes posts…')); return [card]; }
+  if (!posts.length) {
+    card.append(el('p', 'my-posts-empty', 'Tu n\'as encore rien posté.'));
+    const go = iconEl('button', 'btn btn-primary', 'plus', 'Poster');
+    go.type = 'button';
+    go.dataset.compose = '1';
+    card.append(go);
+    return [card];
+  }
+  card.append(el('p', 'muted small', posts.length > 1 ? `${posts.length} posts. Supprimer un post retire aussi ses photos, ses réactions et ses commentaires.` : '1 post. Le supprimer retire aussi ses photos, ses réactions et ses commentaires.'));
+  const ul = el('ul', 'my-post-list');
+  ul.id = 'myPosts';
+  const now = Date.now();
+  for (const a of posts) {
+    const li = el('li', 'my-post');
+    li.dataset.mypost = a.id;
+    const thumb = el('div', 'my-post-thumb');
+    const photos = postPhotos(a.payload);
+    if (photos.length) thumb.dataset.postPhoto = photos[0];
+    else thumb.append(icon(postView(a).badge || 'kimono'));
+    const v = postView(a);
+    const caption = a.payload && typeof a.payload.caption === 'string' ? a.payload.caption : '';
+    const body = el('div', 'my-post-body');
+    body.append(el('p', 'my-post-title', v.title || caption || 'Photo'));
+    if (v.title && caption) body.append(el('p', 'my-post-caption', caption));
+    const c = a.counts;
+    const bits = [timeAgo(Date.parse(a.created_at), now), audienceLabel(a.visibility)];
+    if (c.oss) bits.push(`${c.oss} Oss`);
+    if (c.reactions) bits.push(c.reactions > 1 ? `${c.reactions} réactions` : '1 réaction');
+    if (c.comments) bits.push(c.comments > 1 ? `${c.comments} commentaires` : '1 commentaire');
+    body.append(el('p', 'my-post-meta', bits.join(' · ')));
+    li.append(thumb, body);
+    if (social.confirmDel === a.id) {
+      li.append(delConfirmEl(a));
+      li.classList.add('is-confirming');
+    } else {
+      const del = el('button', 'my-post-del');
+      del.type = 'button';
+      del.dataset.delPost = a.id;
+      del.setAttribute('aria-label', `Supprimer le post « ${v.title || caption || 'Photo'} »`);
+      del.append(icon('poubelle'));
+      li.append(del);
+    }
+    ul.append(li);
+  }
+  card.append(ul);
+  return [card];
+}
+
 function friendsScreen(rows, profile) {
   const nodes = [];
   const friends = rows.filter((r) => r.user_id !== profile.user_id);
@@ -1933,6 +2050,12 @@ function myProfileCard(rows, profile) {
     rm.id = 'removePhoto';
     acts.append(rm);
   }
+  const mp = el('button', 'btn btn-small btn-ghost');
+  mp.type = 'button';
+  mp.id = 'myPostsBtn';
+  mp.dataset.go = 'mesposts';
+  mp.append(icon('photo'), el('span', null, 'Mes posts'));
+  acts.append(mp);
   card.append(info, acts);
   return card;
 }
@@ -2185,6 +2308,7 @@ function renderSocial() {
     nodes.push(socialTopBar());
     if (social.screen === 'classement') nodes.push(...classementScreen(rows, profile, week));
     else if (social.screen === 'amis') nodes.push(...friendsScreen(rows, profile));
+    else if (social.screen === 'mesposts') nodes.push(...myPostsScreen(profile));
     else nodes.push(...feedScreen(rows, profile));
   }
   box.dataset.screen = profile && session && session.user ? (social.screen || 'feed') : 'gate';
@@ -2251,14 +2375,40 @@ function initSocialUI() {
     if (t.closest('[data-go]') || t.closest('#socialBack')) {
       const go = t.closest('#socialBack') ? `feed:${social.feedTab}` : t.closest('[data-go]').dataset.go;
       social.menuOpen = false;
+      social.menuPost = null;
       social.screen = go.startsWith('feed') ? 'feed' : go;
       if (go.startsWith('feed:')) social.feedTab = go.slice(5);
       renderSocial();
       window.scrollTo({ top: 0 });
+      if (go === 'mesposts') {
+        social.confirmDel = null;
+        try { await socialFetchMyPosts(); } catch { if (!readJson(MY_POSTS_KEY)) writeJson(MY_POSTS_KEY, []); toast('Pas de connexion : posts de la dernière visite'); }
+        renderSocial();
+      }
       if (go === 'feed:public') {
         try { await socialFetchPublic(); } catch { if (!readJson(PUBLIC_FEED_KEY)) writeJson(PUBLIC_FEED_KEY, { rows: [], names: [] }); toast('Pas de connexion : fil de la dernière visite'); }
         renderSocial();
       }
+      return;
+    }
+    if (t.closest('[data-del-post]')) {
+      social.confirmDel = Number(t.closest('[data-del-post]').dataset.delPost);
+      social.menuPost = null;
+      renderSocial();
+      const c = box.querySelector('.my-post-confirm');
+      if (c) c.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      return;
+    }
+    if (t.closest('[data-cancel-del]')) { social.confirmDel = null; renderSocial(); return; }
+    if (t.closest('[data-confirm-del]')) {
+      const b = t.closest('[data-confirm-del]');
+      b.disabled = true;
+      try {
+        await socialDeletePost(Number(b.dataset.confirmDel));
+        social.confirmDel = null;
+        toast('Post supprimé');
+      } catch { b.disabled = false; toast('Pas de connexion : réessaie plus tard'); return; }
+      renderSocial();
       return;
     }
     if (t.closest('#socialSignup')) openAccountPage('signup');
