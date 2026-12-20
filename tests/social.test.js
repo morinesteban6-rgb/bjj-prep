@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
 const FILES = ['settings.js', 'generator.js', 'history.js', 'summary.js', 'mat.js', 'ranks.js', 'strength.js', 'rewards.js', 'streak.js', 'chests.js', 'cards.js', 'account.js', 'social.js'];
-const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
+const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
 const mat = (date, minutes = 60, notes = '') => ({ id: 'm' + date + minutes, date, startedAt: Date.parse(date + 'T19:00:00'), minutes, type: 'cours', notes });
 
 test('pseudo : 3 à 20 lettres, chiffres, point, tiret ou souligné', () => {
@@ -208,4 +208,25 @@ test('demandes d\'amis : message selon la réponse du serveur', () => {
   assert.strictEqual(friendAddMessage({ status: 'already', pseudo: 'tom92' }), 'tom92 est déjà ton ami');
   // ancien script SQL (sans demandes) : l'ajout était direct
   assert.strictEqual(friendAddMessage({ pseudo: 'tom92', user_id: 'x' }), 'Tu es maintenant ami avec tom92');
+});
+
+test('classement : la série et la ceinture comptent même si la semaine a changé', () => {
+  const { leaderboard } = S();
+  const rows = [
+    { user_id: 'a', pseudo: 'Ana', stats: { week: '2026-12-07', flame: 12, xp: 5000, xpWeek: 900 } },
+    { user_id: 'b', pseudo: 'Bob', stats: { week: '2026-12-14', flame: 3, xp: 8000, xpWeek: 100 } },
+  ];
+  assert.deepStrictEqual(leaderboard(rows, 'a', 'flame', '2026-12-14').map((r) => [r.id, r.value]), [['a', 12], ['b', 3]]);
+  assert.deepStrictEqual(leaderboard(rows, 'a', 'xp', '2026-12-14').map((r) => [r.id, r.value]), [['b', 8000], ['a', 5000]]);
+  assert.deepStrictEqual(leaderboard(rows, 'a', 'xpWeek', '2026-12-14').map((r) => [r.id, r.value]), [['b', 100], ['a', 0]]);
+});
+
+test('classement : ta place (#2, top 50 %) et le podium dans l\'ordre 2e, 1er, 3e', () => {
+  const { leaderboard, myPlace, podiumSlots } = S();
+  const rows = ['a', 'b', 'c', 'd'].map((id, i) => ({ user_id: id, pseudo: id.toUpperCase(), stats: { flame: 10 - i } }));
+  const list = leaderboard(rows, 'b', 'flame', 'w');
+  assert.deepStrictEqual({ ...myPlace(list) }, { rank: 2, top: 50 });
+  assert.deepStrictEqual([...podiumSlots(list)].map((r) => r && r.id), ['b', 'a', 'c']);
+  assert.deepStrictEqual([...podiumSlots(list.slice(0, 2))].map((r) => r && r.id), ['b', 'a', null]);
+  assert.strictEqual(myPlace([]), null);
 });

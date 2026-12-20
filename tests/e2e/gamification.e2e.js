@@ -524,6 +524,8 @@ async function waitForServer(url) {
     assert.strictEqual(await page.evaluate(() => expireWorkout({ date: '2000-01-01', startedAt: 1, items: [{ log: [] }] }, '2000-01-02').entry), null);
     // Étape 111 : page Premium en tableau Gratuit / Premium.
     assert.strictEqual(await page.evaluate(() => paywallRows().length), await page.evaluate(() => PREMIUM_PERKS.length + 1));
+    // Étape 112 : podium (2e, 1er, 3e) et ta place.
+    assert.deepStrictEqual(await page.evaluate(() => { const l = leaderboard([{ user_id: 'a', pseudo: 'A', stats: { flame: 5 } }, { user_id: 'b', pseudo: 'B', stats: { flame: 9 } }], 'a', 'flame', 'w'); return [podiumSlots(l).map((r) => r && r.id), myPlace(l)]; }), [['a', 'b', null], { rank: 2, top: 100 }]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

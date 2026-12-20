@@ -73,17 +73,31 @@ function publicStats(s, history, mats, today = new Date(), chests = null) {
 }
 
 // Classement : seuls les chiffres de la semaine en cours comptent.
+// Les chiffres « de la semaine » ne comptent que s'ils sont de cette semaine ; la série et l'XP total, toujours.
+const SOCIAL_WEEKLY = ['xpWeek', 'daysWeek', 'activitiesWeek'];
 function leaderboard(rows, myId, metric, week) {
   const list = rows.map((r) => ({
     id: r.user_id,
     pseudo: r.pseudo,
     stats: r.stats || {},
-    value: r.stats && r.stats.week === week ? Number(r.stats[metric]) || 0 : 0,
+    value: r.stats && (!SOCIAL_WEEKLY.includes(metric) || r.stats.week === week) ? Number(r.stats[metric]) || 0 : 0,
     me: r.user_id === myId,
   }));
   list.sort((a, b) => b.value - a.value || a.pseudo.localeCompare(b.pseudo, 'fr'));
   list.forEach((r, i) => { r.rank = i > 0 && list[i - 1].value === r.value ? list[i - 1].rank : i + 1; });
   return list;
+}
+
+// Ma place dans le classement : rang et « top X % ».
+function myPlace(list) {
+  const me = list.find((r) => r.me);
+  if (!me) return null;
+  return { rank: me.rank, top: Math.max(1, Math.round((me.rank / list.length) * 100)) };
+}
+
+// Podium affiché 2e, 1er, 3e (null si la place est vide).
+function podiumSlots(list) {
+  return [list[1] || null, list[0] || null, list[2] || null];
 }
 
 /* ---------- Fil d'activité ---------- */
@@ -550,13 +564,77 @@ async function socialRemoveFriend(id) {
 
 /* ---------- Écran Amis ---------- */
 
-const SOCIAL_METRICS = [['xpWeek', 'XP'], ['daysWeek', 'Jours'], ['activitiesWeek', 'Activités']];
+const SOCIAL_METRICS = [['xpWeek', 'XP'], ['daysWeek', 'Jours'], ['flame', 'Série'], ['xp', 'Ceinture']];
 const social = { metric: 'xpWeek', feedTab: 'amis', loading: false, error: '' };
 
-function metricText(metric, v) {
+function metricText(metric, v, stats = {}) {
   if (metric === 'xpWeek') return `${v} XP`;
+  if (metric === 'flame') return `${v} j`;
+  if (metric === 'xp') return stats.belt && stats.belt.beltLabel ? String(stats.belt.beltLabel) : `${v} XP`;
   if (metric === 'daysWeek') return `${v} jour${v > 1 ? 's' : ''}`;
   return `${v} activité${v > 1 ? 's' : ''}`;
+}
+
+// Lauriers du podium : deux branches de feuilles autour de la pastille.
+function laurelSvg() {
+  const leaves = [];
+  for (let i = 0; i < 7; i++) {
+    const deg = 250 - i * 18; // de bas à gauche vers le haut, ouvert en haut
+    const a = deg * Math.PI / 180;
+    const x = 50 + Math.cos(a) * 42;
+    const y = 50 - Math.sin(a) * 42;
+    const rot = Math.atan2(-Math.cos(a), -Math.sin(a)) * 180 / Math.PI - 90 - 50;
+    leaves.push(`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(4.2 + i * 0.25).toFixed(1)}" ry="${(8.5 + i * 0.3).toFixed(1)}" transform="rotate(${rot.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`);
+  }
+  const branch = leaves.join('');
+  return `<svg class="laurel" viewBox="0 0 100 100" aria-hidden="true"><g>${branch}</g><g transform="translate(100 0) scale(-1 1)">${branch}</g></svg>`;
+}
+
+// Podium : 2e à gauche, 1er au centre (plus grand), 3e à droite.
+function podiumEl(list) {
+  const wrap = el('div', 'podium');
+  wrap.id = 'podium';
+  podiumSlots(list).forEach((r, i) => {
+    const place = [2, 1, 3][i];
+    const slot = el('div', `podium-slot podium-place-${place}`);
+    if (!r) {
+      slot.classList.add('is-empty');
+      slot.append(el('span', 'podium-name', '—'));
+      const av = el('span', 'podium-avatar');
+      av.innerHTML = laurelSvg();
+      slot.append(av);
+      wrap.append(slot);
+      return;
+    }
+    slot.dataset.user = r.id;
+    slot.tabIndex = 0;
+    slot.setAttribute('role', 'button');
+    slot.setAttribute('aria-label', `${place}e : ${r.pseudo}, ${metricText(social.metric, r.value, r.stats)}`);
+    if (r.me) slot.classList.add('is-me');
+    slot.append(el('span', 'podium-name', r.pseudo));
+    const av = el('span', 'podium-avatar');
+    av.innerHTML = laurelSvg();
+    const face = el('span', 'podium-face', r.pseudo.charAt(0));
+    if (r.stats.belt && typeof BELT_COLORS === 'object') face.style.setProperty('--belt', BELT_COLORS[r.stats.belt.belt] || BELT_COLORS.blanche);
+    av.append(face);
+    slot.append(av, el('span', 'podium-value', metricText(social.metric, r.value, r.stats)));
+    wrap.append(slot);
+  });
+  return wrap;
+}
+
+// Barre « ta place » sous le classement.
+function myPlaceEl(list) {
+  const p = myPlace(list);
+  if (!p) return null;
+  const me = list.find((r) => r.me);
+  const bar = el('div', 'my-place');
+  bar.id = 'myPlace';
+  bar.append(el('span', 'my-place-rank', `#${p.rank}`));
+  const who = el('span', 'my-place-who');
+  who.append(el('span', 'my-place-name', me.pseudo), el('span', 'my-place-top', p.rank === 1 ? 'Tu es en tête !' : `Top ${p.top} %`));
+  bar.append(who, el('span', 'my-place-value', metricText(social.metric, me.value, me.stats)));
+  return bar;
 }
 
 function boardRow(r) {
@@ -576,7 +654,7 @@ function boardRow(r) {
   if (r.stats.belt) sub.push(String(r.stats.belt.beltLabel || ''));
   if (r.stats.flame) sub.push(`flamme ${r.stats.flame} j`);
   who.append(el('span', 'board-sub', sub.join(', ')));
-  li.append(who, el('span', 'board-value', metricText(social.metric, r.value)));
+  li.append(who, el('span', 'board-value', metricText(social.metric, r.value, r.stats)));
   return li;
 }
 
@@ -951,7 +1029,7 @@ function renderSocial() {
     if (toShare) nodes.push(toShare);
     nodes.push(feedCard(rows, profile));
     const board = el('div', 'card social-board');
-    board.append(el('h2', null, 'Classement de la semaine'));
+    board.append(el('h2', null, 'Classement'));
     const chips = el('div', 'chips social-metrics');
     for (const [k, label] of SOCIAL_METRICS) {
       const c = el('button', 'chip', label);
@@ -961,10 +1039,17 @@ function renderSocial() {
       chips.append(c);
     }
     board.append(chips);
+    const list = leaderboard(rows, profile.user_id, social.metric, week);
     const ol = el('ol', 'board');
     ol.id = 'board';
-    ol.append(...leaderboard(rows, profile.user_id, social.metric, week).map(boardRow));
+    ol.append(...list.map(boardRow));
+    // À partir de deux, le podium remplace les trois premières lignes de la liste.
+    if (list.length >= 2) {
+      board.append(podiumEl(list));
+      ol.classList.add('has-podium');
+    }
     board.append(ol);
+    if (list.length >= 2) board.append(myPlaceEl(list));
     const friends = rows.filter((r) => r.user_id !== profile.user_id);
     if (!friends.length) board.append(el('p', 'muted small', 'Tu es seul pour l\'instant : invite un partenaire avec ton code ci-dessous.'));
     if (social.error) board.append(el('p', 'onboard-error', social.error));
@@ -1221,7 +1306,7 @@ function initSocialUI() {
         if (nb) nb.classList.add('oss-pop');
       }
       try { await socialOss(id, on); } catch { update(!on); renderSocial(); toast('Pas de connexion : « Oss » non envoyé'); }
-    } else if (t.closest('.board-row, .feed-row .board-avatar, .feed-text strong')) {
+    } else if (t.closest('.board-row, .podium-slot[data-user], .feed-row .board-avatar, .feed-text strong')) {
       const r = t.closest('[data-user]');
       if (r) openFriendSheet(r.dataset.user);
     } else if (t.closest('[data-duel-answer]')) {
@@ -1298,7 +1383,7 @@ function initSocialUI() {
     }
   });
   box.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && e.target.closest('.board-row')) { e.preventDefault(); openFriendSheet(e.target.closest('.board-row').dataset.user); return; }
+    if (e.key === 'Enter' && e.target.closest('.board-row, .podium-slot[data-user]')) { e.preventDefault(); openFriendSheet(e.target.closest('.board-row, .podium-slot[data-user]').dataset.user); return; }
     if (e.key !== 'Enter') return;
     if (e.target.id === 'pseudoInput') document.getElementById('pseudoSave').click();
     if (e.target.id === 'friendCodeInput') document.getElementById('addFriendBtn').click();
