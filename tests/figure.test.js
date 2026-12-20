@@ -33,11 +33,9 @@ test('chaque exercice de la bibliothèque a son animation', () => {
 test('la boucle passe par chaque pose et revient', () => {
   const { figurePoseAt, FIGURE_POSES } = F();
   const poses = FIGURE_POSES.burpees;
-  assert.deepStrictEqual([...figurePoseAt(poses, 0).hip], [...poses[0].hip]);
-  assert.deepStrictEqual([...figurePoseAt(poses, 1100).hip], [...poses[1].hip]);
-  assert.deepStrictEqual([...figurePoseAt(poses, 2200).hip], [...poses[2].hip]);
-  assert.deepStrictEqual([...figurePoseAt(poses, 3300).hip], [...poses[1].hip]);
-  assert.deepStrictEqual([...figurePoseAt(poses, 4400).hip], [...poses[0].hip]);
+  const n = poses.length;
+  for (let i = 0; i < n; i++) assert.deepStrictEqual([...figurePoseAt(poses, i * 1100).hip], [...poses[i].hip]);
+  for (let i = n; i < 2 * n - 1; i++) assert.deepStrictEqual([...figurePoseAt(poses, i * 1100).hip], [...poses[2 * n - 2 - i].hip]);
 });
 
 test('le dessin met la ceinture à la couleur demandée', () => {
@@ -85,4 +83,17 @@ test('dessin d\'un exercice : mains, pieds, flèche et pose d\'arrivée en fant�
   assert.match(g.over, /class="fig-trail"/, 'flèche devant');
   assert.strictEqual((g.over.match(/class="fig-arrow"/g) || []).length, 2, 'aller et retour');
   assert.strictEqual(figureGuides(FIGURE_POSES.planche, 'bleue'), null, 'rien pour une position tenue');
+});
+
+test('aucun membre ne passe sous le sol pendant les animations', () => {
+  const { FIGURE_POSES, figurePoseAt, figurePoints, FIG_LIMBS } = loadScripts(['exercises.js', 'figure.js'],
+    ['FIGURE_POSES', 'figurePoseAt', 'figurePoints', 'FIG_LIMBS']);
+  const bad = [];
+  for (const [id, poses] of Object.entries(FIGURE_POSES)) {
+    for (let t = 0; t < poses.length * 1100; t += 110) {
+      const pts = figurePoints(figurePoseAt(poses, t));
+      for (const L of FIG_LIMBS) for (const k of [L.mid, L.end]) if (pts[k][1] > 151) bad.push(`${id}@${t}:${k}:${Math.round(pts[k][1])}`);
+    }
+  }
+  assert.deepStrictEqual(bad, []);
 });
