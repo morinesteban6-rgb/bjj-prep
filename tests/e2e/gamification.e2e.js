@@ -452,8 +452,8 @@ async function waitForServer(url) {
     assert.strictEqual(await page.locator('#oddsPanel:not([hidden]) .odds-list li').count(), 4);
     assert.match(await page.textContent('.chest-card .chest-pity'), /Légendaire garanti dans \d+ coffres?/);
     assert.ok(await page.evaluate(() => typeof spinWheel === 'function' && wheelStrip('rare').tiles.length > 30));
-    // Étapes 87-88 : économie à 2 XP par pièce, onglet Pièces (paiement pas encore branché).
-    assert.strictEqual(await page.evaluate(() => [XP_PER_COIN, rarityInfo('legendaire').price, COIN_PACKS.length, PAY_ENABLED].join()), '2,8000,5,false');
+    // Étapes 87-88 : économie à 50 XP par pièce (étape 128), onglet Pièces (paiement pas encore branché).
+    assert.strictEqual(await page.evaluate(() => [XP_PER_COIN, rarityInfo('legendaire').price, COIN_PACKS.length, PAY_ENABLED].join()), '50,6500,5,false');
     await page.click('[data-profile-tab=boutique]');
     await page.click('.shop-plus');
     assert.strictEqual(await page.locator('.pay-grid .pay-pack').count(), 0, 'pas de prix tant que l\'achat n\'est pas branché');
@@ -506,10 +506,10 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [PREMIUM_PLANS.map((p) => premiumPrice(p)).join(' / '), PREMIUM_TRIAL_DAYS, nutrientRows(dayNutrients([{ mi: { iron: 7 } }])).find((r) => r.key === 'iron').pct]), ['29,99 € par an / 4,99 € par mois', 7, 50]);
     // Étape 99 : avantages Premium (pièces du mois, tenues exclusives, stats avancées, séances perso illimitées).
     assert.deepStrictEqual(await page.evaluate(() => [PREMIUM_PERKS.some((x) => x.soon), PREMIUM_MONTHLY_COINS, PREMIUM_ITEMS.length, templateLimit(false), templateLimit(true), advancedStats([], [], new Date()).weeks.length]), [false, 2000, 4, 3, 30, 12]);
-    // Étape 100 : offres du jour (2 pour tous, 2 Premium), mêmes toute la journée, nouvelles contre 100 pièces.
-    assert.deepStrictEqual(await page.evaluate(() => { const s = ensureOffers(sanitizeChests(null), new Date(2026, 11, 20)); return [s.offers.reg.length, s.offers.pro.length, OFFER_REROLL, offerPrice('gi_or', 50)]; }), [2, 2, 100, 4000]);
+    // Étape 100 : offres du jour (2 pour tous, 2 Premium), mêmes toute la journée, nouvelles contre des pièces.
+    assert.deepStrictEqual(await page.evaluate(() => { const s = ensureOffers(sanitizeChests(null), new Date(2026, 11, 20)); return [s.offers.reg.length, s.offers.pro.length, OFFER_REROLL, offerPrice('gi_or', 50)]; }), [2, 2, 80, 3250]);
     // Étape 101 : boosts (gourde x2 / x3 pour la prochaine activité, rallumer la flamme).
-    assert.deepStrictEqual(await page.evaluate(() => [BOOSTS.x2.price, BOOSTS.x3.price, activityMult({ date: '2026-12-10', boost: 3 }), takeBoost(activateBoost(buyBoost(sanitizeChests(null), 0, 2000, 'x2'), 'x2')).mult]), [600, 1000, 3, 2]);
+    assert.deepStrictEqual(await page.evaluate(() => [BOOSTS.x2.price, BOOSTS.x3.price, activityMult({ date: '2026-12-10', boost: 3 }), takeBoost(activateBoost(buyBoost(sanitizeChests(null), 0, 50000, 'x2'), 'x2')).mult]), [500, 800, 3, 2]);
     // Étape 102 : bannières de profil (9 décors dessinés, dans les coffres et la boutique).
     assert.deepStrictEqual(await page.evaluate(() => [SHOP_ITEMS.filter((i) => i.kind === 'banner').length, bannerSvg('ban_podium').startsWith('<svg'), WEARABLE.includes('banner')]), [9, true, true]);
     // Étape 103 : cadres d'avatar (8 cadres, celui de ceinture suit la progression).

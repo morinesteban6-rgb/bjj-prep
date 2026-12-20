@@ -45,7 +45,7 @@ test('tirage : jamais un objet déjà possédé ; rareté complète = pièces', 
   const full = sanitizeChests({ items: legs });
   const r = rollChest(full, seq(0.99, 0));
   assert.strictEqual(r.item, null);
-  assert.strictEqual(r.coins, 4000, 'la moitié du prix');
+  assert.strictEqual(r.coins, 3250, 'la moitié du prix');
 });
 
 test('ouvrir : coffre du jour une fois par jour, objet porté tout de suite, doublon en pièces', () => {
@@ -65,6 +65,6 @@ test('ouvrir : coffre du jour une fois par jour, objet porté tout de suite, dou
   assert.strictEqual(s2.opened, 1);
   const legs = COSMETICS.filter((i) => i.rarity === 'legendaire').map((i) => i.id);
   const { state: s3, result: r3 } = openChestState(sanitizeChests({ items: legs }), { today: day, rng: seq(0.99, 0) });
-  assert.deepStrictEqual([r3.item, r3.coins, s3.coins], [null, 4000, 4000]);
-  assert.strictEqual(coinsOf(s3, 0, 40), 4020, '1 pièce pour 2 XP, plus les doublons');
+  assert.deepStrictEqual([r3.item, r3.coins, s3.coins], [null, 3250, 3250]);
+  assert.strictEqual(coinsOf(s3, 0, 1000), 3270, '1 pièce pour 50 XP, plus les doublons');
 });

@@ -239,10 +239,10 @@ const SHOP_ITEMS = [
 // Raretés : la lumière derrière l'objet (blanche, bleue, violette, dorée) et son prix en pièces.
 // Plus c'est rare, moins il y en a. Tout se trouve dans les coffres et s'achète dans la boutique.
 const RARITIES = [
-  { id: 'commun', name: 'Commun', price: 500, color: '#f4f4fa' },
-  { id: 'rare', name: 'Rare', price: 1200, color: '#4d8dff' },
-  { id: 'epique', name: 'Épique', price: 3000, color: '#a46bff' },
-  { id: 'legendaire', name: 'Légendaire', price: 8000, color: '#f0c46c' },
+  { id: 'commun', name: 'Commun', price: 400, color: '#f4f4fa' },
+  { id: 'rare', name: 'Rare', price: 1000, color: '#4d8dff' },
+  { id: 'epique', name: 'Épique', price: 2500, color: '#a46bff' },
+  { id: 'legendaire', name: 'Légendaire', price: 6500, color: '#f0c46c' },
 ];
 const RARITY_GROUPS = {
   commun: ['bandeau_rouge', 'bandeau_jaune', 'bandeau_bleu', 'bandeau_noir', 'gi_bleu', 'gi_noir', 'gi_rouge', 'gi_jaune',
@@ -390,19 +390,19 @@ function sanitizeChests(v) {
 // Les pièces achètent aussi des titres affichés sous la ceinture.
 // Les pièces achètent des titres affichés sous la ceinture.
 const TITLES = [
-  { id: 'machine_rounds', name: 'Machine à rounds', price: 400 },
-  { id: 'roi_garde', name: 'Roi de la garde', price: 400 },
-  { id: 'bulldozer', name: 'Bulldozer du tatami', price: 600 },
-  { id: 'chasseur_dos', name: 'Chasseur de dos', price: 600 },
-  { id: 'grip_acier', name: 'Grip d\'acier', price: 800 },
-  { id: 'cardio_infini', name: 'Cardio infini', price: 800 },
-  { id: 'samourai', name: 'Samouraï du dimanche', price: 1000 },
-  { id: 'legende', name: 'Légende du club', price: 2500 },
+  { id: 'machine_rounds', name: 'Machine à rounds', price: 300 },
+  { id: 'roi_garde', name: 'Roi de la garde', price: 300 },
+  { id: 'bulldozer', name: 'Bulldozer du tatami', price: 500 },
+  { id: 'chasseur_dos', name: 'Chasseur de dos', price: 500 },
+  { id: 'grip_acier', name: 'Grip d\'acier', price: 650 },
+  { id: 'cardio_infini', name: 'Cardio infini', price: 650 },
+  { id: 'samourai', name: 'Samouraï du dimanche', price: 800 },
+  { id: 'legende', name: 'Légende du club', price: 2000 },
 ];
 
-// Économie : 1 pièce pour 2 XP (une semaine type ≈ 230 pièces), plus les doublons des coffres,
+// Économie : 1 pièce pour 50 XP (une semaine type ≈ 9 pièces : l'entraînement donne peu, les coffres beaucoup), plus les doublons des coffres,
 // plus les pièces achetées en vrai argent (bought, gardées sur le serveur), moins les achats.
-const XP_PER_COIN = 2;
+const XP_PER_COIN = 50;
 // « 8 000 pièces » : espace fine insécable entre les milliers.
 const fmtCoins = (n) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f')} pièce${n > 1 ? 's' : ''}`;
 function coinsOf(s, earned, xp = 0, bought = 0) {
@@ -432,7 +432,7 @@ function buyItem(s, earned, xp, id, bought = 0) {
 // Tirées au hasard (mêmes pour la journée), gardées dans l'état ; on peut en tirer d'autres contre des pièces.
 const OFFER_DISCOUNTS = [20, 25, 30, 40];
 const PRO_DISCOUNTS = [40, 50];
-const OFFER_REROLL = 100;
+const OFFER_REROLL = 80;
 const OFFER_RARITIES = { reg: ['commun', 'rare', 'epique'], pro: ['rare', 'epique', 'legendaire'] };
 const offerPrice = (id, off) => Math.round((shopItem(id).price * (100 - off)) / 1000) * 10;
 
@@ -495,8 +495,8 @@ function rerollOffers(s, which, earned, xp, bought = 0, today = new Date()) {
 // Gourdes d'XP : achetées, gardées, puis bues avant une activité : la prochaine séance de prépa ou de JJB
 // enregistrée compte double ou triple (pas cumulé avec un jour d'XP doublée surprise).
 const BOOSTS = {
-  x2: { mult: 2, name: 'Gourde double XP', price: 600 },
-  x3: { mult: 3, name: 'Gourde triple XP', price: 1000 },
+  x2: { mult: 2, name: 'Gourde double XP', price: 500 },
+  x3: { mult: 3, name: 'Gourde triple XP', price: 800 },
 };
 
 function buyBoost(s, earned, xp, id, bought = 0) {

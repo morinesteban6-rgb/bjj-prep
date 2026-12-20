@@ -23,14 +23,14 @@ test('raretés : chaque cosmétique en a une, du commun au légendaire, et son p
 test('la boutique vend aussi les objets des coffres (bandeaux, fonds)', () => {
   const { buyItem, sanitizeChests, chestOutfit, shopItem } = R();
   const band = shopItem('bandeau_noir');
-  const s = buyItem(sanitizeChests(null), 0, band.price * 2, 'bandeau_noir');
+  const s = buyItem(sanitizeChests(null), 0, band.price * 50, 'bandeau_noir');
   assert.ok(s && s.shop.includes('bandeau_noir'));
   assert.strictEqual(s.band, 'bandeau_noir', 'porté tout de suite');
   assert.strictEqual(chestOutfit(sanitizeChests(s)).band, '#000000');
-  const bg = buyItem(sanitizeChests(null), 0, 10000, 'fond_eclairs');
+  const bg = buyItem(sanitizeChests(null), 0, 1000000, 'fond_eclairs');
   assert.strictEqual(sanitizeChests(bg).bg, 'fond_eclairs');
   // déjà sorti d'un coffre : pas d'achat en double
-  assert.strictEqual(buyItem(sanitizeChests({ opened: 1 }), 0, 10000, 'bandeau_rouge'), null);
+  assert.strictEqual(buyItem(sanitizeChests({ opened: 1 }), 0, 1000000, 'bandeau_rouge'), null);
 });
 
 test('ancien kimono violet de la boutique : devient le kimono ultraviolet', () => {

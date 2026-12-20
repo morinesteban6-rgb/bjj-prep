@@ -23,7 +23,7 @@ test('gourde d\'XP : la séance boostée compte double ou triple (pas cumulé av
 
 test('gourdes : achat, activation pour la prochaine activité, une seule active', () => {
   const { sanitizeChests, buyBoost, activateBoost, takeBoost, BOOSTS, coinsOf } = B();
-  const xp = 2 * 5000;
+  const xp = 50 * 5000;
   let s = sanitizeChests(null);
   s = buyBoost(s, 0, xp, 'x2');
   assert.strictEqual(s.boosts.x2, 1);
@@ -68,7 +68,7 @@ test('rallumer la flamme : rattrape les jours ratés récents si une flamme d\'a
   assert.strictEqual(restoreOffer(history.slice(0, 10), [], settings, new Date(2026, 11, 30)), null);
   // flamme qui n'a jamais été grande : rien à rallumer
   assert.strictEqual(restoreOffer([ses('2026-12-14'), ses('2026-12-19')], [], settings, today), null);
-  const xp = 2 * 3000;
+  const xp = 50 * 3000;
   const s = buyRestore(sanitizeChests(null), 0, xp, offer.price);
   assert.strictEqual(coinsOf(sanitizeChests(plain(s)), 0, xp), 3000 - offer.price);
   assert.strictEqual(buyRestore(sanitizeChests(null), 0, 0, offer.price), null);

@@ -40,7 +40,7 @@ test('variables CSS d\'un thème, rien pour le thème classique', () => {
 test('thème acheté : appliqué tout de suite', () => {
   const { sanitizeChests, buyItem, WEARABLE } = T();
   assert.ok(WEARABLE.includes('theme'));
-  const s = buyItem(sanitizeChests(null), 0, 2 * 5000, 'theme_cerise');
+  const s = buyItem(sanitizeChests(null), 0, 50 * 5000, 'theme_cerise');
   assert.strictEqual(s.theme, 'theme_cerise');
   assert.strictEqual(sanitizeChests(JSON.parse(JSON.stringify(s))).theme, 'theme_cerise');
 });

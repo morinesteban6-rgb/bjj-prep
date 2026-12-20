@@ -24,7 +24,7 @@ test('bannière : SVG avec des dégradés à identifiant unique, rien si inconnu
 
 test('bannière achetée : portée tout de suite, gardée seulement si possédée', () => {
   const { sanitizeChests, buyItem } = B();
-  const s = buyItem(sanitizeChests(null), 0, 2 * 5000, 'ban_aube');
+  const s = buyItem(sanitizeChests(null), 0, 50 * 5000, 'ban_aube');
   assert.strictEqual(s.banner, 'ban_aube');
   assert.strictEqual(sanitizeChests(JSON.parse(JSON.stringify(s))).banner, 'ban_aube');
   assert.strictEqual(sanitizeChests({ banner: 'ban_aube' }).banner, null);

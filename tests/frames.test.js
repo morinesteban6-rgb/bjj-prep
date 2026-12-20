@@ -24,7 +24,7 @@ test('cadre de ceinture : couleur de la ceinture et une encoche par barrette', (
 test('cadre acheté : porté tout de suite', () => {
   const { sanitizeChests, buyItem, WEARABLE } = F();
   assert.ok(WEARABLE.includes('frame'));
-  const s = buyItem(sanitizeChests(null), 0, 2 * 5000, 'cadre_feu');
+  const s = buyItem(sanitizeChests(null), 0, 50 * 5000, 'cadre_feu');
   assert.strictEqual(s.frame, 'cadre_feu');
   assert.strictEqual(sanitizeChests(JSON.parse(JSON.stringify(s))).frame, 'cadre_feu');
   assert.strictEqual(sanitizeChests({ frame: 'cadre_feu' }).frame, null);

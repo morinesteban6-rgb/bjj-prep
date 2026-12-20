@@ -109,7 +109,7 @@ function coinsShop(grid) {
   box.append(el('p', 'pay-title', 'Recharger ta bourse'));
   if (!PAY_ENABLED) {
     // Pas encore d'achat possible : on n'affiche pas de prix, pour ne rien promettre de contradictoire.
-    box.append(el('p', 'muted small', 'Les packs de pièces arriveront avec l\'appli sur l\'App Store et Google Play. En attendant, chaque entraînement remplit ta bourse : 1 pièce pour 2 XP.'));
+    box.append(el('p', 'muted small', 'Les packs de pièces arriveront avec l\'appli sur l\'App Store et Google Play. En attendant, chaque entraînement remplit ta bourse : 1 pièce pour 50 XP, et les coffres en donnent aussi.'));
   } else if (!logged) {
     box.append(el('p', 'muted small', 'Crée un compte pour acheter des pièces : elles restent à toi, même si tu changes de téléphone.'));
     const go = el('button', 'btn btn-small', 'Créer mon compte');

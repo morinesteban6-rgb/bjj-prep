@@ -5,12 +5,12 @@ const { loadScripts } = require('./helpers/load');
 const FILES = ['settings.js', 'chests.js', 'figure.js', 'mascot.js'];
 const S = () => loadScripts(FILES, ['SHOP_ITEMS', 'UNLOCKS', 'TITLES', 'coinsOf', 'buyTitle', 'buyItem', 'sanitizeChests', 'chestOutfit', 'sanitizeAvatar', 'mascotSvg', 'shopItem']);
 
-test('pièces : 1 pour 2 XP, plus les doublons des coffres, moins les achats', () => {
+test('pièces : 1 pour 50 XP, plus les doublons des coffres, moins les achats', () => {
   const { coinsOf, sanitizeChests, UNLOCKS } = S();
   const s = sanitizeChests(null);
   assert.strictEqual(coinsOf(s, 0, 0), 0);
-  assert.strictEqual(coinsOf(s, 0, 41), 20);
-  assert.strictEqual(coinsOf(sanitizeChests({ coins: 3 }), UNLOCKS.length + 3, 40), 23);
+  assert.strictEqual(coinsOf(s, 0, 1049), 20);
+  assert.strictEqual(coinsOf(sanitizeChests({ coins: 3 }), UNLOCKS.length + 3, 1000), 23);
 });
 
 test('catalogue : kimonos, no-gi, accessoires, couleurs rares, victoires', () => {
@@ -26,18 +26,18 @@ test('acheter : pièces suffisantes, une seule fois, porté tout de suite', () =
   const { buyItem, sanitizeChests, SHOP_ITEMS, coinsOf } = S();
   const gi = SHOP_ITEMS.find((i) => i.kind === 'gi');
   const s0 = sanitizeChests(null);
-  assert.strictEqual(buyItem(s0, 0, (gi.price - 1) * 2, gi.id), null, 'pas assez');
-  const s1 = buyItem(s0, 0, gi.price * 2, gi.id);
+  assert.strictEqual(buyItem(s0, 0, (gi.price - 1) * 50, gi.id), null, 'pas assez');
+  const s1 = buyItem(s0, 0, gi.price * 50, gi.id);
   assert.ok(s1.shop.includes(gi.id));
   assert.strictEqual(s1.gi, gi.id);
-  assert.strictEqual(coinsOf(sanitizeChests(s1), 0, gi.price * 2), 0);
-  assert.strictEqual(buyItem(s1, 0, 99999, gi.id), null, 'déjà acheté');
-  assert.strictEqual(buyItem(s1, 0, 99999, 'nimporte'), null);
+  assert.strictEqual(coinsOf(sanitizeChests(s1), 0, gi.price * 50), 0);
+  assert.strictEqual(buyItem(s1, 0, 9999999, gi.id), null, 'déjà acheté');
+  assert.strictEqual(buyItem(s1, 0, 9999999, 'nimporte'), null);
   const acc = SHOP_ITEMS.find((i) => i.kind === 'acc');
-  const s2 = buyItem(s1, 0, 99999, acc.id);
+  const s2 = buyItem(s1, 0, 9999999, acc.id);
   assert.strictEqual(s2.acc, acc.id);
   const vic = SHOP_ITEMS.find((i) => i.kind === 'victory');
-  assert.strictEqual(buyItem(s2, 0, 99999, vic.id).victory, vic.id);
+  assert.strictEqual(buyItem(s2, 0, 9999999, vic.id).victory, vic.id);
 });
 
 test('état sûr : on ne porte que ce qu\'on possède', () => {
@@ -80,5 +80,5 @@ test('couleurs rares : seulement si achetées (sauf pour voir un ami)', () => {
 test('titres : toujours achetables avec les pièces', () => {
   const { buyTitle, sanitizeChests, TITLES } = S();
   const t = TITLES[0];
-  assert.strictEqual(buyTitle(sanitizeChests(null), 0, t.id, t.price * 2).title, t.id);
+  assert.strictEqual(buyTitle(sanitizeChests(null), 0, t.id, t.price * 50).title, t.id);
 });

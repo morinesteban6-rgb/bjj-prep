@@ -580,7 +580,7 @@ function trophyCard() {
   return card;
 }
 
-// Boutique : les pièces (1 pour 2 XP, plus les doublons et les pièces achetées) achètent tenues, accessoires,
+// Boutique : les pièces (1 pour 50 XP, plus les doublons et les pièces achetées) achètent tenues, accessoires,
 // couleurs rares, animations de victoire et titres. Aperçu : mon perso qui porte l'objet.
 const SHOP_TABS = [['offres', 'Offres'], ['coins', 'Pièces'], ['premium', 'Premium'], ['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['banner', 'Bannières'], ['frame', 'Cadres'], ['theme', 'Thèmes'], ['victory', 'Victoires'], ['title', 'Titres']];
 let shopTab = 'offres';
@@ -641,7 +641,7 @@ function shopCard() {
   plus.setAttribute('aria-label', 'Acheter des pièces');
   purse.append(iconEl('p', 'shop-coins', 'coffre', fmtCoins(coins)), plus);
   head.append(el('h2', null, 'Boutique'), purse);
-  card.append(head, el('p', 'muted small', '1 pièce pour 2 XP gagnés. Tout se trouve aussi dans les coffres : du commun au légendaire, plus c\'est rare, plus c\'est cher.'));
+  card.append(head, el('p', 'muted small', '1 pièce pour 50 XP gagnés. Les coffres en donnent aussi (un objet déjà possédé rapporte la moitié de son prix). Du commun au légendaire, plus c\'est rare, plus c\'est cher.'));
   const tabs = el('div', 'shop-tabs');
   tabs.setAttribute('role', 'tablist');
   for (const [id, label] of SHOP_TABS) {

@@ -24,8 +24,8 @@ test('offres du jour : 2 offres et 2 offres Premium, les mêmes toute la journé
 
 test('prix réduit arrondi à la dizaine', () => {
   const { offerPrice } = O();
-  assert.strictEqual(offerPrice('gi_or', 50), 4000); // légendaire 8 000
-  assert.strictEqual(offerPrice('gi_marine', 25), 380); // commun 500 -> 375 -> 380
+  assert.strictEqual(offerPrice('gi_or', 50), 3250); // légendaire 6 500
+  assert.strictEqual(offerPrice('gi_marine', 25), 300); // commun 400 -> 300
 });
 
 test('acheter une offre : prix réduit, reste acheté, comptes justes après rechargement', () => {
@@ -33,7 +33,7 @@ test('acheter une offre : prix réduit, reste acheté, comptes justes après rec
   const s = ensureOffers(sanitizeChests(null), day);
   const o = s.offers.reg[0];
   const price = offerPrice(o.id, o.off);
-  const xp = 2 * 20000;
+  const xp = 50 * 20000;
   const next = buyOffer(s, 0, xp, o.id, 0, false);
   assert.ok(next.shop.includes(o.id));
   assert.strictEqual(coinsOf(next, 0, xp), 20000 - price);
@@ -48,7 +48,7 @@ test('acheter une offre : prix réduit, reste acheté, comptes justes après rec
 test('nouvelles offres contre des pièces, section par section', () => {
   const { sanitizeChests, ensureOffers, rerollOffers, coinsOf, OFFER_REROLL } = O();
   const s = ensureOffers(sanitizeChests(null), day);
-  const xp = 2 * 1000;
+  const xp = 50 * 1000;
   const r = rerollOffers(s, 'reg', 0, xp, 0, day);
   assert.notDeepStrictEqual(plain(r.offers.reg), plain(s.offers.reg));
   assert.deepStrictEqual(plain(r.offers.pro), plain(s.offers.pro));
