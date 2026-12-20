@@ -510,6 +510,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => { const n = SHOP_ITEMS.filter((i) => i.kind === 'theme').length; applyTheme('theme_menthe'); const a = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); applyTheme(loadChests().theme); return [n, a, WEARABLE.includes('theme')]; }), [10, '#12805a', true]);
     // Étape 105 : maintenir pour confirmer (un simple tap ne supprime rien, le clavier garde la question).
     assert.deepStrictEqual(await page.evaluate(() => [holdDecision({ held: false, detail: 1 }), holdDecision({ held: false, detail: 0 }), holdDecision({ held: true, detail: 0 })]), ['hint', 'ask', 'go']);
+    // Étape 106 : onglets qui s'étirent (le bord avant mène, l'arrière rattrape).
+    assert.deepStrictEqual(await page.evaluate(() => { const t = pillTiming({ left: 0, width: 50 }, { left: 100, width: 50 }); return [t.dir, t.right.delay, t.left.delay > 0]; }), [1, 0, true]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

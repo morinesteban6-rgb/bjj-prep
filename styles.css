@@ -1780,3 +1780,12 @@ body.sheet-open { overflow: hidden; }
 @keyframes hold-pop { 40% { transform: scale(1.05); } }
 @keyframes hold-nudge { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
 @media (prefers-reduced-motion: reduce) { .hold.is-held, .hold.hold-nudge { animation: none; } }
+
+/* Étape 106 : onglets qui s'étirent et boutons qui s'écrasent sous le doigt */
+.feed-tabs.has-pill { position: relative; }
+.tab-pill { position: absolute; top: 4px; bottom: 4px; left: 0; right: 0; border-radius: 999px; background: var(--accent); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent); pointer-events: none; z-index: 0; }
+.has-pill > [role="tab"] { position: relative; z-index: 1; transition: color .25s; }
+.has-pill > [role="tab"][aria-selected="true"] { background: transparent; color: var(--accent-text); }
+.chip, .profile-tab, .feed-tab { transition: transform .32s cubic-bezier(.3, 1.6, .5, 1), background-color .2s, color .2s, box-shadow .2s; }
+.chip:active, .profile-tab:active, .feed-tab:active { transform: scale(1.07, .9); transition-duration: .08s; }
+@media (prefers-reduced-motion: reduce) { .chip:active, .profile-tab:active, .feed-tab:active { transform: none; } }
