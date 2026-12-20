@@ -512,6 +512,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [holdDecision({ held: false, detail: 1 }), holdDecision({ held: false, detail: 0 }), holdDecision({ held: true, detail: 0 })]), ['hint', 'ask', 'go']);
     // Étape 106 : onglets qui s'étirent (le bord avant mène, l'arrière rattrape).
     assert.deepStrictEqual(await page.evaluate(() => { const t = pillTiming({ left: 0, width: 50 }, { left: 100, width: 50 }); return [t.dir, t.right.delay, t.left.delay > 0]; }), [1, 0, true]);
+    // Étape 107 : « Oss » liquide (l'or monte dans le bouton quand on l'active).
+    assert.strictEqual(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = '<button class="oss-btn oss-pop" aria-pressed="true">Oss</button>'; document.body.append(d); const n = getComputedStyle(d.firstChild, '::before').animationName; d.remove(); return n; }), 'oss-liquid');
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
