@@ -17,8 +17,8 @@ function challengeXpByWeek(history, mats, today) {
 // Activités datées avec leurs XP, dans l'ordre.
 function datedXp(history, mats, todayKey) {
   return [
-    ...history.map((h) => ({ date: h.date, xp: sessionXP(h) * bonusMult(h.date) })),
-    ...mats.map((m) => ({ date: m.date, xp: matXP(m) * bonusMult(m.date) })),
+    ...history.map((h) => ({ date: h.date, xp: sessionXP(h) * activityMult(h) })),
+    ...mats.map((m) => ({ date: m.date, xp: matXP(m) * activityMult(m) })),
   ].filter((a) => a.date <= todayKey).sort((a, b) => a.date.localeCompare(b.date));
 }
 

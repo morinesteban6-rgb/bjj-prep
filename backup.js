@@ -69,6 +69,7 @@ function cleanSession(h) {
     unit: h.unit === 'lb' ? 'lb' : 'kg',
     exercises: h.exercises.map(cleanExercise).filter(Boolean),
     ...(isFeel(h.feel) ? { feel: h.feel } : {}),
+    ...([2, 3].includes(h.boost) ? { boost: h.boost } : {}),
     ...(str(h.note, SESSION_NOTE_MAX) && h.note.trim() ? { note: h.note.trim() } : {}),
   };
 }

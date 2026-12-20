@@ -56,7 +56,7 @@ function publicStats(s, history, mats, today = new Date(), chests = null) {
   return {
     v: 1,
     week: wk,
-    xpWeek: Math.round(hw.reduce((n, h) => n + sessionXP(h) * bonusMult(h.date), 0) + mw.reduce((n, m) => n + matXP(m) * bonusMult(m.date), 0)),
+    xpWeek: Math.round(hw.reduce((n, h) => n + sessionXP(h) * activityMult(h), 0) + mw.reduce((n, m) => n + matXP(m) * activityMult(m), 0)),
     daysWeek: new Set([...hw, ...mw].map((a) => a.date)).size,
     activitiesWeek: hw.length + mw.length,
     matWeek: mw.reduce((n, m) => n + (m.minutes || 0), 0),

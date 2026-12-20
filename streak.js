@@ -9,6 +9,7 @@ const STREAK_FREEZE_EVERY = 3;
 
 function dayStreak(history, mats, settings, today = new Date()) {
   const active = new Set([...history, ...mats].map((a) => a.date));
+  const repaired = new Set(settings.flameRepairs || []);
   const todayKey = dateKey(toLocalDate(today));
   const empty = { current: 0, best: 0, freezes: STREAK_FREEZE_START, frozen: [], todayDone: active.has(todayKey) };
   const past = [...active].filter((d) => d <= todayKey).sort();
@@ -28,7 +29,7 @@ function dayStreak(history, mats, settings, today = new Date()) {
       if (earned % STREAK_FREEZE_EVERY === 0) freezes = Math.min(STREAK_FREEZE_MAX, freezes + 1);
     } else if (key === todayKey) {
       // la journée n'est pas finie
-    } else if (run > 0 && isRestDay(settings, d)) {
+    } else if (run > 0 && (isRestDay(settings, d) || repaired.has(key))) {
       run++;
     } else if (run > 0 && freezes > 0) {
       freezes--;
@@ -50,4 +51,28 @@ function flameTier(n) {
   if (n >= 7) return 3;
   if (n >= 3) return 2;
   return n > 0 ? 1 : 0;
+}
+
+/* ---------- Rallumer la flamme ---------- */
+
+// Une flamme d'au moins 3 jours vient de s'éteindre : rattraper les jours ratés (3 au plus, dans la semaine)
+// contre des pièces. Renvoie { days, streak, price } (le moins de jours possible) ou null.
+const RESTORE_MAX_DAYS = 3;
+function restoreOffer(history, mats, settings, today = new Date()) {
+  const active = new Set([...history, ...mats].map((a) => a.date));
+  const repaired = new Set(settings.flameRepairs || []);
+  const cur = dayStreak(history, mats, settings, today).current;
+  const missed = [];
+  const d = toLocalDate(today);
+  for (let k = 1; k <= 7 && missed.length < RESTORE_MAX_DAYS; k++) {
+    d.setDate(d.getDate() - 1);
+    const key = dateKey(d);
+    if (!active.has(key) && !repaired.has(key) && !isRestDay(settings, d)) missed.push(key);
+  }
+  for (let k = 1; k <= missed.length; k++) {
+    const days = missed.slice(0, k);
+    const streak = dayStreak(history, mats, { ...settings, flameRepairs: [...repaired, ...days] }, today).current;
+    if (streak - cur - k >= 3) return { days, streak, price: Math.min(2000, Math.max(200, Math.round((streak - cur) * 2) * 10)) };
+  }
+  return null;
 }

@@ -26,6 +26,7 @@ function cleanMat(m) {
   const startedAt = typeof m.startedAt === 'number' && Number.isFinite(m.startedAt) ? m.startedAt : 0;
   const id = typeof m.id === 'string' && m.id && m.id.length <= 40 ? m.id : 'mat-' + startedAt;
   const out = { id, date: m.date, startedAt, minutes: Math.round(minutes), type: m.type };
+  if ([2, 3].includes(m.boost)) out.boost = m.boost; // gourde d'XP bue pour cet entraînement
   for (const k of MAT_COUNT_KEYS) {
     const v = m[k];
     if (Number.isInteger(v) && v >= 1 && v <= 99) out[k] = v;
@@ -129,8 +130,8 @@ function updateMat(id, fields) {
   const all = loadMats();
   const i = all.findIndex((m) => m.id === id);
   if (i < 0) throw new Error('Entraînement introuvable');
-  const { id: keepId, date, startedAt } = all[i];
-  const mat = cleanMat({ ...fields, id: keepId, date, startedAt });
+  const { id: keepId, date, startedAt, boost } = all[i];
+  const mat = cleanMat({ ...fields, id: keepId, date, startedAt, boost });
   if (!mat) throw new Error('Entraînement invalide');
   all[i] = mat;
   saveMats(all);
@@ -347,16 +348,19 @@ function initMatUI() {
     }
     const day = new Date();
     if (matDraft.day === 'hier') day.setDate(day.getDate() - 1);
+    const drink = typeof takeBoost === 'function' ? takeBoost(loadChests()) : { mult: 1 };
     try {
       addMat({
         minutes, type: matDraft.type, date: dateKey(day),
         ...readMatCounters(), medal: matDraft.medal, notes: document.getElementById('matNotes').value,
+        ...(drink.mult > 1 ? { boost: drink.mult } : {}),
       });
     } catch {
       toast('Impossible d\'enregistrer');
       return;
     }
-    toast('Entraînement enregistré');
+    if (drink.mult > 1) saveChests(drink.state);
+    toast(drink.mult > 1 ? `Entraînement enregistré : XP ×${drink.mult} !` : 'Entraînement enregistré');
     showView('accueil');
     if (typeof checkAchievements === 'function') checkAchievements();
     if (cardsBefore) announceCards(cardsBefore);

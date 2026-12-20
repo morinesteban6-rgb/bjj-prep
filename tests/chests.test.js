@@ -46,7 +46,7 @@ test('objets à débloquer dans un ordre fixe, tenue sûre même abîmée', () =
   const { UNLOCKS, sanitizeChests, chestOutfit } = C();
   assert.ok(UNLOCKS.length >= 6);
   assert.strictEqual(new Set(UNLOCKS.map((u) => u.id)).size, UNLOCKS.length);
-  const empty = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null, sinceEpic: 0, sinceLegend: 0, offers: null, deals: {}, rerollSpent: 0 };
+  const empty = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null, sinceEpic: 0, sinceLegend: 0, offers: null, deals: {}, rerollSpent: 0, boosts: { x2: 0, x3: 0 }, boostOn: null, boostSpent: 0 };
   assert.deepStrictEqual(JSON.parse(JSON.stringify(sanitizeChests(null))), empty);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(sanitizeChests({ opened: -3, gi: 'nimporte', band: 5 }))), empty);
   const gi = UNLOCKS.find((u) => u.kind === 'gi');

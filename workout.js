@@ -227,9 +227,13 @@ function saveToHistory() {
   const chestsBefore = chestsEarned(settings, h, loadMats(), new Date(), loadWeights());
   const monthBefore = monthlyQuest(settings, h, loadMats(), new Date()).done;
   const daysBefore = dayStreak(h, loadMats(), settings, new Date()).current;
+  // la gourde d'XP bue avant la séance s'applique à celle-ci
+  const drink = takeBoost(loadChests());
+  if (drink.mult > 1) entry.boost = drink.mult;
   h.push(entry);
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
+    if (drink.mult > 1) saveChests(drink.state);
   } catch {
     toast('Impossible d\'enregistrer : mémoire pleine ?');
     return;
@@ -245,7 +249,7 @@ function saveToHistory() {
   const month = monthlyQuest(settings, h, loadMats(), new Date());
   const monthText = month.done && !monthBefore ? ` ${month.label} gagné !` : '';
   const chestText = monthText + (chests > 0 ? ` ${chests > 1 ? `${chests} coffres gagnés` : 'Un coffre gagné'} : ouvre-le dans Profil.` : '');
-  const bonusText = isBonusDay(entry.date) ? ' XP doublée aujourd\'hui !' : '';
+  const bonusText = entry.boost ? ` Gourde : XP ×${entry.boost} !` : isBonusDay(entry.date) ? ' XP doublée aujourd\'hui !' : '';
   celebrateQueue.push({ kind: 'xp', title: 'Séance validée !', text: `Flamme : ${days} jour${days > 1 ? 's' : ''} d'affilée.${bonusText}${chestText}`, reward: xpReward(xpBefore, xpAfter), flame: days > daysBefore });
   checkAchievements();
   if (document.getElementById('celebrate').hidden) showNextCelebration();

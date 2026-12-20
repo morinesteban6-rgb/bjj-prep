@@ -316,7 +316,7 @@ function bestRarity(s, avatar = null) {
 
 
 function sanitizeChests(v) {
-  const s = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null, sinceEpic: 0, sinceLegend: 0, offers: null, deals: {}, rerollSpent: 0 };
+  const s = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null, sinceEpic: 0, sinceLegend: 0, offers: null, deals: {}, rerollSpent: 0, boosts: { x2: 0, x3: 0 }, boostOn: null, boostSpent: 0 };
   if (!v || typeof v !== 'object') return s;
   if (Number.isInteger(v.opened) && v.opened > 0) s.opened = Math.min(v.opened, 100000);
   // Objets sortis des coffres. Avant les tirages, ils sortaient dans l'ordre de UNLOCKS.
@@ -343,9 +343,12 @@ function sanitizeChests(v) {
   }
   if (Number.isInteger(v.rerollSpent) && v.rerollSpent > 0) s.rerollSpent = Math.min(v.rerollSpent, 10000000);
   s.offers = sanitizeOffers(v.offers);
+  if (v.boosts && typeof v.boosts === 'object') for (const k of Object.keys(BOOSTS)) if (Number.isInteger(v.boosts[k]) && v.boosts[k] > 0) s.boosts[k] = Math.min(v.boosts[k], 999);
+  if ([2, 3].includes(v.boostOn)) s.boostOn = v.boostOn;
+  if (Number.isInteger(v.boostSpent) && v.boostSpent > 0) s.boostSpent = Math.min(v.boostSpent, 100000000);
   s.spent = TITLES.filter((t) => s.titles.includes(t.id)).reduce((n, t) => n + t.price, 0)
     + COSMETICS.filter((i) => s.shop.includes(i.id)).reduce((n, i) => n + (i.id in s.deals ? s.deals[i.id] : i.price), 0)
-    + s.rerollSpent;
+    + s.rerollSpent + s.boostSpent;
   if (s.titles.includes(v.title)) s.title = v.title;
   return s;
 }
@@ -453,6 +456,38 @@ function rerollOffers(s, which, earned, xp, bought = 0, today = new Date()) {
   const other = which === 'reg' ? 'pro' : 'reg';
   const fresh = drawOffers(base, which, base.offers.date, n[which], base.offers[other].map((o) => o.id));
   return { ...base, offers: { ...base.offers, [which]: fresh, n }, rerollSpent: base.rerollSpent + OFFER_REROLL, spent: base.spent + OFFER_REROLL };
+}
+
+/* ---------- Boosts ---------- */
+
+// Gourdes d'XP : achetées, gardées, puis bues avant une activité : la prochaine séance de prépa ou de JJB
+// enregistrée compte double ou triple (pas cumulé avec un jour d'XP doublée surprise).
+const BOOSTS = {
+  x2: { mult: 2, name: 'Gourde double XP', price: 600 },
+  x3: { mult: 3, name: 'Gourde triple XP', price: 1000 },
+};
+
+function buyBoost(s, earned, xp, id, bought = 0) {
+  const b = BOOSTS[id];
+  if (!b || coinsOf(s, earned, xp, bought) < b.price) return null;
+  return { ...s, boosts: { ...s.boosts, [id]: s.boosts[id] + 1 }, boostSpent: s.boostSpent + b.price, spent: s.spent + b.price };
+}
+
+// Boire une gourde : active pour la prochaine activité (une seule à la fois).
+function activateBoost(s, id) {
+  if (!BOOSTS[id] || !s.boosts[id] || s.boostOn) return null;
+  return { ...s, boosts: { ...s.boosts, [id]: s.boosts[id] - 1 }, boostOn: BOOSTS[id].mult };
+}
+
+// À l'enregistrement d'une activité : { state, mult } (la gourde active est bue).
+function takeBoost(s) {
+  return { state: { ...s, boostOn: null }, mult: s.boostOn || 1 };
+}
+
+// « Rallumer la flamme » se paie en pièces (les jours rattrapés vont dans les réglages).
+function buyRestore(s, earned, xp, price, bought = 0) {
+  if (coinsOf(s, earned, xp, bought) < price) return null;
+  return { ...s, boostSpent: s.boostSpent + price, spent: s.spent + price };
 }
 
 function loadChests() {

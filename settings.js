@@ -68,6 +68,7 @@ const DEFAULT_SETTINGS = {
   weeklyGoal: 2,       // activités par semaine (prépa + JJB) pour la série
   compDate: null,      // prochaine compétition, 'YYYY-MM-DD'
   excluded: [],        // exercices que tu ne veux plus voir proposés (ids)
+  flameRepairs: [],    // jours rattrapés avec « Rallumer la flamme » ('YYYY-MM-DD')
   toReview: [],        // techniques à revoir (clés sans accents ni majuscules, voir techniqueKey)
   bjjSince: null,      // depuis combien de temps tu fais du JJB (questions de départ)
   ageGroup: null,      // tranche d'âge (questions de départ)
@@ -110,6 +111,7 @@ function sanitizeSettings(saved) {
   if (okWeight(bw)) s.bodyweight = bw;
   if (okWeight(saved.targetWeight)) s.targetWeight = saved.targetWeight;
   if (isDateKey(saved.compDate)) s.compDate = saved.compDate;
+  if (Array.isArray(saved.flameRepairs)) s.flameRepairs = [...new Set(saved.flameRepairs.filter(isDateKey))].sort().slice(-200);
   if (saved.avatar && typeof saved.avatar === 'object' && typeof sanitizeAvatar === 'function') s.avatar = sanitizeAvatar(saved.avatar);
   if (typeof saved.height === 'number' && Number.isFinite(saved.height) && saved.height >= 100 && saved.height <= 250) s.height = Math.round(saved.height);
   if (Array.isArray(saved.toReview)) {

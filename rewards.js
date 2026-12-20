@@ -133,6 +133,8 @@ const BONUS_FROM = '2026-12-18';
 const BONUS_KEY = 'bjjprep.bonusSeen';
 const isBonusDay = (key) => typeof key === 'string' && key >= BONUS_FROM && seededRandom('xp2#' + key)() < 1 / 6;
 const bonusMult = (key) => (isBonusDay(key) ? 2 : 1);
+// Multiplicateur d'une activité : jour doublé surprise ou gourde d'XP (x2, x3), le plus fort des deux.
+const activityMult = (a) => Math.max(bonusMult(a.date), [2, 3].includes(a.boost) ? a.boost : 1);
 
 // Annoncer la surprise à l'ouverture : un jour doublé, pas encore annoncé, et jamais un jour de repos prévu.
 function bonusToShow(settings, today, seen) {
@@ -142,8 +144,8 @@ function bonusToShow(settings, today, seen) {
 
 function gameState(settings, history, mats, today = new Date(), weights = []) {
   const records = recordsIn(history);
-  const xp = history.reduce((n, h) => n + sessionXP(h) * bonusMult(h.date), 0)
-    + mats.reduce((n, m) => n + matXP(m) * bonusMult(m.date), 0)
+  const xp = history.reduce((n, h) => n + sessionXP(h) * activityMult(h), 0)
+    + mats.reduce((n, m) => n + matXP(m) * activityMult(m), 0)
     + CHALLENGE_XP * challengesDoneCount(history, mats, today, records);
   const belt = beltFromXP(xp);
   const streak = weeklyStreak(history, mats, settings.weeklyGoal || 2, today);
@@ -269,7 +271,7 @@ function xpByWeek(history, mats, today = new Date(), n = 8) {
   const weeks = [weekKey(today)];
   while (weeks.length < n) weeks.unshift(previousWeek(weeks[0]));
   const xp = Object.fromEntries(weeks.map((w) => [w, 0]));
-  for (const h of history) if (h.date <= todayKey && weekKey(h.date) in xp) xp[weekKey(h.date)] += sessionXP(h) * bonusMult(h.date);
-  for (const m of mats) if (m.date <= todayKey && weekKey(m.date) in xp) xp[weekKey(m.date)] += matXP(m) * bonusMult(m.date);
+  for (const h of history) if (h.date <= todayKey && weekKey(h.date) in xp) xp[weekKey(h.date)] += sessionXP(h) * activityMult(h);
+  for (const m of mats) if (m.date <= todayKey && weekKey(m.date) in xp) xp[weekKey(m.date)] += matXP(m) * activityMult(m);
   return weeks.map((week) => ({ week, xp: Math.round(xp[week]) }));
 }

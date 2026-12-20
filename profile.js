@@ -720,7 +720,101 @@ function offerBlocks(s, coins) {
     if (!s.offers[which].length) nodes.push(el('p', 'muted small', 'Tu as déjà tout ce qu\'il y avait à proposer ici.'));
     nodes.push(grid);
   }
+  nodes.push(...boostBlocks(s, coins));
   return nodes;
+}
+
+// Gourde dessinée (x2 violette, x3 dorée).
+function boostSvg(mult) {
+  const c = mult === 3 ? '#f0c46c' : '#9d86ff';
+  return `<svg viewBox="0 0 80 100" class="boost-svg" aria-hidden="true"><rect x="31" y="6" width="18" height="12" rx="3" fill="#2b2550" stroke="#0f1022" stroke-width="3"/>`
+    + `<path d="M26 22h28l6 14v50a8 8 0 0 1-8 8H28a8 8 0 0 1-8-8V36z" fill="${c}" stroke="#0f1022" stroke-width="4" stroke-linejoin="round"/>`
+    + `<rect x="24" y="44" width="32" height="26" rx="5" fill="#0f1022" opacity=".85"/>`
+    + `<text x="40" y="63" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="20" fill="${c}">×${mult}</text></svg>`;
+}
+
+function boostBlocks(s, coins) {
+  const head = el('div', 'offer-head');
+  head.append(el('h3', 'offer-title', 'Boosts'));
+  const nodes = [head, el('p', 'muted small', s.boostOn
+    ? `Gourde ×${s.boostOn} bue : ta prochaine séance de prépa ou de JJB compte ${s.boostOn === 3 ? 'triple' : 'double'}.`
+    : 'Achète une gourde, garde-la, et bois-la avant une grosse séance : elle compte double ou triple.')];
+  const grid = el('ul', 'shop-grid boost-grid');
+  for (const [id, b] of Object.entries(BOOSTS)) {
+    const li = el('li', 'shop-item boost-item');
+    li.dataset.boost = id;
+    const fig = el('div', 'shop-figure boost-figure');
+    fig.innerHTML = boostSvg(b.mult);
+    const have = s.boosts[id];
+    li.append(fig, el('p', 'shop-name', b.name), el('p', 'rarity-tag boost-stock', have ? `En réserve : ${have}` : 'Consommable'));
+    const buy = el('button', 'btn btn-small btn-primary shop-buy', shopConfirm === 'boost-' + id ? 'Confirmer ?' : fmtCoins(b.price));
+    buy.type = 'button';
+    buy.dataset.boostBuy = id;
+    buy.disabled = coins < b.price;
+    li.append(buy);
+    if (have) {
+      const use = el('button', 'btn btn-small boost-use', 'Boire');
+      use.type = 'button';
+      use.dataset.boostUse = id;
+      use.disabled = !!s.boostOn;
+      li.append(use);
+    }
+    grid.append(li);
+  }
+  nodes.push(grid);
+  const offer = restoreOffer(loadHistory(), loadMats(), settings, new Date());
+  if (offer) {
+    const card = el('div', 'restore-card');
+    card.id = 'restoreCard';
+    const txt = el('div');
+    txt.append(el('p', 'shop-name', 'Rallumer la flamme'), el('p', 'muted small', `Ta flamme s'est éteinte\u00a0: rattrape ${offer.days.length > 1 ? `les ${offer.days.length} derniers jours ratés` : 'le jour raté'} et repars à ${offer.streak} jours.`));
+    const fl = el('div', 'restore-flame');
+    fl.innerHTML = flameSvg(flameTier(offer.streak));
+    const btn = el('button', 'btn btn-small btn-primary shop-buy', shopConfirm === 'restore' ? 'Confirmer ?' : fmtCoins(offer.price));
+    btn.type = 'button';
+    btn.dataset.restore = '1';
+    btn.disabled = coins < offer.price;
+    card.append(fl, txt, btn);
+    nodes.push(card);
+  }
+  return nodes;
+}
+
+// Un clic dans les boosts : acheter (en deux temps), boire, rallumer la flamme (en deux temps).
+function boostClick(e) {
+  const buy = e.target.closest('[data-boost-buy]');
+  const use = e.target.closest('[data-boost-use]');
+  const restore = e.target.closest('[data-restore]');
+  const btn = buy || use || restore;
+  if (!btn) return false;
+  if (btn.disabled) return true;
+  const { s, earned, xp, bought } = shopWallet();
+  if (use) {
+    const next = activateBoost(s, use.dataset.boostUse);
+    if (next) { saveChests(next); unlockSound(); playSfx('coin'); toast(`Gourde bue : ta prochaine activité compte ${next.boostOn === 3 ? 'triple' : 'double'} !`); }
+    refreshShop();
+    return true;
+  }
+  const key = buy ? 'boost-' + buy.dataset.boostBuy : 'restore';
+  if (shopConfirm !== key) { shopConfirm = key; playSfx('click'); refreshShop(); return true; }
+  shopConfirm = null;
+  if (buy) {
+    const next = buyBoost(s, earned, xp, buy.dataset.boostBuy, bought);
+    if (next) { saveChests(next); unlockSound(); playSfx('coin'); toast(`Acheté : ${BOOSTS[buy.dataset.boostBuy].name}`); }
+  } else {
+    const offer = restoreOffer(loadHistory(), loadMats(), settings, new Date());
+    const next = offer && buyRestore(s, earned, xp, offer.price, bought);
+    if (next) {
+      saveChests(next);
+      settings.flameRepairs = [...(settings.flameRepairs || []), ...offer.days];
+      saveSettings();
+      unlockSound();
+      playSfx('exploit');
+      toast(`Flamme rallumée : ${offer.streak} jours d'affilée !`);
+    }
+  }
+  refreshShop();
+  return true;
 }
 
 // Un clic dans les offres du jour : fiche, autres offres (en deux temps), achat (en deux temps).
@@ -754,6 +848,7 @@ function shopClick(e) {
   const tab = e.target.closest('[data-shop-tab]');
   if (tab) { shopTab = tab.dataset.shopTab; shopConfirm = null; refreshShop(); return; }
   if (offerClick(e)) return;
+  if (boostClick(e)) return;
   const pack = e.target.closest('[data-pack]');
   if (pack) { if (!pack.disabled) buyPack(pack.dataset.pack); return; }
   const check = e.target.closest('#payConsent, #payParent');

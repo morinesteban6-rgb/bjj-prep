@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.100.0';
+const APP_VERSION = '0.101.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -479,6 +479,14 @@ function renderFlame(now) {
   const key = !s.current && !s.todayDone ? 'off' : s.todayDone ? 'done' : isRestDay(settings, now) ? 'rest' : 'todo';
   document.getElementById('flameText').textContent = FLAME_TEXT[key];
   document.getElementById('bonusBadge').hidden = !isBonusDay(dateKey(now)) || isRestDay(settings, now);
+  const boostOn = loadChests().boostOn;
+  const boostBadge = document.getElementById('boostBadge');
+  boostBadge.hidden = !boostOn;
+  if (boostOn) boostBadge.textContent = `Gourde XP ×${boostOn} bue : ta prochaine activité compte ${boostOn === 3 ? 'triple' : 'double'}`;
+  const restore = restoreOffer(loadHistory(), loadMats(), settings, now);
+  const restoreBtn = document.getElementById('flameRestore');
+  restoreBtn.hidden = !restore;
+  if (restore) restoreBtn.textContent = `Rallumer ma flamme de ${restore.streak} jours`;
   // L'anneau autour de la flamme : l'objectif de la semaine (prépa + JJB).
   const goal = settings.weeklyGoal || 2;
   const week = weeklyStreak(loadHistory(), loadMats(), goal, now).thisWeek;
@@ -719,6 +727,13 @@ function renderHomeSession(session, done) {
   if (wo) setIconText(go, 'play', 'Reprendre ma séance');
   else setIconText(go, done ? 'seance' : 'play', done ? 'Revoir ma séance' : 'Voir ma séance');
 }
+
+document.getElementById('flameRestore').addEventListener('click', () => {
+  profileTab = 'boutique';
+  shopTab = 'offres';
+  showView('profil');
+  setTimeout(() => { const c = document.getElementById('restoreCard'); if (c) c.scrollIntoView({ block: 'center' }); }, 50);
+});
 
 document.getElementById('homeCoins').addEventListener('click', () => {
   profileTab = 'boutique';

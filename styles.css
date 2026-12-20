@@ -1725,3 +1725,18 @@ body.sheet-open { overflow: hidden; }
 .offer-i[aria-expanded="true"] { background: var(--accent); color: #fff; }
 .offer-was { margin: -4px 0 0; color: var(--muted); text-decoration: line-through; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .offer-info { margin: 0; text-align: center; }
+
+/* Étape 101 : boosts (gourdes d'XP, rallumer la flamme) */
+.boost-figure { display: grid; place-items: center; height: 120px; width: 100%; border-radius: 14px; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--ring) 30%, transparent), transparent 70%); }
+.boost-item[data-boost="x3"] .boost-figure { background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--gold) 30%, transparent), transparent 70%); }
+.boost-svg { height: 96px; width: auto; }
+.boost-use { width: 100%; }
+.boost-use:disabled { opacity: .5; }
+.restore-card { display: grid; grid-template-columns: 56px 1fr; gap: 6px 10px; align-items: center; margin-top: 10px; padding: 12px; border-radius: 18px; background: color-mix(in srgb, #ff6a3d 16%, var(--surface-2)); box-shadow: inset 0 0 0 1px color-mix(in srgb, #ff6a3d 45%, transparent); }
+.restore-card .shop-name { margin: 0; font-weight: 800; }
+.restore-card p.muted { margin: 2px 0 0; }
+.restore-card .shop-buy { grid-column: 1 / -1; }
+.restore-flame { width: 56px; height: 56px; }
+.restore-flame svg { width: 100%; height: 100%; }
+.boost-badge { background: color-mix(in srgb, var(--ring) 22%, var(--surface-2)); }
+.flame-restore { width: 100%; margin-top: 6px; }

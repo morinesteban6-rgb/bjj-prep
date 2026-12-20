@@ -500,6 +500,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [PREMIUM_PERKS.some((x) => x.soon), PREMIUM_MONTHLY_COINS, PREMIUM_ITEMS.length, templateLimit(false), templateLimit(true), advancedStats([], [], new Date()).weeks.length]), [false, 2000, 4, 3, 30, 12]);
     // Étape 100 : offres du jour (2 pour tous, 2 Premium), mêmes toute la journée, nouvelles contre 100 pièces.
     assert.deepStrictEqual(await page.evaluate(() => { const s = ensureOffers(sanitizeChests(null), new Date(2026, 11, 20)); return [s.offers.reg.length, s.offers.pro.length, OFFER_REROLL, offerPrice('gi_or', 50)]; }), [2, 2, 100, 4000]);
+    // Étape 101 : boosts (gourde x2 / x3 pour la prochaine activité, rallumer la flamme).
+    assert.deepStrictEqual(await page.evaluate(() => [BOOSTS.x2.price, BOOSTS.x3.price, activityMult({ date: '2026-12-10', boost: 3 }), takeBoost(activateBoost(buyBoost(sanitizeChests(null), 0, 2000, 'x2'), 'x2')).mult]), [600, 1000, 3, 2]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
