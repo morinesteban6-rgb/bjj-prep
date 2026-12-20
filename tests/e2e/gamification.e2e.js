@@ -498,6 +498,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [PREMIUM_PLANS.map((p) => premiumPrice(p)).join(' / '), PREMIUM_TRIAL_DAYS, nutrientRows(dayNutrients([{ mi: { iron: 7 } }])).find((r) => r.key === 'iron').pct]), ['29,99 € par an / 4,99 € par mois', 7, 50]);
     // Étape 99 : avantages Premium (pièces du mois, tenues exclusives, stats avancées, séances perso illimitées).
     assert.deepStrictEqual(await page.evaluate(() => [PREMIUM_PERKS.some((x) => x.soon), PREMIUM_MONTHLY_COINS, PREMIUM_ITEMS.length, templateLimit(false), templateLimit(true), advancedStats([], [], new Date()).weeks.length]), [false, 2000, 4, 3, 30, 12]);
+    // Étape 100 : offres du jour (2 pour tous, 2 Premium), mêmes toute la journée, nouvelles contre 100 pièces.
+    assert.deepStrictEqual(await page.evaluate(() => { const s = ensureOffers(sanitizeChests(null), new Date(2026, 11, 20)); return [s.offers.reg.length, s.offers.pro.length, OFFER_REROLL, offerPrice('gi_or', 50)]; }), [2, 2, 100, 4000]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

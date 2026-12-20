@@ -1290,7 +1290,7 @@ body.onboarding { overflow: hidden; }
 #editAvatar { display: block; margin: 0 auto 12px; }
 
 /* ---------- Boutique ---------- */
-.shop-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.shop-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
 .shop-coins { display: inline-flex; align-items: center; gap: 6px; margin: 0; color: var(--gold); font-family: var(--font-num); font-weight: 800; font-size: 1.4rem; white-space: nowrap; }
 .shop-tabs { display: flex; gap: 6px; overflow-x: auto; margin: 10px -4px 12px; padding: 2px 4px; scrollbar-width: none; }
 .shop-tabs::-webkit-scrollbar { display: none; }
@@ -1711,3 +1711,17 @@ body.sheet-open { overflow: hidden; }
 .shop-premium-note { margin: 0 0 8px; }
 .shop-item.is-premium .shop-figure { opacity: .75; }
 #tplNew.is-locked { opacity: .85; }
+
+/* Étape 100 : offres du jour */
+.offer-timer { margin: 0 0 4px; }
+.offer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 6px; }
+.offer-title { margin: 0; display: flex; align-items: center; gap: 4px; font-size: 1.05rem; }
+.offer-reroll { flex: none; min-height: 36px; font-weight: 700; }
+.offer-reroll:disabled { opacity: .5; }
+.shop-item.offer { position: relative; }
+.offer-off { position: absolute; top: 6px; left: 6px; z-index: 1; padding: 3px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 800; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.offer-grid[data-offers="pro"] .offer-off { background: var(--gold); color: #1a1530; }
+.offer-i { position: absolute; top: 4px; right: 4px; z-index: 1; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--surface); color: var(--text); font: inherit; font-weight: 800; font-style: italic; touch-action: manipulation; }
+.offer-i[aria-expanded="true"] { background: var(--accent); color: #fff; }
+.offer-was { margin: -4px 0 0; color: var(--muted); text-decoration: line-through; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.offer-info { margin: 0; text-align: center; }

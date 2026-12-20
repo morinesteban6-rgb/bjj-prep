@@ -24,6 +24,7 @@ const PREMIUM_PERKS = [
   { id: 'outfits', title: 'Tenues exclusives', text: '4 tenues réservées aux membres, introuvables dans les coffres.' },
   { id: 'stats', title: 'Stats avancées', text: '12 semaines de séances et de volume, tes séries par groupe, ton jour fort.' },
   { id: 'programs', title: 'Séances perso illimitées', text: 'Jusqu\'à 30 séances perso au lieu de 3.' },
+  { id: 'offers', title: 'Offres Premium', text: 'Chaque jour dans la boutique, 2 objets rares à -40 ou -50 %.' },
 ];
 const PREMIUM_MONTHLY_COINS = 2000;
 

@@ -59,8 +59,8 @@ test('séances perso : 3 en gratuit, illimitées (30) avec Premium', () => {
   assert.throws(() => saveTemplate({ name: 'S4', items: [{ id: 'tractions', sets: 3, amount: 6 }] }), /Premium/);
 });
 
-test('page d\'abonnement : les 7 avantages sont disponibles', () => {
+test('page d\'abonnement : les 8 avantages sont disponibles', () => {
   const { PREMIUM_PERKS } = P();
-  assert.strictEqual(PREMIUM_PERKS.length, 7);
+  assert.strictEqual(PREMIUM_PERKS.length, 8);
   assert.ok(PREMIUM_PERKS.every((p) => !p.soon));
 });

@@ -316,7 +316,7 @@ function bestRarity(s, avatar = null) {
 
 
 function sanitizeChests(v) {
-  const s = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null, sinceEpic: 0, sinceLegend: 0 };
+  const s = { opened: 0, gi: null, band: null, bg: null, spent: 0, titles: [], title: null, duels: [], shop: [], acc: null, victory: null, items: [], coins: 0, daily: null, sinceEpic: 0, sinceLegend: 0, offers: null, deals: {}, rerollSpent: 0 };
   if (!v || typeof v !== 'object') return s;
   if (Number.isInteger(v.opened) && v.opened > 0) s.opened = Math.min(v.opened, 100000);
   // Objets sortis des coffres. Avant les tirages, ils sortaient dans l'ordre de UNLOCKS.
@@ -337,8 +337,15 @@ function sanitizeChests(v) {
   const wanted = (k) => (k === 'gi' && v.gi === 'gi_violet' && !owned.includes('gi_violet') && s.shop.includes('gi_ultra') ? 'gi_ultra' : v[k]);
   for (const k of WEARABLE) if (owned.includes(wanted(k)) && shopItem(wanted(k)).kind === k) s[k] = wanted(k);
   if (Array.isArray(v.titles)) s.titles = TITLES.map((t) => t.id).filter((id) => v.titles.includes(id));
+  // Offres du jour : prix payés (réduits), tirages en cours, pièces dépensées pour en tirer d'autres.
+  if (v.deals && typeof v.deals === 'object') {
+    for (const id of s.shop) if (Number.isInteger(v.deals[id]) && v.deals[id] >= 0 && v.deals[id] < shopItem(id).price) s.deals[id] = v.deals[id];
+  }
+  if (Number.isInteger(v.rerollSpent) && v.rerollSpent > 0) s.rerollSpent = Math.min(v.rerollSpent, 10000000);
+  s.offers = sanitizeOffers(v.offers);
   s.spent = TITLES.filter((t) => s.titles.includes(t.id)).reduce((n, t) => n + t.price, 0)
-    + COSMETICS.filter((i) => s.shop.includes(i.id)).reduce((n, i) => n + i.price, 0);
+    + COSMETICS.filter((i) => s.shop.includes(i.id)).reduce((n, i) => n + (i.id in s.deals ? s.deals[i.id] : i.price), 0)
+    + s.rerollSpent;
   if (s.titles.includes(v.title)) s.title = v.title;
   return s;
 }
@@ -382,6 +389,70 @@ function buyItem(s, earned, xp, id, bought = 0) {
   const next = { ...s, shop: [...s.shop, id], spent: s.spent + item.price };
   if (WEARABLE.includes(item.kind)) next[item.kind] = id;
   return next;
+}
+
+/* ---------- Offres du jour ---------- */
+
+// Chaque jour : 2 objets en promo pour tous, 2 objets plus rares en grosse promo pour les membres Premium.
+// Tirées au hasard (mêmes pour la journée), gardées dans l'état ; on peut en tirer d'autres contre des pièces.
+const OFFER_DISCOUNTS = [20, 25, 30, 40];
+const PRO_DISCOUNTS = [40, 50];
+const OFFER_REROLL = 100;
+const OFFER_RARITIES = { reg: ['commun', 'rare', 'epique'], pro: ['rare', 'epique', 'legendaire'] };
+const offerPrice = (id, off) => Math.round((shopItem(id).price * (100 - off)) / 1000) * 10;
+
+function sanitizeOffers(o) {
+  if (!o || typeof o !== 'object' || !isDateKey(o.date)) return null;
+  const list = (a, offs) => (Array.isArray(a) ? a : [])
+    .filter((x) => x && COSMETICS.some((i) => i.id === x.id) && offs.includes(x.off)).slice(0, 2).map((x) => ({ id: x.id, off: x.off }));
+  const n = (k) => (Number.isInteger(o.n && o.n[k]) && o.n[k] > 0 ? Math.min(o.n[k], 100000) : 0);
+  return { date: o.date, reg: list(o.reg, OFFER_DISCOUNTS), pro: list(o.pro, PRO_DISCOUNTS), n: { reg: n('reg'), pro: n('pro') } };
+}
+
+function drawOffers(s, which, key, count, avoid) {
+  const owned = ownedItems(s, false);
+  const pool = COSMETICS.filter((i) => OFFER_RARITIES[which].includes(i.rarity) && !owned.includes(i.id) && !avoid.includes(i.id));
+  const rng = seededRandom(`offre#${which}#${key}#${count}`);
+  const offs = which === 'pro' ? PRO_DISCOUNTS : OFFER_DISCOUNTS;
+  const out = [];
+  while (out.length < 2 && pool.length) {
+    const item = pool.splice(Math.floor(rng() * pool.length), 1)[0];
+    out.push({ id: item.id, off: offs[Math.floor(rng() * offs.length)] });
+  }
+  return out;
+}
+
+// L'état avec les offres du jour (tirées si c'est un nouveau jour).
+function ensureOffers(s, today = new Date()) {
+  const key = dateKey(today);
+  if (s.offers && s.offers.date === key) return s;
+  const reg = drawOffers(s, 'reg', key, 0, []);
+  const pro = drawOffers(s, 'pro', key, 0, reg.map((o) => o.id));
+  return { ...s, offers: { date: key, reg, pro, n: { reg: 0, pro: 0 } } };
+}
+
+// Achat d'une offre du jour au prix réduit (porté tout de suite), ou null.
+function buyOffer(s, earned, xp, id, bought = 0, premium = false) {
+  if (!s.offers) return null;
+  const pro = s.offers.pro.find((o) => o.id === id);
+  const o = s.offers.reg.find((x) => x.id === id) || pro;
+  if (!o || (pro && !premium) || ownedItems(s, false).includes(id)) return null;
+  const price = offerPrice(id, o.off);
+  if (coinsOf(s, earned, xp, bought) < price) return null;
+  const item = shopItem(id);
+  const next = { ...s, shop: [...s.shop, id], deals: { ...s.deals, [id]: price }, spent: s.spent + price };
+  if (WEARABLE.includes(item.kind)) next[item.kind] = id;
+  return next;
+}
+
+// D'autres offres pour une section ('reg' ou 'pro') contre OFFER_REROLL pièces, ou null.
+function rerollOffers(s, which, earned, xp, bought = 0, today = new Date()) {
+  const base = ensureOffers(s, today);
+  if (coinsOf(base, earned, xp, bought) < OFFER_REROLL) return null;
+  const n = { ...base.offers.n, [which]: base.offers.n[which] + 1 };
+  const other = which === 'reg' ? 'pro' : 'reg';
+  const fresh = drawOffers(base, which, base.offers.date, n[which], base.offers[other].map((o) => o.id));
+  return { ...base, offers: { ...base.offers, [which]: fresh, n }, rerollSpent: base.rerollSpent + OFFER_REROLL, spent: base.spent + OFFER_REROLL };
 }
 
 function loadChests() {

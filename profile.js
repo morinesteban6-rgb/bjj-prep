@@ -524,12 +524,15 @@ function trophyCard() {
 
 // Boutique : les pièces (1 pour 2 XP, plus les doublons et les pièces achetées) achètent tenues, accessoires,
 // couleurs rares, animations de victoire et titres. Aperçu : mon perso qui porte l'objet.
-const SHOP_TABS = [['coins', 'Pièces'], ['premium', 'Premium'], ['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['victory', 'Victoires'], ['title', 'Titres']];
-let shopTab = 'gi';
+const SHOP_TABS = [['offres', 'Offres'], ['coins', 'Pièces'], ['premium', 'Premium'], ['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['victory', 'Victoires'], ['title', 'Titres']];
+let shopTab = 'offres';
 let shopConfirm = null;
+let offerInfo = null; // offre dont la fiche « i » est ouverte
 
 function shopWallet() {
-  const s = loadChests();
+  let s = loadChests();
+  const fresh = ensureOffers(s);
+  if (fresh !== s) { s = fresh; saveChests(s); }
   const earned = chestsEarned(settings, loadHistory(), loadMats(), new Date(), loadWeights());
   const xp = gameState(settings, loadHistory(), loadMats(), new Date(), loadWeights()).xp;
   const bought = typeof loadBought === 'function' ? loadBought() : 0;
@@ -589,6 +592,7 @@ function shopCard() {
     tabs.append(t);
   }
   card.append(tabs);
+  if (shopTab === 'offres') { card.append(...offerBlocks(s, coins)); return card; }
   const mine = ownedItems(s);
   const grid = el('ul', shopTab === 'title' ? 'shop-list' : shopTab === 'coins' ? 'pay-grid' : 'shop-grid');
   grid.id = 'shopGrid';
@@ -646,10 +650,110 @@ function shopCard() {
   return card;
 }
 
+/* ---------- Offres du jour ---------- */
+
+const KIND_LABELS = { band: 'Bandeau', bg: 'Fond', acc: 'Accessoire', hair: 'Couleur de cheveux', eyes: 'Couleur des yeux', skin: 'Couleur de peau', victory: 'Animation de victoire' };
+const kindLabel = (item) => (item.kind === 'gi' ? (item.nogi ? 'Tenue no-gi' : 'Kimono') : KIND_LABELS[item.kind] || 'Objet');
+
+function untilMidnight(now = new Date()) {
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const min = Math.max(1, Math.ceil((end - now) / 60000));
+  return min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}` : `${min} min`;
+}
+
+function offerBlocks(s, coins) {
+  const premium = typeof premiumActive === 'function' && premiumActive();
+  const mine = ownedItems(s);
+  const nodes = [el('p', 'muted small offer-timer', `Nouvelles offres dans ${untilMidnight()}.`)];
+  for (const [which, title] of [['reg', 'Offres du jour'], ['pro', 'Offres Premium']]) {
+    const head = el('div', 'offer-head');
+    const h = el('h3', 'offer-title');
+    if (which === 'pro' && !premium) h.append(icon('cadenas', 'premium-lock'), document.createTextNode(' '));
+    h.append(document.createTextNode(title));
+    const confirm = shopConfirm === 'reroll-' + which;
+    const rr = el('button', 'chip offer-reroll', confirm ? 'Confirmer ?' : `↻ ${OFFER_REROLL}`);
+    rr.type = 'button';
+    rr.dataset.reroll = which;
+    rr.setAttribute('aria-label', confirm ? `Confirmer : d'autres offres pour ${fmtCoins(OFFER_REROLL)}` : `D'autres offres pour ${fmtCoins(OFFER_REROLL)}`);
+    rr.disabled = coins < OFFER_REROLL || (which === 'pro' && !premium);
+    head.append(h, rr);
+    nodes.push(head);
+    if (which === 'pro') nodes.push(el('p', 'muted small', premium ? 'Des objets plus rares, à -40 ou -50 %, pour les membres Premium.' : 'Des objets plus rares, à -40 ou -50 %. Réservées aux membres Premium.'));
+    const grid = el('ul', 'shop-grid offer-grid');
+    grid.dataset.offers = which;
+    for (const o of s.offers[which]) {
+      const item = shopItem(o.id);
+      const price = offerPrice(o.id, o.off);
+      const owned = mine.includes(o.id);
+      const worn = owned && shopWorn(item, s);
+      const li = el('li', `shop-item offer${owned ? ' is-owned' : ''}${worn ? ' is-worn' : ''}`);
+      li.dataset.rarity = item.rarity;
+      const info = el('button', 'offer-i', 'i');
+      info.type = 'button';
+      info.dataset.offerInfo = o.id;
+      info.setAttribute('aria-label', `En savoir plus : ${item.name}`);
+      info.setAttribute('aria-expanded', String(offerInfo === o.id));
+      const fig = el('div', 'shop-figure');
+      fig.dataset.rarity = item.rarity;
+      fig.innerHTML = shopPreview(item);
+      if (item.kind === 'bg') fig.dataset.bg = item.id;
+      li.append(el('span', 'offer-off', `-${o.off} %`), info, fig, el('p', 'shop-name', item.name), el('p', 'rarity-tag', rarityInfo(item.rarity).name));
+      if (offerInfo === o.id) li.append(el('p', 'muted small offer-info', `${kindLabel(item)}. Prix normal : ${fmtCoins(item.price)}. ${['hair', 'eyes', 'skin'].includes(item.kind) ? 'S\'applique à ton perso.' : 'Se porte tout de suite.'}`));
+      let btn;
+      if (owned) {
+        btn = el('button', 'btn btn-small btn-ghost shop-buy', worn ? 'Porté' : (['hair', 'eyes', 'skin'].includes(item.kind) ? 'Appliquer' : 'Porter'));
+        btn.dataset.item = o.id;
+        btn.setAttribute('aria-pressed', String(worn));
+      } else if (which === 'pro' && !premium) {
+        btn = iconEl('button', 'btn btn-small btn-primary shop-buy', 'cadenas', 'Premium');
+        btn.dataset.premium = 'offers';
+      } else {
+        li.append(el('p', 'offer-was', fmtCoins(item.price)));
+        btn = el('button', 'btn btn-small btn-primary shop-buy', shopConfirm === o.id ? 'Confirmer ?' : fmtCoins(price));
+        btn.dataset.offer = o.id;
+        btn.disabled = coins < price;
+      }
+      btn.type = 'button';
+      li.append(btn);
+      grid.append(li);
+    }
+    if (!s.offers[which].length) nodes.push(el('p', 'muted small', 'Tu as déjà tout ce qu\'il y avait à proposer ici.'));
+    nodes.push(grid);
+  }
+  return nodes;
+}
+
+// Un clic dans les offres du jour : fiche, autres offres (en deux temps), achat (en deux temps).
+function offerClick(e) {
+  const info = e.target.closest('[data-offer-info]');
+  if (info) { offerInfo = offerInfo === info.dataset.offerInfo ? null : info.dataset.offerInfo; playSfx('click'); refreshShop(); return true; }
+  const rr = e.target.closest('[data-reroll]');
+  const buy = e.target.closest('[data-offer]');
+  if (!rr && !buy) return false;
+  if ((rr || buy).disabled) return true;
+  const key = rr ? 'reroll-' + rr.dataset.reroll : buy.dataset.offer;
+  if (shopConfirm !== key) { shopConfirm = key; playSfx('click'); refreshShop(); return true; }
+  shopConfirm = null;
+  const { s, earned, xp, bought } = shopWallet();
+  const next = rr ? rerollOffers(s, rr.dataset.reroll, earned, xp, bought) : buyOffer(s, earned, xp, key, bought, typeof premiumActive === 'function' && premiumActive());
+  if (!next) { refreshShop(); return true; }
+  saveChests(next);
+  unlockSound();
+  playSfx('coin');
+  if (buy) {
+    const item = shopItem(key);
+    if (['hair', 'eyes', 'skin'].includes(item.kind)) { settings.avatar = { ...myAvatar(), [item.kind]: key }; saveSettings(); }
+    toast(`Acheté : ${item.name}`);
+  } else toast('Nouvelles offres !');
+  refreshShop();
+  return true;
+}
+
 // Un clic dans la boutique : onglet, achat (en deux temps), porter ou retirer.
 function shopClick(e) {
   const tab = e.target.closest('[data-shop-tab]');
   if (tab) { shopTab = tab.dataset.shopTab; shopConfirm = null; refreshShop(); return; }
+  if (offerClick(e)) return;
   const pack = e.target.closest('[data-pack]');
   if (pack) { if (!pack.disabled) buyPack(pack.dataset.pack); return; }
   const check = e.target.closest('#payConsent, #payParent');
