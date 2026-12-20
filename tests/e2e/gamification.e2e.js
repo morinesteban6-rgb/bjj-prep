@@ -77,6 +77,8 @@ async function waitForServer(url) {
         if (await btn.isVisible()) { await btn.click(); break; }
       }
     }
+    // Fin de séance : trois tuiles (durée, records, XP).
+    assert.strictEqual(await page.locator('.done-tile').count(), 3);
     // Note d'exercice : gardée hors de la séance.
     await page.evaluate(() => setExNote('test_e2e', 'Prise large'));
     assert.strictEqual(await page.evaluate(() => loadExNotes().test_e2e), 'Prise large');

@@ -186,6 +186,21 @@ function finishWorkout() {
   renderWorkout();
 }
 
+// Bilan de fin de séance : un titre et trois tuiles (durée, records battus, XP gagnés).
+function doneSummary({ minutes, records, xp }) {
+  const m = Math.max(1, Math.round(minutes));
+  const duree = m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`;
+  const title = records > 1 ? 'Batteur de record !' : (records === 1 ? 'Nouveau record !' : 'Bravo !');
+  return {
+    title,
+    tiles: [
+      { id: 'duree', label: 'Durée', value: duree, icon: 'chrono' },
+      { id: 'records', label: 'Records', value: String(records), icon: 'record' },
+      { id: 'xp', label: 'XP', value: String(Math.round(xp)), icon: 'force' },
+    ],
+  };
+}
+
 // La séance en cours, telle qu'elle serait enregistrée dans l'historique.
 function woEntry() {
   return entryFromWo(wo, wo.finishedAt || Date.now());
@@ -581,10 +596,24 @@ function renderWorkout() {
       return;
     }
     const card = el('div', 'card wo-done');
-    card.append(el('p', 'wo-big', 'Bravo !'));
-    card.append(el('p', null, `${sets} série${sets > 1 ? 's' : ''} en ${minutes} min`));
-    if (volume) card.append(el('p', 'muted', `Volume soulevé : ${Math.round(volume)} ${wo.unit}`));
     const recs = newRecords(wo.items, wo.unit);
+    const entry = woEntry();
+    const xp = sessionXP(entry) * (typeof activityMult === 'function' ? activityMult(entry) : 1);
+    const sum = doneSummary({ minutes, records: recs.length, xp });
+    card.append(el('p', 'wo-big', sum.title));
+    if (typeof myMascot === 'function') {
+      const m = el('div', 'done-mascot');
+      m.innerHTML = myMascot(recs.length ? 'victoire' : 'idle', 'Ton personnage');
+      card.append(m);
+    }
+    const tiles = el('div', 'done-tiles');
+    for (const t of sum.tiles) {
+      const tile = el('div', `done-tile done-tile-${t.id}`);
+      tile.append(iconEl('p', 'done-tile-label', t.icon, t.label), el('p', 'done-tile-value', t.value));
+      tiles.append(tile);
+    }
+    card.append(tiles);
+    card.append(el('p', 'muted', `${sets} série${sets > 1 ? 's' : ''}${volume ? ` · ${Math.round(volume)} ${wo.unit} soulevés` : ''}`));
     if (recs.length) {
       const r = el('div', 'records');
       r.append(iconEl('p', 'records-title', 'record', `Nouveau${recs.length > 1 ? 'x' : ''} record${recs.length > 1 ? 's' : ''} !`));

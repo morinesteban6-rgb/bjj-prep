@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.108.3';
+const APP_VERSION = '0.110.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 

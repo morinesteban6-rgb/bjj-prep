@@ -1818,3 +1818,20 @@ dialog.grow-in { animation: grow-in .42s cubic-bezier(.2, 1.1, .35, 1); }
 .btn[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent 0, rgba(255, 255, 255, .7) 50%, transparent 100%) no-repeat; background-size: 35% 100%; animation: busy-run 1s linear infinite; }
 @keyframes busy-run { from { background-position: -50% 0; } to { background-position: 150% 0; } }
 @media (prefers-reduced-motion: reduce) { .grow-in, dialog.grow-in { animation: none; } .btn[aria-busy="true"]::after { animation: none; background: rgba(255, 255, 255, .35); } }
+
+/* Fin de séance : personnage et trois tuiles (durée, records, XP) */
+.done-mascot { width: 128px; margin: 6px auto 0; }
+.done-mascot svg { width: 100%; height: auto; display: block; }
+.done-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 8px; }
+.done-tile { border-radius: var(--radius-s); padding: 6px 5px 5px; text-align: center; color: #10102a; }
+.done-tile-label { display: flex; align-items: center; justify-content: center; gap: 4px; font-weight: 800; font-size: .85rem; margin: 0 0 5px; }
+.done-tile-label svg { width: 16px; height: 16px; }
+.done-tile-value { background: var(--bg); color: var(--text); border-radius: calc(var(--radius-s) - 3px); padding: 10px 2px; margin: 0; font-family: var(--font-display); font-size: 1.35rem; font-weight: 800; }
+.done-tile-duree { background: #9b8cff; }
+.done-tile-records { background: #ffd23a; }
+.done-tile-xp { background: #5cc0ff; }
+.done-tiles .done-tile { animation: done-pop .45s cubic-bezier(.3, 1.6, .5, 1) both; }
+.done-tiles .done-tile:nth-child(2) { animation-delay: .12s; }
+.done-tiles .done-tile:nth-child(3) { animation-delay: .24s; }
+@keyframes done-pop { from { transform: scale(.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .done-tiles .done-tile { animation: none; } }

@@ -59,3 +59,16 @@ test('séance à cheval sur minuit (série il y a moins d\'une heure) : on ne la
   const w = { date: '2026-12-19', startedAt: now.getTime() - 50 * 60000, lastAt: now.getTime() - 5 * 60000, items: [{ id: 'a', sets: 3, log: [{ reps: 5 }] }], pos: { i: 0, set: 1 } };
   assert.strictEqual(expireWorkout(w, '2026-12-20', now), null);
 });
+
+test('fin de séance : trois tuiles (durée, records, XP) et un titre qui fête les records', () => {
+  const { doneSummary } = loadScripts(['settings.js', 'workout.js'], ['doneSummary']);
+  const a = doneSummary({ minutes: 67, records: 3, xp: 232 });
+  assert.strictEqual(a.title, 'Batteur de record !');
+  assert.deepStrictEqual([...a.tiles].map((t) => [t.id, t.label, t.value]), [
+    ['duree', 'Durée', '1 h 07'], ['records', 'Records', '3'], ['xp', 'XP', '232'],
+  ]);
+  const b = doneSummary({ minutes: 42, records: 0, xp: 100 });
+  assert.strictEqual(b.title, 'Bravo !');
+  assert.strictEqual(b.tiles[0].value, '42 min');
+  assert.strictEqual(doneSummary({ minutes: 1, records: 1, xp: 20 }).title, 'Nouveau record !');
+});
