@@ -516,6 +516,8 @@ async function waitForServer(url) {
     assert.strictEqual(await page.evaluate(() => { const d = document.createElement('div'); d.innerHTML = '<button class="oss-btn oss-pop" aria-pressed="true">Oss</button>'; document.body.append(d); const n = getComputedStyle(d.firstChild, '::before').animationName; d.remove(); return n; }), 'oss-liquid');
     // Étape 108 : fenêtres qui sortent du bouton touché, bouton qui devient une barre de chargement.
     assert.deepStrictEqual(await page.evaluate(() => { const bt = document.createElement('button'); bt.className = 'btn'; setBusy(bt, true); const on = bt.getAttribute('aria-busy'); setBusy(bt, false); return [growOrigin({ x: 50, y: 60, t: 0 }, { left: 0, top: 10, width: 100, height: 100 }, 10), on, bt.hasAttribute('aria-busy')]; }), ['50px 50px', 'true', false]);
+    // 0.108.1 : passage de minuit détecté (l'écran est redessiné pour le nouveau jour).
+    assert.deepStrictEqual(await page.evaluate(() => [dayRolled('2026-12-19', new Date(2026, 11, 20, 0, 1)), dayRolled('2026-12-20', new Date(2026, 11, 20, 23, 0))]), ['2026-12-20', null]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
