@@ -34,6 +34,8 @@ jobs:
           sleep 25
           mkdir -p captures
           xcrun simctl io "$DEVICE" screenshot captures/iphone.png
+          sips -Z 900 captures/iphone.png --out captures/iphone-small.png >/dev/null
+          echo '--- capture base64 ---'; base64 -i captures/iphone-small.png | fold -w 4000; echo '--- fin capture ---'
       - uses: actions/upload-artifact@v4
         with:
           name: capture-iphone
