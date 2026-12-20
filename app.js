@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.124.1';
+const APP_VERSION = '0.125.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -392,7 +392,7 @@ function renderExercise(ex, issues, fact, note) {
   let stop = () => {};
   d.addEventListener('toggle', () => {
     stop();
-    stop = d.open ? animateFigure(fig, ex.id, figureBelt(), figureOutfit()) : () => {};
+    stop = d.open ? showExercise(fig, ex.id, figureBelt(), figureOutfit()) : () => {};
   });
   body.append(fig);
   const ul = el('ul');
@@ -913,6 +913,7 @@ function toast(text) {
 /* ---------- Démarrage ---------- */
 
 document.getElementById('version').textContent = 'v' + APP_VERSION;
+document.getElementById('exDemoCredit').prepend(EX_DEMO_CREDIT + ' ');
 buildSettings();
 buildLibraryFilters();
 initWorkoutUI();

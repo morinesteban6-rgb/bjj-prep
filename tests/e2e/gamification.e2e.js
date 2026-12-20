@@ -555,6 +555,8 @@ async function waitForServer(url) {
     // Étape 124 : catalogue salle / poids du corps et choix plein écran.
     assert.ok(await page.evaluate(() => catalogFor('salle', settings).length > catalogFor('pdc', settings).length && catalogFor('pdc', settings).every((e) => !e.equip.length)));
     assert.strictEqual(await page.locator('#exPicker[open]').count(), 0);
+    // Étape 125 : vrais dessins pour les exercices de salle, personnage pour le JJB.
+    assert.deepStrictEqual(await page.evaluate(() => [hasExDemo('developpe_couche'), hasExDemo('sprawls'), EX_DEMO.length >= 50]), [true, false, true]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

@@ -2315,3 +2315,17 @@ dialog.ex-picker::backdrop { background: rgba(5, 5, 15, .7); }
 .shop-tabs { flex-wrap: wrap; overflow: visible; margin: 10px 0 12px; padding: 0; }
 .shop-tab { min-height: 36px; padding: 4px 11px; font-size: .86rem; }
 body.has-fab #view-amis { padding-bottom: 88px; }
+
+/* Étape 125 : vrais dessins des exercices (deux temps côte à côte, celui en cours en avant). */
+.wo-figure.has-exdemo { background: #ecebff; }
+.exdemo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 8px 6px; }
+.exdemo-step { margin: 0; text-align: center; opacity: .35; transition: opacity .35s ease; }
+.exdemo-step.on { opacity: 1; }
+.exdemo-step img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; max-height: 22vh; object-fit: contain; }
+.exdemo-step figcaption { margin-top: 2px; font-size: .76rem; font-weight: 600; color: #1b1c3a; }
+.wo-figure-small .exdemo-step img { max-height: 15vh; }
+.wo-figure-next .exdemo { width: min(260px, 70vw); }
+.wo-figure-next .exdemo-step img { max-height: 11vh; }
+@media (prefers-reduced-motion: reduce) { .exdemo-step { opacity: 1; } }
+.credit { margin: 14px 2px 0; font-size: .74rem; color: var(--muted); }
+.credit a { color: var(--muted); }

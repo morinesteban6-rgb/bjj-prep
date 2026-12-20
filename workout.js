@@ -563,7 +563,7 @@ function figureOutfit() {
 }
 function figurePanel(exId, cls = '') {
   const box = el('div', 'wo-figure ' + cls);
-  stopFigure = animateFigure(box, exId, figureBelt(), figureOutfit());
+  stopFigure = showExercise(box, exId, figureBelt(), figureOutfit());
   return box;
 }
 
