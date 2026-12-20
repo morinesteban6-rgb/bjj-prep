@@ -229,14 +229,22 @@ for (const item of COSMETICS) {
   item.rarity = Object.keys(RARITY_GROUPS).find((r) => RARITY_GROUPS[r].includes(item.id)) || 'commun';
   item.price = RARITIES.find((r) => r.id === item.rarity).price;
 }
-const shopItem = (id) => COSMETICS.find((i) => i.id === id);
+// Tenues exclusives Premium : portées tant que l'abonnement dure, jamais dans les coffres ni à vendre.
+const PREMIUM_ITEMS = [
+  { id: 'gi_etoile', kind: 'gi', name: 'Kimono nuit étoilée', front: '#1b1f4d', back: '#6a48f5' },
+  { id: 'gi_blanc_or', kind: 'gi', name: 'Kimono blanc et or', front: '#f7f3e8', back: '#f0c46c' },
+  { id: 'rash_galaxie', kind: 'gi', name: 'Rashguard galaxie', nogi: true, front: '#2a1a5e', back: '#ff4fa3', shorts: '#0f1022' },
+  { id: 'rash_or', kind: 'gi', name: 'Rashguard noir et or', nogi: true, front: '#17132e', back: '#f0c46c', shorts: '#f0c46c' },
+];
+for (const item of PREMIUM_ITEMS) Object.assign(item, { premium: true, rarity: 'legendaire', price: 0 });
+const shopItem = (id) => COSMETICS.find((i) => i.id === id) || PREMIUM_ITEMS.find((i) => i.id === id);
 const rarityOf = (id) => (shopItem(id) || { rarity: 'commun' }).rarity;
 const rarityInfo = (id) => RARITIES.find((r) => r.id === id) || RARITIES[0];
 const WEARABLE = ['gi', 'band', 'bg', 'acc', 'victory'];
 
-// Objets possédés : sortis des coffres ou achetés.
-function ownedItems(s) {
-  return [...new Set([...(s.items || []), ...(s.shop || [])])];
+// Objets possédés : sortis des coffres ou achetés, plus les tenues exclusives pour les membres Premium.
+function ownedItems(s, premium = typeof premiumActive === 'function' && premiumActive()) {
+  return [...new Set([...(s.items || []), ...(s.shop || []), ...(premium ? PREMIUM_ITEMS.map((i) => i.id) : [])])];
 }
 
 /* ---------- Tirage des coffres ---------- */
@@ -370,7 +378,7 @@ function buyTitle(s, earned, id, xp = 0, bought = 0) {
 // Achat dans la boutique : l'objet est porté tout de suite (tenue, accessoire, victoire).
 function buyItem(s, earned, xp, id, bought = 0) {
   const item = shopItem(id);
-  if (!item || ownedItems(s).includes(id) || coinsOf(s, earned, xp, bought) < item.price) return null;
+  if (!item || item.premium || ownedItems(s).includes(id) || coinsOf(s, earned, xp, bought) < item.price) return null;
   const next = { ...s, shop: [...s.shop, id], spent: s.spent + item.price };
   if (WEARABLE.includes(item.kind)) next[item.kind] = id;
   return next;

@@ -35,6 +35,9 @@ async function waitForServer(url) {
     await waitForServer(url);
     browser = await chromium.launch();
     const page = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+    // un jour d'XP doublée surprise, l'annonce s'ouvrirait au lancement : marquée déjà vue (le test ne dépend pas de la date)
+    const bonusSeen = () => { const d = new Date(); localStorage.setItem('bjjprep.bonusSeen', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); };
+    await page.addInitScript(bonusSeen);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -385,6 +388,7 @@ async function waitForServer(url) {
     assert.ok(await page.locator('#techList .tech-card .tech-rarity').count() > 0, 'chaque carte affiche sa rareté');
     // Premier lancement sur un téléphone neuf : logo, accueil, puis questions de départ.
     const fresh = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+    await fresh.addInitScript(bonusSeen);
     fresh.on('pageerror', (e) => errors.push(e.message));
     await fresh.goto(url);
     await fresh.waitForSelector('#splash', { state: 'detached', timeout: 3000 });
@@ -468,6 +472,10 @@ async function waitForServer(url) {
     await page.click('[data-ntab=conseils]');
     assert.ok(await page.isVisible('.premium-teaser'), 'réservé Premium');
     await page.evaluate(() => { savePremium({ ...loadPremium(), test: true }); premiumChanged(); });
+    // Étape 99 : Premium actif -> la bourse du mois est fêtée
+    await page.waitForSelector('#celebrate:not([hidden])');
+    assert.match(await page.textContent('#celebrateTitle'), /2\u202f000 pièces/);
+    while (await page.isVisible('#celebrate')) await page.click('#celebrateNext');
     await page.waitForSelector('#tipsFuel');
     assert.ok(await page.isVisible('#tipsIdeas'));
     assert.ok(await page.isVisible('#tipsComp'));
@@ -488,6 +496,8 @@ async function waitForServer(url) {
     await page.keyboard.press('Escape');
     // Étape 98 : Premium (4,99 €/mois, 29,99 €/an, 7 jours d'essai) et détail des nutriments.
     assert.deepStrictEqual(await page.evaluate(() => [PREMIUM_PLANS.map((p) => premiumPrice(p)).join(' / '), PREMIUM_TRIAL_DAYS, nutrientRows(dayNutrients([{ mi: { iron: 7 } }])).find((r) => r.key === 'iron').pct]), ['29,99 € par an / 4,99 € par mois', 7, 50]);
+    // Étape 99 : avantages Premium (pièces du mois, tenues exclusives, stats avancées, séances perso illimitées).
+    assert.deepStrictEqual(await page.evaluate(() => [PREMIUM_PERKS.some((x) => x.soon), PREMIUM_MONTHLY_COINS, PREMIUM_ITEMS.length, templateLimit(false), templateLimit(true), advancedStats([], [], new Date()).weeks.length]), [false, 2000, 4, 3, 30, 12]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

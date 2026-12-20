@@ -60,7 +60,7 @@ test('Premium : essai de 7 jours, puis fin ; données abîmées refusées', () =
   assert.strictEqual(isPremium(t, new Date('2026-12-26T13:00:00Z')), false);
   assert.strictEqual(startTrial(t, new Date('2027-02-01')).trialUsed, true, 'un seul essai');
   assert.strictEqual(isPremium(startTrial(t, new Date('2027-02-01')), new Date('2027-02-01')), false);
-  assert.deepStrictEqual(plain(sanitizePremium({ until: 'demain', plan: 'gratuit' })), { until: 0, plan: null, trialUsed: false, test: false });
+  assert.deepStrictEqual(plain(sanitizePremium({ until: 'demain', plan: 'gratuit' })), { until: 0, plan: null, trialUsed: false, test: false, coinsMonth: null });
   assert.strictEqual(isPremium(sanitizePremium({ test: true }), now), true, 'interrupteur de test');
 });
 

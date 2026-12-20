@@ -7,6 +7,11 @@
 
 const TEMPLATES_KEY = 'bjjprep.templates';
 const TEMPLATE_MAX = 30;
+// Sans Premium : 3 séances perso. Celles déjà faites restent, on ne peut juste plus en ajouter.
+const TEMPLATE_FREE = 3;
+const templateLimit = (premium) => (premium ? TEMPLATE_MAX : TEMPLATE_FREE);
+const premiumNow = () => typeof premiumActive === 'function' && premiumActive();
+const templateFull = () => loadTemplates().length >= templateLimit(premiumNow());
 const TEMPLATE_ITEMS_MAX = 20;
 const TEMPLATE_NAME_MAX = 40;
 
@@ -59,6 +64,7 @@ function saveTemplate(fields, now = Date.now()) {
   const i = all.findIndex((x) => x.id === t.id);
   if (i >= 0) all[i] = t;
   else if (all.length >= TEMPLATE_MAX) throw new Error(`${TEMPLATE_MAX} séances au maximum`);
+  else if (all.length >= templateLimit(premiumNow())) throw new Error(`${TEMPLATE_FREE} séances perso en gratuit : passe Premium pour en avoir plus`);
   else all.push(t);
   saveTemplates(all);
   return t;
@@ -114,7 +120,16 @@ function templateMeta(t) {
 function renderTemplates() {
   const list = loadTemplates();
   document.getElementById('tplEmpty').hidden = list.length > 0;
-  document.getElementById('tplNew').hidden = list.length >= TEMPLATE_MAX;
+  const tplNew = document.getElementById('tplNew');
+  tplNew.hidden = list.length >= TEMPLATE_MAX;
+  const locked = templateFull();
+  tplNew.classList.toggle('is-locked', locked);
+  tplNew.lastChild.textContent = locked ? 'Créer une séance (Premium)' : 'Créer une séance';
+  const quota = document.getElementById('tplQuota');
+  if (quota) {
+    quota.hidden = premiumNow();
+    quota.textContent = `${Math.min(list.length, TEMPLATE_FREE)} / ${TEMPLATE_FREE} séances perso en gratuit. Illimitées avec Premium.`;
+  }
   document.getElementById('tplList').replaceChildren(...list.map((t) => {
     const card = el('div', 'card tpl-card');
     card.append(el('h2', null, t.name), el('p', 'muted small', templateMeta(t)));
@@ -233,7 +248,10 @@ function readTplInputs() {
 }
 
 function initTemplatesUI() {
-  document.getElementById('tplNew').addEventListener('click', () => openTplEditor(null));
+  document.getElementById('tplNew').addEventListener('click', () => {
+    if (templateFull()) { if (typeof premiumGate === 'function') premiumGate('programs'); return; }
+    openTplEditor(null);
+  });
   document.getElementById('tplList').addEventListener('click', (e) => {
     const go = e.target.closest('[data-tpl-start]');
     if (go) {
@@ -306,6 +324,7 @@ function initTemplatesUI() {
 
 // Demande un nom puis enregistre ; make(name) crée la séance perso. Annuler : rien.
 function keepAsTemplate(defaultName, make) {
+  if (templateFull() && typeof premiumGate === 'function') { premiumGate('programs'); return; }
   const name = prompt('Nom de ta séance perso', defaultName.slice(0, TEMPLATE_NAME_MAX));
   if (name === null) return;
   try {

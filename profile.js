@@ -118,6 +118,69 @@ function statsCard(state) {
   return card;
 }
 
+// Stats avancées (Premium) : 12 semaines de séances et de volume, séries par groupe, totaux.
+function weekBars(weeks, value, label) {
+  const max = Math.max(1, ...weeks.map(value));
+  const chart = el('div', 'xp-chart adv-chart');
+  chart.setAttribute('role', 'img');
+  chart.setAttribute('aria-label', `${label} des 12 dernières semaines : ${weeks.map(value).join(', ')}`);
+  weeks.forEach((w, k) => {
+    const v = value(w);
+    const col = el('div', 'xp-col' + (k === weeks.length - 1 ? ' is-now' : ''));
+    const barBox = el('div', 'xp-bar-box');
+    const barEl = el('span', 'xp-bar');
+    barEl.style.height = `${Math.max(v ? 6 : 2, Math.round((v / max) * 100))}%`;
+    barBox.append(el('span', 'xp-val', v && (v === max || k === weeks.length - 1) ? (v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v)) : ''), barEl);
+    const [, mo, d] = w.week.split('-').map(Number);
+    col.append(barBox, el('span', 'xp-week', (weeks.length - 1 - k) % 3 === 0 ? `${d}/${mo}` : '\u00a0'));
+    chart.append(col);
+  });
+  return chart;
+}
+
+function advStatsCard() {
+  if (!(typeof premiumActive === 'function' && premiumActive())) {
+    return premiumTeaser('stats', 'Stats avancées', '12 semaines de séances et de volume, tes séries par groupe et ton jour le plus fort.');
+  }
+  const st = advancedStats(loadHistory(), loadMats(), new Date());
+  const card = el('div', 'card adv-card');
+  card.id = 'advStats';
+  card.append(el('h2', null, 'Stats avancées'));
+  const tiles = el('div', 'stat-tiles');
+  const t = st.totals;
+  for (const [value, label, ico] of [
+    [String(t.sessions + t.mats), `séance${t.sessions + t.mats > 1 ? 's' : ''} en tout`, 'seance'],
+    [String(t.sets), `série${t.sets > 1 ? 's' : ''} validée${t.sets > 1 ? 's' : ''}`, 'force'],
+    [fmtMinutes(t.matMinutes), 'de tatami en tout', 'profil'],
+    [st.bestDay || '-', 'ton jour le plus actif', 'stats'],
+  ]) {
+    const tile = el('div', 'stat-tile');
+    tile.append(iconEl('span', 'stat-ico', ico, ''), el('span', 'stat-value', value), el('span', 'stat-label', label));
+    tiles.append(tile);
+  }
+  card.append(tiles);
+  card.append(el('h3', 'stats-sub', 'Séances par semaine (prépa et JJB)'), weekBars(st.weeks, (w) => w.sessions, 'Séances'));
+  if (st.weeks.some((w) => w.volume)) {
+    card.append(el('h3', 'stats-sub', `Volume soulevé par semaine (${settings.unit})`), weekBars(st.weeks, (w) => w.volume, 'Volume'));
+  }
+  card.append(el('h3', 'stats-sub', 'Séries des 30 derniers jours'));
+  if (!st.cats.length) card.append(el('p', 'muted small', 'Pas encore de série ces 30 derniers jours.'));
+  const top = Math.max(1, ...st.cats.map((c) => c.sets));
+  const list = el('ul', 'adv-cats');
+  for (const c of st.cats) {
+    const li = el('li');
+    li.dataset.cat = c.cat;
+    const bar = el('div', 'nutri-bar');
+    const fill = el('span');
+    fill.style.width = `${Math.round((c.sets / top) * 100)}%`;
+    bar.append(fill);
+    li.append(el('span', 'adv-cat-name', c.label), el('span', 'adv-cat-val', String(c.sets)), bar);
+    list.append(li);
+  }
+  card.append(list);
+  return card;
+}
+
 // Vitrine : ce qui est déjà gagné, à compléter.
 function showcaseCard(state) {
   const chests = loadChests();
@@ -287,7 +350,7 @@ function renderProfile() {
   }
   nodes.push(tabs);
   if (profileTab === 'progres') {
-    nodes.push(statsCard(state), tatamiCardEl(state), renderWeightCard(new Date()), forceCardEl(state), challengesCardEl(state));
+    nodes.push(statsCard(state), advStatsCard(), tatamiCardEl(state), renderWeightCard(new Date()), forceCardEl(state), challengesCardEl(state));
   } else if (profileTab === 'collection') {
     nodes.push(showcaseCard(state), chestCard(), outfitCard(), trophyCard(), medalsCardEl(state));
   } else {
@@ -461,7 +524,7 @@ function trophyCard() {
 
 // Boutique : les pièces (1 pour 2 XP, plus les doublons et les pièces achetées) achètent tenues, accessoires,
 // couleurs rares, animations de victoire et titres. Aperçu : mon perso qui porte l'objet.
-const SHOP_TABS = [['coins', 'Pièces'], ['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['victory', 'Victoires'], ['title', 'Titres']];
+const SHOP_TABS = [['coins', 'Pièces'], ['premium', 'Premium'], ['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['victory', 'Victoires'], ['title', 'Titres']];
 let shopTab = 'gi';
 let shopConfirm = null;
 
@@ -475,6 +538,7 @@ function shopWallet() {
 
 // Tout le catalogue, rangé du plus commun au légendaire.
 function shopTabItems(tab) {
+  if (tab === 'premium') return PREMIUM_ITEMS;
   const rank = (i) => RARITIES.findIndex((r) => r.id === i.rarity);
   const pick = {
     gi: (i) => i.kind === 'gi' && !i.nogi,
@@ -545,8 +609,22 @@ function shopCard() {
       grid.append(li);
     }
   } else {
+    if (shopTab === 'premium') card.append(el('p', 'muted small shop-premium-note', 'Réservées aux membres Premium, portées tant que l\'abonnement dure. Introuvables dans les coffres.'));
     for (const item of shopTabItems(shopTab)) {
       const owned = mine.includes(item.id);
+      if (item.premium && !owned) {
+        const li = el('li', 'shop-item is-premium');
+        li.dataset.rarity = item.rarity;
+        const fig = el('div', 'shop-figure');
+        fig.dataset.rarity = item.rarity;
+        fig.innerHTML = shopPreview(item);
+        const btn = iconEl('button', 'btn btn-small btn-primary shop-buy', 'cadenas', 'Premium');
+        btn.type = 'button';
+        btn.dataset.premium = 'outfits';
+        li.append(fig, el('p', 'shop-name', item.name), el('p', 'rarity-tag', 'Premium'), btn);
+        grid.append(li);
+        continue;
+      }
       const worn = owned && shopWorn(item, s);
       const li = el('li', `shop-item${owned ? ' is-owned' : ''}${worn ? ' is-worn' : ''}`);
       li.dataset.rarity = item.rarity;
@@ -560,7 +638,7 @@ function shopCard() {
       btn.dataset.item = item.id;
       btn.setAttribute('aria-pressed', String(worn));
       btn.disabled = !owned && coins < item.price;
-      li.append(fig, el('p', 'shop-name', item.name), el('p', 'rarity-tag', rarityInfo(item.rarity).name), btn);
+      li.append(fig, el('p', 'shop-name', item.name), el('p', 'rarity-tag', item.premium ? 'Premium' : rarityInfo(item.rarity).name), btn);
       grid.append(li);
     }
   }
