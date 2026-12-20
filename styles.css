@@ -2308,3 +2308,10 @@ dialog.ex-picker::backdrop { background: rgba(5, 5, 15, .7); }
 .pick-foot { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--surface-2); }
 .pick-foot .btn { width: 100%; margin: 0; }
 @media (prefers-reduced-motion: reduce) { dialog.ex-picker[open] { animation: none; } }
+
+/* ---------- Retours : compète, onglets de boutique, bouton Poster ---------- */
+.comp-row[hidden], .comp-add[hidden] { display: none; }
+.comp-add { margin-top: 10px; }
+.shop-tabs { flex-wrap: wrap; overflow: visible; margin: 10px 0 12px; padding: 0; }
+.shop-tab { min-height: 36px; padding: 4px 11px; font-size: .86rem; }
+body.has-fab #view-amis { padding-bottom: 88px; }

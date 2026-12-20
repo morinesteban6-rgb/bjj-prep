@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.124.0';
+const APP_VERSION = '0.124.1';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -115,6 +115,10 @@ function renderSettings() {
   const comp = document.getElementById('compDate');
   if (document.activeElement !== comp) comp.value = settings.compDate || '';
   document.getElementById('compClear').hidden = !settings.compDate;
+  // Sans compète : un bouton, pas un champ de date vide.
+  const editing = document.activeElement === comp;
+  document.getElementById('compRow').hidden = !settings.compDate && !editing;
+  document.getElementById('compAdd').hidden = !!settings.compDate || editing;
   renderSummary();
 }
 
@@ -182,6 +186,13 @@ function setCompDate(value) {
   renderSettings();
 }
 document.getElementById('compDate').addEventListener('change', (e) => setCompDate(e.target.value));
+document.getElementById('compAdd').addEventListener('click', () => {
+  const comp = document.getElementById('compDate');
+  document.getElementById('compAdd').hidden = true;
+  document.getElementById('compRow').hidden = false;
+  comp.focus();
+  try { comp.showPicker(); } catch (e) { /* navigateur sans showPicker : le champ est ouvert, il suffit de toucher */ }
+});
 document.getElementById('compClear').addEventListener('click', () => {
   document.getElementById('compDate').value = '';
   setCompDate(null);
@@ -494,7 +505,7 @@ function renderFlame(now) {
   setRing('flameRing', week / goal, { size: 96, width: 8 });
   document.getElementById('flameWeek').textContent = `Semaine : ${Math.min(week, goal)} / ${goal} activité${goal > 1 ? 's' : ''}`;
   document.getElementById('flameFreeze').textContent = s.freezes
-    ? `${s.freezes} gel${s.freezes > 1 ? 's' : ''} en réserve : un jour raté ne l'éteindra pas.`
+    ? `${s.freezes} gel${s.freezes > 1 ? 's' : ''} en réserve : si tu rates un jour, ${s.freezes > 1 ? 'un gel protège' : 'il protège'} ta flamme.`
     : 'Aucun gel en réserve : 3 jours actifs en redonnent un.';
 }
 

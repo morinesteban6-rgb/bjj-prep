@@ -316,3 +316,16 @@ test('semaine légère : mêmes exercices, une série de moins (2 au moins), la 
   });
   assert.ok(d.minutes <= s.minutes);
 });
+
+test('Ma semaine suit le vrai calendrier : fin d\'année, changement d\'heure, 7 jours qui se suivent', () => {
+  const { weekPlan, sanitizeSettings } = loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['weekPlan', 'sanitizeSettings']);
+  const s = sanitizeSettings({ bjjDays: ['lun'], configured: true });
+  const next = (k) => { const [y, m, d] = k.split('-').map(Number); const t = new Date(y, m - 1, d + 1, 12); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+  for (const from of [new Date(2026, 11, 29, 23, 30), new Date(2027, 2, 26, 0, 10), new Date(2027, 9, 29, 23, 59), new Date(2028, 1, 27, 8)]) {
+    const days = weekPlan(s, from);
+    assert.strictEqual(days.length, 7);
+    assert.strictEqual(days[0].date, `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, '0')}-${String(from.getDate()).padStart(2, '0')}`, 'commence aujourd\'hui');
+    for (let i = 1; i < 7; i++) assert.strictEqual(days[i].date, next(days[i - 1].date));
+    for (const d of days) assert.strictEqual(d.bjj, d.day === 'lun');
+  }
+});

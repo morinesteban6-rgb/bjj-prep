@@ -107,8 +107,10 @@ function coinsShop(grid) {
   const blockers = payBlockers({ enabled: PAY_ENABLED, logged, ageGroup: settings.ageGroup, consent: payForm.consent, parent: payForm.parent });
   const box = el('li', 'pay-box');
   box.append(el('p', 'pay-title', 'Recharger ta bourse'));
-  if (!PAY_ENABLED) box.append(el('p', 'muted small', 'Bientôt : des packs de pièces à acheter. En attendant, chaque entraînement remplit ta bourse.'));
-  else if (!logged) {
+  if (!PAY_ENABLED) {
+    // Pas encore d'achat possible : on n'affiche pas de prix, pour ne rien promettre de contradictoire.
+    box.append(el('p', 'muted small', 'Les packs de pièces arriveront avec l\'appli sur l\'App Store et Google Play. En attendant, chaque entraînement remplit ta bourse : 1 pièce pour 2 XP.'));
+  } else if (!logged) {
     box.append(el('p', 'muted small', 'Crée un compte pour acheter des pièces : elles restent à toi, même si tu changes de téléphone.'));
     const go = el('button', 'btn btn-small', 'Créer mon compte');
     go.type = 'button';
@@ -116,7 +118,7 @@ function coinsShop(grid) {
     box.append(go);
   }
   grid.append(box);
-  for (const p of COIN_PACKS) {
+  for (const p of PAY_ENABLED ? COIN_PACKS : []) {
     const li = el('li', p === COIN_PACKS[COIN_PACKS.length - 1] ? 'pay-pack pay-best' : 'pay-pack');
     const bonus = packBonus(p);
     li.append(iconEl('p', 'pay-coins', 'coffre', fmtCoins(p.coins)));

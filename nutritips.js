@@ -104,6 +104,11 @@ function fuelCard(input) {
   return card;
 }
 
+// Ingrédients d'une idée de repas, quantités d'abord : « 150 g Cabillaud cuit · 250 g Pomme de terre ».
+function ideaIngredients(idea) {
+  return idea.items.map(([id, g]) => `${g}\u00a0g ${foodById(id).name}`).join(' · ');
+}
+
 function compCardNutri(input) {
   const card = el('div', 'card tips-card');
   card.id = 'tipsComp';
@@ -165,7 +170,7 @@ function ideasCard(input) {
     const li = el('li', 'idea');
     li.append(el('p', 'idea-name', idea.name));
     li.append(el('p', 'idea-macros', `${idea.macros.kcal} kcal · P ${idea.macros.p} g · G ${idea.macros.c} g · L ${idea.macros.f} g`));
-    li.append(el('p', 'muted small', idea.items.map(([id, g]) => `${foodById(id).name.toLowerCase()} ${g}\u00a0g`).join(', ')));
+    li.append(el('p', 'muted small', ideaIngredients(idea)));
     const add = el('button', 'btn btn-small', 'Ajouter à mon journal');
     add.type = 'button';
     add.dataset.idea = idea.id;

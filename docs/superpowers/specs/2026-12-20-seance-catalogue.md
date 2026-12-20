@@ -24,3 +24,17 @@
 - `tests/templates.test.js` : lieu gardé / deviné.
 - `tests/figure.test.js` : une animation par exercice, rien sous le sol.
 - Navigateur `t_seance124` (iPhone 13 et SE) ; `t_addex`, `t_templates`, e2e adaptés au choix plein écran.
+
+## Correctifs 0.124.1 (retours de test)
+- Boutique, onglet Pièces : tant que `PAY_ENABLED` est faux, plus aucun prix affiché, seulement « Les packs de
+  pièces arriveront avec l'appli sur l'App Store et Google Play ». Fini le « Bientôt » au-dessus de prix.
+- Réglages, Ma prochaine compétition : bouton « Ajouter ma compète » (ouvre le calendrier) au lieu d'un champ de
+  date vide qui faisait une bande sombre. Réglages rangés en trois parties : Mon planning, Mes séances, Mon profil.
+- Onglets de la boutique : sur plusieurs lignes, plus rien de coupé au bord (refonte complète prévue à l'étape 125).
+- Mes chiffres : sans série de semaines lancée, la tuile montre l'objectif de la semaine (« 0/3 ») ;
+  sans JJB ce mois, « – pas encore de JJB noté ce mois » au lieu de « 0 min ».
+- Idées de repas : « 150 g Cabillaud cuit · 250 g Pomme de terre · … » (quantité d'abord, nom de l'aliment tel quel).
+- Gel : « 1 gel en réserve : si tu rates un jour, il protège ta flamme. »
+- Feed : marge en bas pour que le bouton Poster ne cache pas le dernier post.
+- Calendrier : test ajouté sur Ma semaine (fin d'année, changements d'heure, 7 jours qui se suivent) : il passait déjà.
+- Tenues exclusives Premium : déjà retirées quand l'abonnement s'arrête (test existant).

@@ -130,9 +130,12 @@ function statsCard(state) {
   const tiles = el('div', 'stat-tiles');
   for (const [value, label, ico] of [
     [String(flame.current), `jour${flame.current > 1 ? 's' : ''} de flamme`, 'flamme'],
-    [String(state.streak.current), `semaine${state.streak.current > 1 ? 's' : ''} d'affilée`, 'stats'],
+    // Série de semaines pas encore lancée : on montre où en est la semaine, plutôt qu'un 0 qui a l'air figé.
+    state.streak.current
+      ? [String(state.streak.current), `semaine${state.streak.current > 1 ? 's' : ''} d'affilée`, 'stats']
+      : [`${Math.min(state.streak.thisWeek, settings.weeklyGoal || 2)}/${settings.weeklyGoal || 2}`, 'objectif de la semaine', 'stats'],
     [String(weeks[weeks.length - 1].xp), 'XP cette semaine', 'force'],
-    [fmtMinutes(monthMin), 'de tatami ce mois', 'profil'],
+    monthMin ? [fmtMinutes(monthMin), 'de tatami ce mois', 'profil'] : ['–', 'pas encore de JJB noté ce mois', 'profil'],
   ]) {
     const t = el('div', 'stat-tile');
     t.append(iconEl('span', 'stat-ico', ico, ''), el('span', 'stat-value', value), el('span', 'stat-label', label));

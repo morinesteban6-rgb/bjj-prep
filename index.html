@@ -375,6 +375,7 @@
         <button class="btn btn-primary" id="installBtn" type="button" hidden><span class="ico" data-icon="import"></span>Installer BJJ Prep</button>
       </div>
 
+      <h2 class="section-h set-h">Mon planning</h2>
       <div class="card">
         <h2>Mes jours de BJJ</h2>
         <p class="muted small">Les jours où tu vas au tatami. La prépa se placera autour.</p>
@@ -388,6 +389,23 @@
       </div>
 
       <div class="card">
+        <h2>Objectif par semaine</h2>
+        <p class="muted small">Séances de prépa + entraînements de JJB. Atteins-le chaque semaine pour faire grimper ta série.</p>
+        <div class="chips chips-days" data-setting="weeklyGoal"></div>
+      </div>
+
+      <div class="card">
+        <h2>Ma prochaine compétition</h2>
+        <p class="muted small">La prépa s'adapte : plus de cardio les 6 dernières semaines, puis on s'affûte avant le jour J.</p>
+        <button class="btn btn-small comp-add" id="compAdd" type="button"><span class="ico" data-icon="plus"></span>Ajouter ma compète</button>
+        <div class="comp-row" id="compRow">
+          <input class="select comp-input" id="compDate" type="date" aria-label="Date de ma prochaine compétition">
+          <button class="btn btn-ghost comp-clear" id="compClear" type="button">Effacer</button>
+        </div>
+      </div>
+
+      <h2 class="section-h set-h">Mes séances</h2>
+      <div class="card">
         <h2>Mon matériel</h2>
         <p class="muted small">Le poids du corps est toujours disponible.</p>
         <div class="chips" data-setting="equipment" data-multi></div>
@@ -396,6 +414,12 @@
       <div class="card">
         <h2>Mon niveau en muscu</h2>
         <div class="chips chips-stack" data-setting="level"></div>
+      </div>
+
+      <div class="card">
+        <h2>Zones à ménager</h2>
+        <p class="muted small">Blessures ou douleurs : les exercices qui les sollicitent seront évités.</p>
+        <div class="chips" data-setting="sensitiveZones" data-multi></div>
       </div>
 
       <div class="card">
@@ -410,37 +434,7 @@
         <div class="chips chips-2" data-setting="sound"></div>
       </div>
 
-      <div class="card">
-        <h2>Zones à ménager</h2>
-        <p class="muted small">Blessures ou douleurs : les exercices qui les sollicitent seront évités.</p>
-        <div class="chips" data-setting="sensitiveZones" data-multi></div>
-      </div>
-
-      <div class="card">
-        <h2>Unité de poids</h2>
-        <div class="chips chips-2" data-setting="unit"></div>
-      </div>
-
-      <div class="card">
-        <h2>Mon poids de corps</h2>
-        <p class="muted small">Sert à calculer tes niveaux de force avec charge. Chaque pesée est gardée : ton évolution apparaît dans Profil.</p>
-        <div class="bw-row">
-          <input class="stepval bw-input" id="bodyweight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="—" aria-label="Poids de corps">
-          <span class="bw-unit" id="bodyweightUnit">kg</span>
-        </div>
-        <label class="stepper-label target-label" for="targetWeight">Poids visé (catégorie de compétition), facultatif</label>
-        <div class="bw-row">
-          <input class="stepval bw-input" id="targetWeight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="—">
-          <span class="bw-unit" id="targetWeightUnit">kg</span>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2>Barème de force</h2>
-        <p class="muted small">Sert seulement à calculer tes niveaux de force.</p>
-        <div class="chips chips-2" data-setting="standard"></div>
-      </div>
-
+      <h2 class="section-h set-h">Mon profil</h2>
       <div class="card">
         <h2>Mon JJB</h2>
         <p class="muted small">Depuis combien de temps tu pratiques.</p>
@@ -458,18 +452,28 @@
       </div>
 
       <div class="card">
-        <h2>Objectif par semaine</h2>
-        <p class="muted small">Séances de prépa + entraînements de JJB. Atteins-le chaque semaine pour faire grimper ta série.</p>
-        <div class="chips chips-days" data-setting="weeklyGoal"></div>
+        <h2>Mon poids de corps</h2>
+        <p class="muted small">Sert à calculer tes niveaux de force avec charge. Chaque pesée est gardée : ton évolution apparaît dans Profil.</p>
+        <div class="bw-row">
+          <input class="stepval bw-input" id="bodyweight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="—" aria-label="Poids de corps">
+          <span class="bw-unit" id="bodyweightUnit">kg</span>
+        </div>
+        <label class="stepper-label target-label" for="targetWeight">Poids visé (catégorie de compétition), facultatif</label>
+        <div class="bw-row">
+          <input class="stepval bw-input" id="targetWeight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="—">
+          <span class="bw-unit" id="targetWeightUnit">kg</span>
+        </div>
       </div>
 
       <div class="card">
-        <h2>Ma prochaine compétition</h2>
-        <p class="muted small">La prépa s'adapte : plus de cardio les 6 dernières semaines, puis on s'affûte avant le jour J.</p>
-        <div class="comp-row">
-          <input class="select comp-input" id="compDate" type="date" aria-label="Date de ma prochaine compétition">
-          <button class="btn btn-ghost comp-clear" id="compClear" type="button">Effacer</button>
-        </div>
+        <h2>Unité de poids</h2>
+        <div class="chips chips-2" data-setting="unit"></div>
+      </div>
+
+      <div class="card">
+        <h2>Barème de force</h2>
+        <p class="muted small">Sert seulement à calculer tes niveaux de force.</p>
+        <div class="chips chips-2" data-setting="standard"></div>
       </div>
 
       <button class="btn" id="gotoBackup" data-goto="sauvegarde"><span class="ico" data-icon="sauvegarde"></span>Sauvegarde et données</button>

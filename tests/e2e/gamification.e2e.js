@@ -128,6 +128,7 @@ async function waitForServer(url) {
     // Objectif compétition : compte à rebours et prépa adaptée
     assert.ok(await page.isHidden('#compCard'), 'pas de compte à rebours sans date');
     await page.evaluate(() => showView('reglages'));
+    await page.click('#compAdd');
     await page.fill('#compDate', '2027-01-16');
     await page.dispatchEvent('#compDate', 'change');
     await page.click('.navbtn[data-view=seance]');
@@ -455,8 +456,8 @@ async function waitForServer(url) {
     assert.strictEqual(await page.evaluate(() => [XP_PER_COIN, rarityInfo('legendaire').price, COIN_PACKS.length, PAY_ENABLED].join()), '2,8000,5,false');
     await page.click('[data-profile-tab=boutique]');
     await page.click('.shop-plus');
-    assert.strictEqual(await page.locator('.pay-grid .pay-pack').count(), 5);
-    assert.match(await page.textContent('.pay-box'), /Bientôt/);
+    assert.strictEqual(await page.locator('.pay-grid .pay-pack').count(), 0, 'pas de prix tant que l\'achat n\'est pas branché');
+    assert.match(await page.textContent('.pay-box'), /arriveront avec l'appli/);
     assert.match(await page.textContent('.pay-note'), /jamais de coffre payant/);
     // Étape 89 : Accueil (photo + XP, bourse +), onglet Ceinture avec la courbe.
     assert.deepStrictEqual(await page.$$eval('.navbtn', (l) => l.map((b) => b.dataset.view)), ['accueil', 'seance', 'ceinture', 'nutrition', 'amis', 'profil']);
