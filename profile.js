@@ -23,6 +23,46 @@ const PROFILE_TABS = [['progres', 'Progrès'], ['collection', 'Collection'], ['b
 let profileTab = 'progres';
 
 // Le héros : mon perso en grand, mon pseudo, mon titre, ma ceinture et ma bourse.
+// Ma photo de profil (celle que voient mes amis dans le Feed), réglable d'ici.
+function heroPhotoRow(prof) {
+  const action = typeof myPhotoAction === 'function' ? myPhotoAction(loadSession(), prof) : 'signup';
+  const row = el('div', 'hero-photo');
+  const label = action === 'change' ? 'Changer ma photo' : 'Ajouter ma photo';
+  const face = avatarEl({ pseudo: prof ? prof.pseudo : '?', photo: prof && prof.photo, stats: typeof myPublicStats === 'function' ? myPublicStats() : {} }, 'board-avatar hero-photo-face');
+  if (action === 'add' || action === 'change') {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.id = 'heroPhotoInput';
+    input.className = 'visually-hidden';
+    const pick = el('label', 'hero-photo-pick');
+    pick.htmlFor = 'heroPhotoInput';
+    pick.id = 'heroPhotoPick';
+    pick.append(face, el('span', 'hero-photo-text', label));
+    row.append(input, pick);
+  } else {
+    const go = el('button', 'hero-photo-pick');
+    go.type = 'button';
+    go.id = 'heroPhotoPick';
+    go.dataset.photoAction = action;
+    go.append(face, el('span', 'hero-photo-text', label));
+    row.append(go);
+  }
+  return row;
+}
+
+// Photo choisie depuis l'onglet Profil : même envoi que dans le Feed.
+async function profileChange(e) {
+  if (e.target.id !== 'heroPhotoInput') return;
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  if (!/^image\//.test(file.type)) { toast('Choisis une image'); return; }
+  const pick = document.getElementById('heroPhotoPick');
+  if (pick) pick.classList.add('is-busy');
+  try { await socialSetPhoto(file); toast('Photo enregistrée'); } catch (ex) { toast(ex.info ? 'Envoi impossible : le stockage des photos n\'est pas prêt (SQL à coller dans Supabase ?)' : 'Pas de connexion : réessaie plus tard'); }
+  renderProfile();
+}
+
 function profileHero(state) {
   const b = state.belt;
   const card = el('div', 'card profile-hero');
@@ -59,7 +99,7 @@ function profileHero(state) {
   purse.type = 'button';
   purse.id = 'heroCoins';
   actions.append(edit, purse);
-  info.append(actions);
+  info.append(heroPhotoRow(prof), actions);
   const gear = iconEl('button', 'hero-gear', 'reglages', '');
   gear.type = 'button';
   gear.id = 'openSettings';
@@ -363,7 +403,9 @@ function renderProfile() {
   } else {
     nodes.push(shopCard());
   }
-  document.getElementById('profile').replaceChildren(...nodes.filter(Boolean));
+  const root = document.getElementById('profile');
+  root.replaceChildren(...nodes.filter(Boolean));
+  if (typeof hydrateAvatars === 'function') hydrateAvatars(root);
 }
 
 // Clics du Profil (héros, onglets, vitrine) ; la boutique a son propre traitement.
@@ -371,6 +413,12 @@ function profileClick(e) {
   const tab = e.target.closest('[data-profile-tab]');
   if (tab) { profileTab = tab.dataset.profileTab; renderProfile(); playSfx('click'); return; }
   if (e.target.closest('#editAvatar')) { openAvatarEditor(); return; }
+  const ph = e.target.closest('[data-photo-action]');
+  if (ph) {
+    toast(ph.dataset.photoAction === 'signup' ? 'Crée ton compte (gratuit) dans le Feed pour avoir une photo' : 'Choisis d\'abord ton pseudo dans le Feed');
+    location.hash = 'amis';
+    return;
+  }
   const info = e.target.closest('#oddsInfo');
   if (info) {
     const panel = document.getElementById('oddsPanel');

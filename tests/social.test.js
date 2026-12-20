@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { loadScripts } = require('./helpers/load');
 
 const FILES = ['settings.js', 'generator.js', 'history.js', 'summary.js', 'mat.js', 'ranks.js', 'strength.js', 'rewards.js', 'streak.js', 'chests.js', 'cards.js', 'account.js', 'social.js'];
-const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'postView', 'friendMatches', 'photoPathOk', 'cropSquare', 'newPhotoPath', 'fitBox', 'postPhotos', 'withPostPhoto', 'withoutPostPhoto', 'visibleFeed', 'buildPost', 'composerReady', 'storyPeople', 'postChoices', 'commentOk', 'myPostsView', 'dropPost', 'commentsView', 'canDeleteComment', 'realmojiRow', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
+const S = () => loadScripts(FILES, ['pseudoOk', 'makeFriendCode', 'friendCodeFrom', 'publicStats', 'leaderboard', 'myPlace', 'podiumSlots', 'idleDays', 'postView', 'friendMatches', 'photoPathOk', 'cropSquare', 'newPhotoPath', 'fitBox', 'postPhotos', 'withPostPhoto', 'withoutPostPhoto', 'visibleFeed', 'buildPost', 'composerReady', 'storyPeople', 'postChoices', 'commentOk', 'myPhotoAction', 'myPostsView', 'dropPost', 'commentsView', 'canDeleteComment', 'realmojiRow', 'slackers', 'nudgeText', 'sanitizeSettings', 'friendLink'], { URLSearchParams });
 const mat = (date, minutes = 60, notes = '') => ({ id: 'm' + date + minutes, date, startedAt: Date.parse(date + 'T19:00:00'), minutes, type: 'cours', notes });
 
 test('pseudo : 3 à 20 lettres, chiffres, point, tiret ou souligné', () => {
@@ -397,4 +397,14 @@ test('supprimer un post : il disparaît de tous les fils gardés dans le télép
   assert.deepStrictEqual(dropPost([{ id: 1 }, { id: 2 }], 1), [{ id: 2 }]);
   assert.deepStrictEqual(dropPost({ rows: [{ id: 1 }, { id: 2 }], names: ['n'] }, '2'), { rows: [{ id: 1 }], names: ['n'] });
   assert.strictEqual(dropPost(null, 1), null);
+});
+
+test('photo de profil depuis l\'onglet Profil : créer un compte, choisir un pseudo, ajouter ou changer', () => {
+  const { myPhotoAction } = S();
+  const ph = '0b9c2f3e-1a2b-4c5d-8e9f-0123456789ab/a1.jpg';
+  assert.strictEqual(myPhotoAction(null, null), 'signup');
+  assert.strictEqual(myPhotoAction({ user: { id: 'x' } }, null), 'pseudo');
+  assert.strictEqual(myPhotoAction({ user: { id: 'x' } }, { pseudo: 'lea', photo: null }), 'add');
+  assert.strictEqual(myPhotoAction({ user: { id: 'x' } }, { pseudo: 'lea', photo: ph }), 'change');
+  assert.strictEqual(myPhotoAction({ user: { id: 'x' } }, { pseudo: 'lea', photo: '../x.jpg' }), 'add');
 });

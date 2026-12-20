@@ -199,6 +199,12 @@ function realmojiRow(list, myId) {
   return { mine, shown: ordered.slice(0, REALMOJI_SHOWN), more: Math.max(0, ordered.length - REALMOJI_SHOWN) };
 }
 
+// Bouton photo de l'onglet Profil : il faut un compte, puis un pseudo, avant d'ajouter une photo.
+function myPhotoAction(session, profile) {
+  if (!session || !session.user) return 'signup';
+  if (!profile || !profile.pseudo) return 'pseudo';
+  return photoPathOk(profile.photo) ? 'change' : 'add';
+}
 // Mes posts : les miens (sans doublon), du plus récent au plus ancien, avec leurs compteurs.
 function myPostsView(rows, myId) {
   const seen = new Set();
@@ -611,7 +617,7 @@ async function socialSetPhoto(file) {
   if (!res.ok) { const e = new Error('upload'); e.info = { status: res.status }; throw e; }
   const old = (loadProfile() || {}).photo;
   await supaFetch(`/rest/v1/profiles?user_id=eq.${t.id}`, { method: 'PATCH', token: t.token, body: { photo: path } });
-  photoUrls.set(path, Promise.resolve(URL.createObjectURL(blob)));
+  photoUrls.set(`avatars:${path}`, Promise.resolve(URL.createObjectURL(blob)));
   rememberMyPhoto(t, path);
   if (photoPathOk(old)) fetch(`${SUPA_URL}/storage/v1/object/avatars/${old}`, { method: 'DELETE', headers: storageHeaders(t) }).catch(() => {});
 }

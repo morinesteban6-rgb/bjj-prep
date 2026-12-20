@@ -544,6 +544,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [isNativeApp(), backPlan(() => false, 'nutrition'), backPlan(() => false, 'accueil')]), [false, 'home', 'exit']);
     // Étape 122 : mes posts (les miens, du plus récent) et suppression dans les fils gardés.
     assert.deepStrictEqual(await page.evaluate(() => [myPostsView([{ id: 1, user_id: 'a', created_at: '1' }, { id: 2, user_id: 'b', created_at: '2' }, { id: 3, user_id: 'a', created_at: '3' }], 'a').map((p) => p.id), dropPost([{ id: 1 }, { id: 2 }], 2).length]), [[3, 1], 1]);
+    // Étape 123 : bouton photo dans l'onglet Profil (sans compte : créer un compte).
+    assert.deepStrictEqual(await page.evaluate(() => [myPhotoAction(null, null), document.querySelector('#heroPhotoPick') ? 1 : 0]), ['signup', 1]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

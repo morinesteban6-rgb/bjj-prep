@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.122.0';
+const APP_VERSION = '0.123.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -919,6 +919,7 @@ initOnboardUI();
 initAccountUI();
 initSocialUI();
 document.getElementById('profile').addEventListener('click', profileClick);
+document.getElementById('profile').addEventListener('change', profileChange);
 checkAchievements(); // au tout premier lancement : mémorise l'état sans rien fêter
 handlePayReturn(); // retour de la page de paiement des pièces
 if (authLink === 'recovery') openAccountPage('newpass');
