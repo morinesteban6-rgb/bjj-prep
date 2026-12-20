@@ -72,3 +72,15 @@ test('fin de séance : trois tuiles (durée, records, XP) et un titre qui fête 
   assert.strictEqual(b.tiles[0].value, '42 min');
   assert.strictEqual(doneSummary({ minutes: 1, records: 1, xp: 20 }).title, 'Nouveau record !');
 });
+
+test('quitter en pleine séance : ce qu\'on propose selon les séries faites', () => {
+  const { quitChoices } = loadScripts(['settings.js', 'workout.js'], ['quitChoices']);
+  const J = (x) => JSON.parse(JSON.stringify(x));
+  const none = J(quitChoices({ items: [{ log: [] }, { log: [] }] }));
+  assert.deepStrictEqual(none.actions, ['drop', 'stay']);
+  assert.match(none.text, /Aucune série/);
+  const some = J(quitChoices({ items: [{ log: [{ reps: 8 }, { reps: 6 }] }, { log: [{ reps: 5 }] }] }));
+  assert.deepStrictEqual(some.actions, ['finish', 'drop', 'stay']);
+  assert.match(some.text, /3 séries/);
+  assert.match(J(quitChoices({ items: [{ log: [{ reps: 8 }] }] })).text, /1 série\./);
+});

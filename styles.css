@@ -2329,3 +2329,14 @@ body.has-fab #view-amis { padding-bottom: 88px; }
 @media (prefers-reduced-motion: reduce) { .exdemo-step { opacity: 1; } }
 .credit { margin: 14px 2px 0; font-size: .74rem; color: var(--muted); }
 .credit a { color: var(--muted); }
+
+/* Étape 126 : quitter en pleine séance, avec confirmation. */
+.wo-quit { margin-top: 18px; color: var(--muted); }
+dialog.quit-dlg { width: min(360px, calc(100vw - 32px)); padding: 22px 18px 16px; border: 0; border-radius: var(--radius); background: var(--surface); color: var(--text); }
+dialog.quit-dlg[open] { display: flex; flex-direction: column; gap: 10px; animation: grow-in .3s cubic-bezier(.2, 1.1, .35, 1); }
+dialog.quit-dlg::backdrop { background: rgba(5, 5, 15, .7); }
+.quit-dlg .quit-title { margin: 0; font-size: 1.25rem; }
+.quit-dlg .muted { margin: 0 0 6px; }
+.quit-dlg .btn { width: 100%; margin: 0; }
+.quit-dlg #quitFinish[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { dialog.quit-dlg[open] { animation: none; } }

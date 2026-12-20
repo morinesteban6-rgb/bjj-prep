@@ -322,6 +322,38 @@ function abandonWorkout(btn) {
   showView('seance');
 }
 
+// Quitter en pleine séance : garder les séries faites, tout effacer, ou continuer.
+function quitChoices(w) {
+  const sets = w.items.reduce((n, x) => n + x.log.length, 0);
+  if (!sets) return { sets, text: 'Aucune série faite pour l\'instant : rien ne sera enregistré.', actions: ['drop', 'stay'] };
+  return {
+    sets,
+    text: `Tu as déjà fait ${sets} série${sets > 1 ? 's' : ''}. Tu peux finir ici et les enregistrer, ou tout effacer.`,
+    actions: ['finish', 'drop', 'stay'],
+  };
+}
+
+function openQuit() {
+  const c = quitChoices(wo);
+  document.getElementById('quitText').textContent = c.text;
+  document.getElementById('quitFinish').hidden = !c.actions.includes('finish');
+  document.getElementById('quitDlg').showModal();
+}
+
+function initQuit() {
+  const dlg = document.getElementById('quitDlg');
+  const close = () => { if (dlg.open) dlg.close(); };
+  document.getElementById('quitStay').addEventListener('click', close);
+  document.getElementById('quitFinish').addEventListener('click', () => { close(); if (wo) { stopTicking(); finishWorkout(); } });
+  document.getElementById('quitDrop').addEventListener('click', () => {
+    close();
+    stopTicking();
+    wo = null;
+    saveCurrent();
+    showView('seance');
+  });
+}
+
 /* ---------- Son, vibration, écran allumé ---------- */
 
 let audioCtx = null;
@@ -567,6 +599,12 @@ function figurePanel(exId, cls = '') {
   return box;
 }
 
+function quitButton() {
+  const b = iconEl('button', 'btn btn-ghost wo-quit', 'fermer', 'Quitter la séance');
+  b.dataset.act = 'quit';
+  return b;
+}
+
 function renderWorkout() {
   stopFigure();
   const root = document.getElementById('wo');
@@ -675,6 +713,7 @@ function renderWorkout() {
     row.append(more, skip);
     nodes.push(card, row);
     if (wo.last) nodes.push(undoButton());
+    nodes.push(quitButton());
     root.replaceChildren(...nodes);
     startTicking();
     return;
@@ -691,7 +730,7 @@ function renderWorkout() {
     card.append(hint);
     const stop = iconEl('button', 'btn', 'stop', 'Arrêter ici');
     stop.dataset.act = 'stoptimer';
-    nodes.push(card, stop);
+    nodes.push(card, stop, quitButton());
     root.replaceChildren(...nodes);
     startTicking();
     return;
@@ -750,7 +789,7 @@ function renderWorkout() {
   const pause = iconEl('button', 'btn btn-ghost', 'pause', 'Pause');
   pause.dataset.act = 'pause';
   row.append(skip, pause);
-  nodes.push(row);
+  nodes.push(row, quitButton());
   root.replaceChildren(...nodes);
   updatePlates();
 }
@@ -781,6 +820,7 @@ function readDraftInputs() {
 
 function initWorkoutUI() {
   const root = document.getElementById('wo');
+  initQuit();
 
   root.addEventListener('click', (e) => {
     if (!wo) return;
@@ -862,6 +902,9 @@ function initWorkoutUI() {
         break;
       case 'abandon':
         abandonWorkout(btn);
+        break;
+      case 'quit':
+        openQuit();
         break;
     }
   });

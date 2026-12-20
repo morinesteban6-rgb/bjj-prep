@@ -557,6 +557,8 @@ async function waitForServer(url) {
     assert.strictEqual(await page.locator('#exPicker[open]').count(), 0);
     // Étape 125 : vrais dessins pour les exercices de salle, personnage pour le JJB.
     assert.deepStrictEqual(await page.evaluate(() => [hasExDemo('developpe_couche'), hasExDemo('sprawls'), EX_DEMO.length >= 50]), [true, false, true]);
+    // Étape 126 : quitter en pleine séance avec confirmation.
+    assert.deepStrictEqual(await page.evaluate(() => [quitChoices({ items: [{ log: [] }] }).actions.length, !!document.getElementById('quitDlg')]), [2, true]);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {

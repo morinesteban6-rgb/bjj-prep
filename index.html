@@ -499,6 +499,13 @@
       <button class="btn btn-ghost btn-danger" id="wipeBtn">Tout effacer de ce téléphone</button>
     </section>
   </main>
+    <dialog id="quitDlg" class="quit-dlg" aria-labelledby="quitTitle">
+      <h2 class="quit-title" id="quitTitle">Quitter la séance ?</h2>
+      <p class="muted" id="quitText"></p>
+      <button class="btn btn-primary" id="quitFinish" type="button">Finir ici et enregistrer</button>
+      <button class="btn btn-danger" id="quitDrop" type="button">Quitter sans enregistrer</button>
+      <button class="btn btn-ghost" id="quitStay" type="button">Continuer la séance</button>
+    </dialog>
     <dialog id="exPicker" class="ex-picker" aria-labelledby="exPickTitle">
       <div class="pick-head">
         <h2 class="pick-title" id="exPickTitle">Ajouter des exercices</h2>
