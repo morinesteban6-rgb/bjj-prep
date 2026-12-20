@@ -1,0 +1,14 @@
+# GitHub Pages : on publie l'appli web, pas les projets natifs ni les outils.
+exclude:
+  - android
+  - ios
+  - node_modules
+  - www
+  - assets
+  - supabase
+  - tests
+  - tools
+  - docs
+  - package.json
+  - package-lock.json
+  - capacitor.config.json
