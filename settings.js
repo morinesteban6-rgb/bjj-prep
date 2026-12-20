@@ -22,6 +22,7 @@ const OPTIONS = {
     ['elastiques', 'Élastiques'],
     ['anneaux', 'Anneaux / TRX'],
     ['corde', 'Corde à sauter'],
+    ['salle', 'Salle de sport (machines, poulies)'],
   ],
   level: [
     ['debutant', 'Débutant — moins de 6 mois'],

@@ -127,3 +127,11 @@ test('semaine légère proposée après 5 semaines d\'affilée bien remplies', (
   assert.strictEqual(needsDeload(two.slice(1), today), false, 'une semaine avec une seule séance');
   assert.strictEqual(needsDeload([], today), false);
 });
+
+test('équilibre : la famille « Bras » apparaît seulement si elle a été travaillée', () => {
+  const { categoryBalance } = loadScripts(['settings.js', 'exercises.js', 'generator.js', 'summary.js'], ['categoryBalance']);
+  const today = new Date(2026, 11, 18, 10);
+  assert.ok(!categoryBalance([], today).rows.some((r) => r.cat === 'bras'));
+  const h = [{ date: '2026-12-18', exercises: [{ id: 'curl_biceps', cat: 'bras', log: [{ reps: 10 }] }] }];
+  assert.strictEqual(categoryBalance(h, today).rows.find((r) => r.cat === 'bras').sets, 1);
+});

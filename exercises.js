@@ -29,6 +29,7 @@ const CATEGORIES = [
   ['gainage', 'Gainage', 'gainage'],
   ['grip', 'Grip', 'grip'],
   ['puissance', 'Puissance', 'puissance'],
+  ['bras', 'Bras', 'force'],
   ['cardio', 'Cardio / BJJ', 'cardio'],
 ];
 
@@ -370,6 +371,457 @@ const EXERCISES = [
     cues: ['Poitrine au sol, puis saut', 'Rythme régulier plutôt que rapide puis épuisé', 'Gainé quand tu es au sol'],
     bjj: 'Le cardio d\'un round difficile.',
   },
+  /* ---------- Catalogue « séance perso » ----------
+     catalog: true = proposé dans les séances perso et la bibliothèque,
+     jamais tiré au sort par le générateur (qui garde ses exercices pensés pour le JJB). */
+
+  /* Salle de sport : jambes */
+  {
+    id: 'presse_cuisses', name: 'Presse à cuisses', cat: 'jambes', catalog: true,
+    equip: [['salle']], zones: ['genoux'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Dos et bassin collés au dossier', 'Descends jusqu\'à 90° aux genoux', 'Ne verrouille pas les genoux en haut'],
+    bjj: 'Des jambes solides pour pousser en garde et tenir debout.',
+  },
+  {
+    id: 'hack_squat', name: 'Hack squat', cat: 'jambes', catalog: true,
+    equip: [['salle']], zones: ['genoux'], level: 'intermediaire', mode: 'reps', loaded: true,
+    cues: ['Dos plaqué contre le dossier', 'Genoux dans l\'axe des pieds', 'Remonte en poussant dans les talons'],
+    bjj: 'Force des cuisses pour les passages debout.',
+  },
+  {
+    id: 'smith_squat', name: 'Squat à la Smith machine', cat: 'jambes', catalog: true,
+    equip: [['salle']], zones: ['genoux', 'dos'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Barre sur le haut du dos, pas sur la nuque', 'Pieds un peu devant la barre', 'Descends cuisses parallèles au sol'],
+    bjj: 'Un squat guidé pour charger sans craindre l\'équilibre.',
+  },
+  {
+    id: 'leg_extension', name: 'Leg extension', cat: 'jambes', catalog: true,
+    equip: [['salle']], zones: ['genoux'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Genou aligné avec l\'axe de la machine', 'Tends les jambes sans à-coup', 'Redescends lentement'],
+    bjj: 'Renforce l\'avant de la cuisse, utile pour protéger le genou.',
+  },
+  {
+    id: 'leg_curl_assis', name: 'Leg curl assis', cat: 'jambes', catalog: true,
+    equip: [['salle']], zones: ['genoux'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Cuisses bien calées sous le boudin', 'Plie les jambes jusqu\'au bout', 'Remonte en contrôlant'],
+    bjj: 'Des ischios forts pour serrer une garde fermée.',
+  },
+  {
+    id: 'leg_curl_allonge', name: 'Leg curl allongé', cat: 'jambes', catalog: true,
+    equip: [['salle']], zones: ['genoux'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Bassin collé au banc', 'Ramène les talons vers les fesses', 'Pas d\'élan avec le dos'],
+    bjj: 'Ischios et arrière des genoux plus résistants.',
+  },
+  {
+    id: 'adducteurs_machine', name: 'Machine à adducteurs', cat: 'jambes', catalog: true,
+    equip: [['salle']], zones: ['hanches'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Dos contre le dossier', 'Serre les cuisses l\'une vers l\'autre', 'Rouvre lentement sans tout lâcher'],
+    bjj: 'L\'intérieur des cuisses : la base d\'une garde fermée qui serre.',
+  },
+  {
+    id: 'abducteurs_machine', name: 'Machine à abducteurs', cat: 'jambes', catalog: true,
+    equip: [['salle']], zones: ['hanches'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Assis droit, mains sur les poignées', 'Écarte les genoux vers l\'extérieur', 'Reviens sans claquer les plaques'],
+    bjj: 'Hanches stables pour les bases et les sorties de hanche.',
+  },
+  {
+    id: 'mollets_machine', name: 'Mollets à la machine', cat: 'jambes', catalog: true,
+    equip: [['salle']], zones: ['chevilles'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Avant des pieds sur la marche', 'Monte le plus haut possible', 'Descends talons sous la marche'],
+    bjj: 'Chevilles et mollets solides pour les déplacements debout.',
+  },
+  {
+    id: 'hip_thrust', name: 'Hip thrust à la barre', cat: 'jambes', catalog: true,
+    equip: [['salle']], zones: ['dos'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Haut du dos sur le banc, barre sur les hanches', 'Pousse le bassin vers le plafond', 'Serre les fessiers 1 s en haut'],
+    bjj: 'Le pont (upa) devient bien plus puissant.',
+  },
+  {
+    id: 'fentes_halteres', name: 'Fentes marchées aux haltères', cat: 'jambes', catalog: true,
+    equip: [['halteres', 'kettlebell']], zones: ['genoux'], level: 'debutant', mode: 'reps', loaded: true, perSide: true,
+    cues: ['Un grand pas, genou arrière vers le sol', 'Buste droit, haltères le long du corps', 'Avance en alternant les jambes'],
+    bjj: 'Équilibre et force d\'une jambe pour les entrées de projection.',
+  },
+  {
+    id: 'montees_banc', name: 'Montées sur banc', cat: 'jambes', catalog: true,
+    equip: [['banc']], zones: ['genoux'], level: 'debutant', mode: 'reps', perSide: true,
+    cues: ['Tout le pied sur le banc', 'Pousse avec la jambe du haut, pas celle du bas', 'Redescends doucement'],
+    bjj: 'Force d\'une jambe et équilibre, comme pour se relever.',
+  },
+
+  /* Salle de sport : poussée */
+  {
+    id: 'chest_press', name: 'Développé à la machine (chest press)', cat: 'poussee', catalog: true,
+    equip: [['salle']], zones: ['epaules'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Poignées à hauteur de poitrine', 'Pousse sans décoller le dos', 'Reviens lentement, coudes un peu serrés'],
+    bjj: 'Pousser fort pour faire de la distance (frames).',
+  },
+  {
+    id: 'developpe_incline', name: 'Développé incliné aux haltères', cat: 'poussee', catalog: true,
+    equip: [['halteres'], ['banc']], zones: ['epaules'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Banc incliné à environ 30°', 'Descends les haltères au niveau du haut des pecs', 'Pousse vers le haut en rapprochant les mains'],
+    bjj: 'Haut des pecs et épaules pour repousser en dessous.',
+  },
+  {
+    id: 'pec_deck', name: 'Pec deck (butterfly)', cat: 'poussee', catalog: true,
+    equip: [['salle']], zones: ['epaules'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Coudes légèrement pliés', 'Ramène les bras devant toi', 'Ouvre lentement sans aller trop loin'],
+    bjj: 'Serrer les bras : contrôle d\'un bras ou d\'une tête.',
+  },
+  {
+    id: 'ecarte_poulie', name: 'Écarté à la poulie vis-à-vis', cat: 'poussee', catalog: true,
+    equip: [['salle']], zones: ['epaules'], level: 'intermediaire', mode: 'reps', loaded: true,
+    cues: ['Un pas en avant, buste un peu penché', 'Ramène les mains l\'une vers l\'autre', 'Contrôle le retour'],
+    bjj: 'Force pour serrer en écrasement (cross-face, contrôle).',
+  },
+  {
+    id: 'dips', name: 'Dips aux barres parallèles', cat: 'poussee', catalog: true,
+    equip: [['salle']], zones: ['epaules', 'coudes'], level: 'intermediaire', mode: 'reps',
+    cues: ['Bras tendus au départ, épaules basses', 'Descends coudes à 90°', 'Remonte sans balancer les jambes'],
+    bjj: 'Pousser pour se dégager d\'une position du dessous.',
+  },
+  {
+    id: 'shoulder_press_machine', name: 'Développé épaules à la machine', cat: 'poussee', catalog: true,
+    equip: [['salle']], zones: ['epaules'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Dos collé au dossier', 'Pousse au-dessus de la tête', 'Redescends jusqu\'aux oreilles'],
+    bjj: 'Épaules solides et protégées pour les cadres.',
+  },
+  {
+    id: 'elevations_laterales', name: 'Élévations latérales', cat: 'poussee', catalog: true,
+    equip: [['halteres']], zones: ['epaules'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Haltères légers', 'Monte les bras sur les côtés jusqu\'aux épaules', 'Redescends lentement'],
+    bjj: 'Épaules plus résistantes aux kimuras et aux chocs.',
+  },
+
+  /* Salle de sport : tirage */
+  {
+    id: 'tirage_vertical', name: 'Tirage vertical (poulie haute)', cat: 'tirage', catalog: true,
+    equip: [['salle']], zones: ['epaules'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Cuisses calées sous les boudins', 'Tire la barre vers le haut de la poitrine', 'Remonte en tendant bien les bras'],
+    bjj: 'Le dos qui tire : casser la posture depuis la garde.',
+  },
+  {
+    id: 'tirage_horizontal', name: 'Tirage horizontal assis', cat: 'tirage', catalog: true,
+    equip: [['salle']], zones: ['dos'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Dos droit, genoux un peu pliés', 'Tire la poignée vers le nombril', 'Serre les omoplates, puis relâche lentement'],
+    bjj: 'Tirer le kimono et garder l\'adversaire collé.',
+  },
+  {
+    id: 'tractions_assistees', name: 'Tractions assistées (machine)', cat: 'tirage', catalog: true,
+    equip: [['salle']], zones: ['epaules', 'coudes'], level: 'debutant', mode: 'reps',
+    cues: ['Genoux sur le support', 'Monte le menton au-dessus des poignées', 'Redescends bras tendus'],
+    bjj: 'Le chemin vers les vraies tractions.',
+  },
+  {
+    id: 'pullover_poulie', name: 'Pull-over à la poulie haute', cat: 'tirage', catalog: true,
+    equip: [['salle']], zones: ['epaules'], level: 'intermediaire', mode: 'reps', loaded: true,
+    cues: ['Bras presque tendus', 'Ramène la barre jusqu\'aux cuisses', 'Remonte lentement'],
+    bjj: 'Grands dorsaux pour coller un bras ou une tête.',
+  },
+  {
+    id: 'face_pull_poulie', name: 'Face pull à la poulie', cat: 'tirage', catalog: true,
+    equip: [['salle']], zones: [], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Corde à hauteur du visage', 'Tire vers les yeux, coudes hauts', 'Pause 1 s, puis relâche'],
+    bjj: 'L\'arrière des épaules qui les protège.',
+  },
+  {
+    id: 'oiseau', name: 'Oiseau aux haltères', cat: 'tirage', catalog: true,
+    equip: [['halteres']], zones: ['dos'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Buste penché, dos plat', 'Écarte les bras sur les côtés', 'Haltères légers, mouvement lent'],
+    bjj: 'Posture plus droite, moins de dos rond sous la pression.',
+  },
+  {
+    id: 'shrugs', name: 'Haussements d\'épaules', cat: 'tirage', catalog: true,
+    equip: [['halteres', 'barre']], zones: ['cou'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Bras tendus, charge lourde', 'Monte les épaules vers les oreilles', 'Tiens 1 s en haut'],
+    bjj: 'Un cou mieux protégé contre les étranglements et les pressions.',
+  },
+
+  /* Salle de sport : bras */
+  {
+    id: 'curl_biceps', name: 'Curl biceps aux haltères', cat: 'bras', catalog: true,
+    equip: [['halteres']], zones: ['coudes'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Coudes collés au corps', 'Monte sans balancer le buste', 'Redescends jusqu\'en bas'],
+    bjj: 'Des biceps solides contre les clés de bras.',
+  },
+  {
+    id: 'curl_marteau', name: 'Curl marteau', cat: 'bras', catalog: true,
+    equip: [['halteres']], zones: ['coudes'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Pouces vers le haut', 'Coudes fixes', 'Contrôle la descente'],
+    bjj: 'Avant-bras et biceps : un grip qui tient.',
+  },
+  {
+    id: 'curl_poulie', name: 'Curl à la poulie basse', cat: 'bras', catalog: true,
+    equip: [['salle']], zones: ['coudes'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Debout face à la poulie', 'Monte la barre sans bouger les coudes', 'Tension jusqu\'en bas'],
+    bjj: 'Tirer sur les manches plus longtemps.',
+  },
+  {
+    id: 'triceps_poulie', name: 'Extension triceps à la poulie', cat: 'bras', catalog: true,
+    equip: [['salle']], zones: ['coudes'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Coudes collés au corps', 'Pousse la corde vers le bas', 'Remonte jusqu\'à 90°'],
+    bjj: 'Triceps pour tenir la distance bras tendus.',
+  },
+  {
+    id: 'barre_front', name: 'Barre au front', cat: 'bras', catalog: true,
+    equip: [['barre', 'halteres'], ['banc']], zones: ['coudes'], level: 'intermediaire', mode: 'reps', loaded: true,
+    cues: ['Allongé, bras tendus au-dessus de toi', 'Plie les coudes, barre vers le front', 'Tends les bras sans écarter les coudes'],
+    bjj: 'Des coudes mieux protégés par des triceps forts.',
+  },
+
+  /* Salle de sport : gainage */
+  {
+    id: 'crunch_poulie', name: 'Crunch à la poulie haute', cat: 'gainage', catalog: true,
+    equip: [['salle']], zones: ['dos'], level: 'intermediaire', mode: 'reps', loaded: true,
+    cues: ['À genoux, corde derrière la tête', 'Enroule le buste vers le sol', 'Les hanches ne bougent pas'],
+    bjj: 'Abdos puissants pour s\'asseoir et revenir en garde.',
+  },
+  {
+    id: 'woodchop', name: 'Rotation à la poulie (woodchop)', cat: 'gainage', catalog: true,
+    equip: [['salle']], zones: ['dos'], level: 'debutant', mode: 'reps', loaded: true, perSide: true,
+    cues: ['De profil à la poulie, bras tendus', 'Tourne le buste en diagonale', 'Pieds et hanches stables'],
+    bjj: 'Rotation du tronc pour renverser et projeter.',
+  },
+  {
+    id: 'roue_abdos', name: 'Roulette à abdos', cat: 'gainage', catalog: true,
+    equip: [['salle']], zones: ['dos', 'epaules'], level: 'intermediaire', mode: 'reps', reps: 8,
+    cues: ['À genoux, bras tendus', 'Roule vers l\'avant, dos plat', 'Reviens en serrant les abdos'],
+    bjj: 'Un gainage profond pour les bases solides.',
+  },
+  {
+    id: 'chaise_romaine', name: 'Relevés de genoux à la chaise romaine', cat: 'gainage', catalog: true,
+    equip: [['salle']], zones: [], level: 'debutant', mode: 'reps',
+    cues: ['Avant-bras sur les appuis, dos collé', 'Monte les genoux vers la poitrine', 'Redescends sans balancer'],
+    bjj: 'Ramener les jambes pour revenir en garde.',
+  },
+  {
+    id: 'extensions_lombaires', name: 'Extensions lombaires au banc', cat: 'gainage', catalog: true,
+    equip: [['salle']], zones: ['dos'], level: 'debutant', mode: 'reps',
+    cues: ['Hanches calées sur le boudin', 'Descends le buste, dos plat', 'Remonte jusqu\'à l\'alignement, pas plus'],
+    bjj: 'Bas du dos solide pour garder la posture dans la garde.',
+  },
+
+  /* Salle de sport : grip */
+  {
+    id: 'curl_poignets', name: 'Curl des poignets', cat: 'grip', catalog: true,
+    equip: [['halteres', 'barre']], zones: ['poignets'], level: 'debutant', mode: 'reps', loaded: true,
+    cues: ['Avant-bras posés sur les cuisses', 'Monte la charge avec les poignets seulement', 'Amplitude complète'],
+    bjj: 'Des poignets qui ne lâchent pas les manches.',
+  },
+  {
+    id: 'pince_disques', name: 'Pince de disques', cat: 'grip', catalog: true,
+    equip: [['barre']], zones: ['poignets'], level: 'debutant', mode: 'time',
+    cues: ['Deux disques serrés entre les doigts et le pouce', 'Bras le long du corps', 'Tiens sans les laisser glisser'],
+    bjj: 'Pince solide pour les revers et les cols.',
+  },
+
+  /* Salle de sport : cardio et puissance */
+  {
+    id: 'rameur', name: 'Rameur', cat: 'cardio', catalog: true,
+    equip: [['salle']], zones: ['dos'], level: 'debutant', mode: 'time',
+    cues: ['Jambes d\'abord, puis le dos, puis les bras', 'Retour dans l\'ordre inverse', 'Rythme régulier'],
+    bjj: 'Cardio complet qui fait aussi travailler le tirage.',
+  },
+  {
+    id: 'velo_assault', name: 'Vélo à air (assault bike)', cat: 'cardio', catalog: true,
+    equip: [['salle']], zones: [], level: 'debutant', mode: 'time',
+    cues: ['Pousse et tire avec les bras', 'Garde la cadence', 'Fractionné : fort, puis récupère'],
+    bjj: 'Le souffle d\'un round intense.',
+  },
+  {
+    id: 'tapis_fractionne', name: 'Tapis de course en fractionné', cat: 'cardio', catalog: true,
+    equip: [['salle']], zones: ['genoux', 'chevilles'], level: 'debutant', mode: 'time',
+    cues: ['30 s vite, 30 s en marchant', 'Regarde devant toi', 'Augmente la vitesse peu à peu'],
+    bjj: 'Récupérer vite entre deux efforts, comme entre deux rounds.',
+  },
+  {
+    id: 'battle_ropes', name: 'Battle ropes', cat: 'cardio', catalog: true,
+    equip: [['salle']], zones: ['epaules'], level: 'debutant', mode: 'time',
+    cues: ['Genoux fléchis, dos droit', 'Fais des vagues rapides avec les bras', 'Respire, ne bloque pas'],
+    bjj: 'Endurance des bras et des épaules pour les grips.',
+  },
+  {
+    id: 'traineau', name: 'Poussée de traîneau', cat: 'puissance', catalog: true,
+    equip: [['salle']], zones: ['genoux'], level: 'intermediaire', mode: 'time',
+    cues: ['Bras tendus sur les poignées, buste penché', 'Petits pas puissants', 'Pousse avec tout le corps'],
+    bjj: 'Pousser pour enchaîner une projection jusqu\'au sol.',
+  },
+  {
+    id: 'box_jump', name: 'Sauts sur box', cat: 'puissance', catalog: true,
+    equip: [['salle']], zones: ['genoux', 'chevilles'], level: 'intermediaire', mode: 'reps', reps: 6,
+    cues: ['Box à une hauteur facile au début', 'Saute à deux pieds, atterris en douceur', 'Redescends en marchant'],
+    bjj: 'Explosivité des jambes pour les entrées de jambes.',
+  },
+  {
+    id: 'medball_slam', name: 'Slam au médecine-ball', cat: 'puissance', catalog: true,
+    equip: [['salle']], zones: ['dos'], level: 'debutant', mode: 'reps', reps: 10,
+    cues: ['Ballon au-dessus de la tête', 'Écrase-le au sol de toutes tes forces', 'Plie les jambes pour le ramasser'],
+    bjj: 'Toute la chaîne du corps d\'un coup, comme un sprawl.',
+  },
+
+  /* Poids du corps */
+  {
+    id: 'pompes_genoux', name: 'Pompes sur les genoux', cat: 'poussee', catalog: true,
+    equip: [], zones: ['poignets'], level: 'debutant', mode: 'reps',
+    cues: ['Genoux au sol, corps droit des genoux à la tête', 'Poitrine près du sol', 'Pousse fort'],
+    bjj: 'Pour démarrer les pompes en douceur.',
+  },
+  {
+    id: 'pompes_larges', name: 'Pompes mains larges', cat: 'poussee', catalog: true,
+    equip: [], zones: ['epaules', 'poignets'], level: 'debutant', mode: 'reps',
+    cues: ['Mains plus larges que les épaules', 'Corps gainé', 'Descends poitrine entre les mains'],
+    bjj: 'Pectoraux pour repousser un adversaire au-dessus.',
+  },
+  {
+    id: 'pompes_diamant', name: 'Pompes diamant', cat: 'poussee', catalog: true,
+    equip: [], zones: ['poignets', 'coudes'], level: 'intermediaire', mode: 'reps',
+    cues: ['Mains en losange sous la poitrine', 'Coudes le long du corps', 'Descends lentement'],
+    bjj: 'Triceps forts pour garder les bras tendus en cadre.',
+  },
+  {
+    id: 'pompes_declinees', name: 'Pompes pieds surélevés', cat: 'poussee', catalog: true,
+    equip: [], zones: ['epaules', 'poignets'], level: 'intermediaire', mode: 'reps',
+    cues: ['Pieds sur une chaise ou un canapé', 'Corps droit', 'Descends le front vers le sol'],
+    bjj: 'Le haut des pecs et les épaules en plus.',
+  },
+  {
+    id: 'pompes_piquees', name: 'Pompes piquées (épaules)', cat: 'poussee', catalog: true,
+    equip: [], zones: ['epaules', 'poignets'], level: 'intermediaire', mode: 'reps',
+    cues: ['Fesses en l\'air, corps en V inversé', 'Plie les bras, tête vers le sol', 'Repousse en tendant'],
+    bjj: 'Épaules fortes sans matériel.',
+  },
+  {
+    id: 'dips_chaise', name: 'Dips sur chaise', cat: 'poussee', catalog: true,
+    equip: [], zones: ['epaules', 'coudes'], level: 'debutant', mode: 'reps',
+    cues: ['Mains sur le bord d\'une chaise stable', 'Descends coudes à 90°, dos près de la chaise', 'Remonte en poussant'],
+    bjj: 'Triceps pour pousser et faire de la distance.',
+  },
+  {
+    id: 'rowing_porte', name: 'Rowing à la porte (serviette)', cat: 'tirage', catalog: true,
+    equip: [], zones: ['coudes'], level: 'debutant', mode: 'reps',
+    cues: ['Serviette autour des poignées d\'une porte bien fermée', 'Penche-toi en arrière, bras tendus', 'Tire la poitrine vers la porte'],
+    bjj: 'Tirer comme sur un kimono, sans matériel.',
+  },
+  {
+    id: 'ytw_sol', name: 'Y-T-W au sol', cat: 'tirage', catalog: true,
+    equip: [], zones: [], level: 'debutant', mode: 'reps',
+    cues: ['Allongé sur le ventre', 'Lève les bras en Y, puis en T, puis en W', 'Pouces vers le ciel'],
+    bjj: 'Haut du dos et épaules qui tiennent la posture.',
+  },
+  {
+    id: 'fentes_avant', name: 'Fentes avant', cat: 'jambes', catalog: true,
+    equip: [], zones: ['genoux'], level: 'debutant', mode: 'reps', perSide: true,
+    cues: ['Grand pas en avant', 'Genou arrière près du sol', 'Repousse pour revenir debout'],
+    bjj: 'Des jambes pour se relever et avancer en projection.',
+  },
+  {
+    id: 'squat_sumo', name: 'Squat sumo', cat: 'jambes', catalog: true,
+    equip: [], zones: ['genoux', 'hanches'], level: 'debutant', mode: 'reps',
+    cues: ['Pieds très écartés, pointes vers l\'extérieur', 'Descends en ouvrant les genoux', 'Buste droit'],
+    bjj: 'Hanches ouvertes et adducteurs pour une base large.',
+  },
+  {
+    id: 'chaise_murale', name: 'Chaise contre le mur', cat: 'jambes', catalog: true,
+    equip: [], zones: ['genoux'], level: 'debutant', mode: 'time',
+    cues: ['Dos contre le mur, cuisses parallèles au sol', 'Genoux au-dessus des chevilles', 'Respire et tiens'],
+    bjj: 'Cuisses qui tiennent quand tu restes en base basse.',
+  },
+  {
+    id: 'mollets_pdc', name: 'Montées sur la pointe des pieds', cat: 'jambes', catalog: true,
+    equip: [], zones: ['chevilles'], level: 'debutant', mode: 'reps',
+    cues: ['Debout, une main au mur pour l\'équilibre', 'Monte sur la pointe des pieds', 'Redescends lentement'],
+    bjj: 'Chevilles plus solides debout.',
+  },
+  {
+    id: 'pont_une_jambe', name: 'Pont fessier sur une jambe', cat: 'jambes', catalog: true,
+    equip: [], zones: ['dos'], level: 'intermediaire', mode: 'reps', perSide: true,
+    cues: ['Une jambe tendue en l\'air', 'Pousse dans le talon au sol', 'Bassin bien horizontal'],
+    bjj: 'Un upa puissant d\'un seul côté.',
+  },
+  {
+    id: 'pistol_assiste', name: 'Pistol squat assisté', cat: 'jambes', catalog: true,
+    equip: [], zones: ['genoux'], level: 'avance', mode: 'reps', reps: 5, perSide: true,
+    cues: ['Tiens un montant de porte', 'Descends sur une jambe, l\'autre tendue devant', 'Remonte en poussant dans le talon'],
+    bjj: 'Force et équilibre d\'une jambe pour les relevés.',
+  },
+  {
+    id: 'superman', name: 'Superman', cat: 'gainage', catalog: true,
+    equip: [], zones: ['dos'], level: 'debutant', mode: 'time',
+    cues: ['Allongé sur le ventre, bras devant', 'Décolle bras et jambes', 'Regarde le sol, respire'],
+    bjj: 'Bas du dos pour garder la posture.',
+  },
+  {
+    id: 'crunchs', name: 'Crunchs', cat: 'gainage', catalog: true,
+    equip: [], zones: ['cou'], level: 'debutant', mode: 'reps',
+    cues: ['Genoux pliés, pieds au sol', 'Enroule le haut du dos', 'Ne tire pas sur la nuque'],
+    bjj: 'Abdos pour s\'asseoir en garde.',
+  },
+  {
+    id: 'v_ups', name: 'V-ups', cat: 'gainage', catalog: true,
+    equip: [], zones: ['dos'], level: 'intermediaire', mode: 'reps',
+    cues: ['Allongé, bras au-dessus de la tête', 'Monte bras et jambes en même temps', 'Touche tes pieds, redescends lentement'],
+    bjj: 'Ramener les jambes vite pour reprendre la garde.',
+  },
+  {
+    id: 'russian_twist', name: 'Russian twist', cat: 'gainage', catalog: true,
+    equip: [], zones: ['dos'], level: 'debutant', mode: 'reps', perSide: true,
+    cues: ['Assis, pieds décollés si tu peux', 'Tourne le buste d\'un côté à l\'autre', 'Dos droit'],
+    bjj: 'Rotation du tronc pour les renversements.',
+  },
+  {
+    id: 'ciseaux', name: 'Battements de jambes (ciseaux)', cat: 'gainage', catalog: true,
+    equip: [], zones: ['dos'], level: 'debutant', mode: 'time',
+    cues: ['Allongé, bas du dos collé au sol', 'Jambes tendues, petits battements', 'Mains sous les fesses si besoin'],
+    bjj: 'Bas des abdos pour les jambes actives en garde.',
+  },
+  {
+    id: 'touches_epaules', name: 'Planche avec touches d\'épaules', cat: 'gainage', catalog: true,
+    equip: [], zones: ['poignets'], level: 'debutant', mode: 'reps', perSide: true,
+    cues: ['En haut de pompe, pieds écartés', 'Touche l\'épaule opposée', 'Le bassin ne bouge pas'],
+    bjj: 'Base stable quand une main est occupée.',
+  },
+  {
+    id: 'bear_hold', name: 'Position de l\'ours tenue', cat: 'gainage', catalog: true,
+    equip: [], zones: ['poignets'], level: 'debutant', mode: 'time',
+    cues: ['À quatre pattes, genoux à 2 cm du sol', 'Dos plat', 'Respire sans bouger'],
+    bjj: 'La base du dessus, solide et basse.',
+  },
+  {
+    id: 'mountain_climbers', name: 'Mountain climbers', cat: 'cardio', catalog: true,
+    equip: [], zones: ['poignets'], level: 'debutant', mode: 'time',
+    cues: ['En planche, bras tendus', 'Ramène les genoux vers la poitrine en alternant', 'Bassin bas'],
+    bjj: 'Cardio et genoux rapides, comme pour reprendre la garde.',
+  },
+  {
+    id: 'jumping_jacks', name: 'Jumping jacks', cat: 'cardio', catalog: true,
+    equip: [], zones: ['chevilles'], level: 'debutant', mode: 'time',
+    cues: ['Saute en écartant bras et jambes', 'Reviens pieds joints', 'Reste léger sur les pieds'],
+    bjj: 'Échauffement cardio simple.',
+  },
+  {
+    id: 'montees_genoux', name: 'Montées de genoux', cat: 'cardio', catalog: true,
+    equip: [], zones: ['genoux'], level: 'debutant', mode: 'time',
+    cues: ['Sur place, genoux à hauteur des hanches', 'Bras qui accompagnent', 'Rythme rapide'],
+    bjj: 'Cardio et jeu de jambes.',
+  },
+  {
+    id: 'inchworm', name: 'Chenille (inchworm)', cat: 'mobilite', catalog: true,
+    equip: [], zones: ['poignets'], level: 'debutant', mode: 'reps', reps: 6,
+    cues: ['Debout, mains au sol devant les pieds', 'Avance les mains jusqu\'en planche', 'Ramène les pieds vers les mains'],
+    bjj: 'Ischios et épaules réveillés d\'un coup.',
+  },
+  {
+    id: 'fentes_sautees', name: 'Fentes sautées', cat: 'puissance', catalog: true,
+    equip: [], zones: ['genoux', 'chevilles'], level: 'intermediaire', mode: 'reps', perSide: true,
+    cues: ['Depuis une fente, saute et change de jambe', 'Atterris en douceur', 'Buste droit'],
+    bjj: 'Explosivité des jambes pour les entrées.',
+  },
+  {
+    id: 'sauts_patineur', name: 'Sauts du patineur', cat: 'puissance', catalog: true,
+    equip: [], zones: ['genoux', 'chevilles'], level: 'debutant', mode: 'reps', perSide: true,
+    cues: ['Saute sur le côté d\'une jambe à l\'autre', 'Atterris genou souple', 'Tiens 1 s à chaque appui'],
+    bjj: 'Déplacements latéraux et équilibre.',
+  },
 ];
 
 /* ---------- Filtrage selon les réglages ---------- */
@@ -391,4 +843,21 @@ function exerciseIssues(ex, settings) {
 
 function availableExercises(settings) {
   return EXERCISES.filter((ex) => exerciseIssues(ex, settings).length === 0);
+}
+
+/* ---------- Catalogue des séances perso ---------- */
+
+// Où se fait la séance perso : à la salle (tout le matériel) ou au poids du corps (rien).
+const PLACES = [
+  ['salle', 'À la salle', 'Machines, poulies, haltères, barres'],
+  ['pdc', 'Poids du corps', 'Sans matériel, à la maison ou dehors'],
+];
+
+// Exercices proposés pour un lieu, rangés par famille. Les exercices retirés (« Ne plus me le proposer ») n'y sont pas.
+function catalogFor(place, settings) {
+  const excluded = new Set((settings && settings.excluded) || []);
+  const order = CATEGORIES.map((c) => c[0]);
+  return EXERCISES
+    .filter((ex) => !excluded.has(ex.id) && (place !== 'pdc' || ex.equip.length === 0))
+    .sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat));
 }

@@ -68,3 +68,14 @@ test('modèles : garder une séance (historique ou du jour) comme séance perso'
   assert.throws(() => templateFromEntry({ exercises: [{ id: 'inconnu', sets: 1, target: 1 }] }, 'X', 700), /exercice/);
   assert.ok(__context);
 });
+
+test('séance perso : le lieu (salle / poids du corps) est gardé, sinon deviné des exercices', () => {
+  const { cleanTemplate, templatePlace } = loadScripts(['settings.js', 'exercises.js', 'generator.js', 'templates.js'], ['cleanTemplate', 'templatePlace']);
+  const base = { id: 'a', name: 'Jambes', items: [{ id: 'squat_pdc', sets: 3, amount: 10 }] };
+  assert.strictEqual(cleanTemplate({ ...base, place: 'pdc' }).place, 'pdc');
+  assert.strictEqual(cleanTemplate({ ...base, place: 'salle' }).place, 'salle');
+  assert.strictEqual(cleanTemplate({ ...base, place: 'plage' }).place, undefined);
+  assert.strictEqual(templatePlace(cleanTemplate(base)), 'pdc');
+  assert.strictEqual(templatePlace({ ...base, items: [{ id: 'presse_cuisses', sets: 3, amount: 10 }] }), 'salle');
+  assert.strictEqual(templatePlace({ ...base, place: 'salle' }), 'salle');
+});

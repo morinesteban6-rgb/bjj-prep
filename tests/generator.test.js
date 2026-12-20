@@ -178,7 +178,7 @@ test('swapItem : remplace un exercice par un autre de la même famille', () => {
   assert.ok(availableExercises(st).some((e) => e.id === at(s1).ex.id), 'faisable avec le matériel');
   assert.strictEqual(new Set(ids(s1)).size, ids(s1).length, 'pas de doublon');
   assert.strictEqual(ids(s1).length, ids(s0).length);
-  const n = availableExercises(st).filter((e) => e.cat === 'tirage' && !ids(s0).includes(e.id)).length;
+  const n = availableExercises(st).filter((e) => e.cat === 'tirage' && !e.catalog && !ids(s0).includes(e.id)).length;
   if (n > 1) assert.notStrictEqual(at(s2).ex.id, at(s1).ex.id, 'tirage suivant différent');
   assert.strictEqual(JSON.stringify(ids(swapItem(s0, st, target.ex.id, n + 1))), JSON.stringify(ids(s0)), 'après le dernier : retour à l\'original');
   assert.strictEqual(at(swapItem(s0, st, target.ex.id, n + 2)).ex.id, at(s1).ex.id, 'puis on recommence');

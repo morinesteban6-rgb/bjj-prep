@@ -158,6 +158,8 @@ const LIE = { hip: [100, 140], t: -90, f1: [160, 142], f2: [158, 144], h1: [96, 
 const PLANK_UP = { hip: [80, 120], t: 72, f1: [25, G], f2: [26, G], k1: 'u', k2: 'u', h1: [126, G], h2: [122, G] };
 const PLANK_DOWN = { ...PLANK_UP, hip: [84, 128], t: 82 };
 const SQUAT = { hip: [72, 122], t: 35, f1: [95, G], f2: [85, G] };
+// Assis sur un siège de machine, mains sur les cuisses.
+const SEAT = { hip: [86, 119], t: 0, f1: [118, G], f2: [112, G], k1: 'u', k2: 'u', h1: [110, 116], h2: [104, 116], e1: 'd', e2: 'd', prop: 'seat' };
 
 const FIGURE_POSES = {
   // Mobilité
@@ -318,6 +320,271 @@ const FIGURE_POSES = {
     pose({ hip: [90, 80], f1: [95, 140], f2: [85, 140], h1: [106, 78], h2: [102, 78], prop: 'rope' }),
   ],
   burpees: [pose({ h1: [96, -2], h2: [90, -2] }), { hip: [74, 128], t: 60, f1: [95, G], f2: [85, G], h1: [124, G], h2: [120, G] }, { hip: [80, 116], t: 72, f1: [52, 138], f2: [48, 140], k1: 'u', k2: 'u', h1: [124, G], h2: [120, G] }, PLANK_UP],
+  /* ---------- Catalogue des séances perso ---------- */
+  // Salle : jambes
+  presse_cuisses: [
+    { hip: [66, 126], t: -55, f1: [104, 100], f2: [100, 104], k1: 'u', k2: 'u', h1: [70, 132], h2: [66, 132], e1: 'd', e2: 'd', prop: 'recline footplate' },
+    { hip: [66, 126], t: -55, f1: [122, 82], f2: [118, 86], k1: 'u', k2: 'u', h1: [70, 132], h2: [66, 132], e1: 'd', e2: 'd', prop: 'recline footplate' },
+  ],
+  hack_squat: [
+    pose({ t: 12, h1: [104, 40], h2: [100, 42], e1: 'd', e2: 'd', prop: 'recline' }),
+    { hip: [78, 120], t: 18, f1: [100, G], f2: [94, G], h1: [96, 72], h2: [92, 74], e1: 'd', e2: 'd', prop: 'recline' },
+  ],
+  smith_squat: [
+    pose({ h1: [84, 46], h2: [80, 46], e1: 'd', e2: 'd', prop: 'bar-back rail' }),
+    { ...SQUAT, t: 30, h1: [90, 84], h2: [86, 84], e1: 'd', e2: 'd', prop: 'bar-back rail' },
+  ],
+  leg_extension: [
+    { ...SEAT, f1: [116, G], f2: [112, G], prop: 'seat seat-back roller' },
+    { ...SEAT, f1: [146, 108], f2: [142, 110], prop: 'seat seat-back roller' },
+  ],
+  leg_curl_assis: [
+    { ...SEAT, f1: [146, 108], f2: [142, 110], prop: 'seat seat-back roller' },
+    { ...SEAT, f1: [106, 146], f2: [102, 146], prop: 'seat seat-back roller' },
+  ],
+  leg_curl_allonge: [
+    { hip: [78, 122], t: 90, f1: [20, 124], f2: [18, 126], k1: 'd', k2: 'd', h1: [150, 136], h2: [146, 136], e1: 'd', e2: 'd', prop: 'bench-under roller' },
+    { hip: [78, 122], t: 90, f1: [58, 82], f2: [56, 84], k1: 'd', k2: 'd', h1: [150, 136], h2: [146, 136], e1: 'd', e2: 'd', prop: 'bench-under roller' },
+  ],
+  adducteurs_machine: [
+    { ...SEAT, f1: [124, G], f2: [118, G], prop: 'seat seat-back' },
+    { ...SEAT, f1: [114, 144], f2: [110, 144], prop: 'seat seat-back' },
+  ],
+  abducteurs_machine: [
+    { ...SEAT, f1: [114, 144], f2: [110, 144], prop: 'seat seat-back' },
+    { ...SEAT, f1: [126, G], f2: [120, G], prop: 'seat seat-back' },
+  ],
+  mollets_machine: [
+    pose({ h1: [102, 40], h2: [98, 40], e1: 'd', e2: 'd' }),
+    pose({ hip: [90, 82], h1: [102, 32], h2: [98, 32], e1: 'd', e2: 'd' }),
+  ],
+  hip_thrust: [
+    { hip: [96, 140], t: -62, f1: [126, G], f2: [122, G], k1: 'u', k2: 'u', h1: [98, 132], h2: [94, 132], e1: 'd', e2: 'd', prop: 'bench-left bar-hip' },
+    { hip: [96, 112], t: -88, f1: [126, G], f2: [122, G], k1: 'u', k2: 'u', h1: [98, 104], h2: [94, 104], e1: 'd', e2: 'd', prop: 'bench-left bar-hip' },
+  ],
+  fentes_halteres: [
+    pose({ prop: 'db' }),
+    { hip: [96, 118], t: 0, f1: [126, G], f2: [64, G], k2: 'd', h1: [100, 128], h2: [94, 128], prop: 'db' },
+  ],
+  montees_banc: [
+    pose({ hip: [80, 90], f1: [118, 118], f2: [76, G], k1: 'u', prop: 'step' }),
+    pose({ hip: [116, 58], f1: [120, 118], f2: [108, 112], k2: 'b', h1: [122, 60], h2: [112, 60], prop: 'step' }),
+  ],
+  // Salle : poussée
+  chest_press: [
+    { ...SEAT, h1: [110, 74], h2: [106, 76], e1: 'd', e2: 'd', prop: 'seat seat-back' },
+    { ...SEAT, h1: [140, 72], h2: [136, 74], prop: 'seat seat-back' },
+  ],
+  developpe_incline: [
+    { hip: [100, 122], t: -60, f1: [134, G], f2: [130, G], k1: 'u', k2: 'u', h1: [64, 48], h2: [60, 48], prop: 'recline db' },
+    { hip: [100, 122], t: -60, f1: [134, G], f2: [130, G], k1: 'u', k2: 'u', h1: [72, 92], h2: [68, 92], e1: 'd', e2: 'd', prop: 'recline db' },
+  ],
+  pec_deck: [
+    { ...SEAT, h1: [100, 60], h2: [96, 60], e1: 'd', e2: 'd', prop: 'seat seat-back' },
+    { ...SEAT, h1: [128, 62], h2: [126, 64], e1: 'd', e2: 'd', prop: 'seat seat-back' },
+  ],
+  ecarte_poulie: [
+    pose({ t: 12, f1: [112, G], f2: [74, G], h1: [76, 36], h2: [72, 36], e1: 'd', e2: 'd', prop: 'tower cable-hi' }),
+    pose({ t: 12, f1: [112, G], f2: [74, G], h1: [130, 92], h2: [128, 94], prop: 'tower cable-hi' }),
+  ],
+  dips: [
+    { hip: [92, 80], t: 0, f1: [72, 128], f2: [68, 130], k1: 'f', k2: 'f', h1: [98, 84], h2: [94, 84], e1: 'b', e2: 'b', prop: 'lowbar' },
+    { hip: [88, 100], t: 8, f1: [66, 140], f2: [62, 142], k1: 'f', k2: 'f', h1: [98, 84], h2: [94, 84], e1: 'b', e2: 'b', prop: 'lowbar' },
+  ],
+  shoulder_press_machine: [
+    { ...SEAT, h1: [104, 62], h2: [100, 62], e1: 'd', e2: 'd', prop: 'seat seat-back' },
+    { ...SEAT, h1: [98, 14], h2: [94, 14], prop: 'seat seat-back' },
+  ],
+  elevations_laterales: [
+    pose({ h1: [100, 94], h2: [94, 94], prop: 'db' }),
+    pose({ h1: [140, 48], h2: [136, 50], prop: 'db' }),
+  ],
+  // Salle : tirage
+  tirage_vertical: [
+    { ...SEAT, h1: [100, 0], h2: [96, 0], prop: 'seat cable-up' },
+    { ...SEAT, h1: [104, 46], h2: [100, 46], e1: 'd', e2: 'd', prop: 'seat cable-up' },
+  ],
+  tirage_horizontal: [
+    { hip: [66, 130], t: 10, f1: [124, 140], f2: [120, 142], k1: 'u', k2: 'u', h1: [128, 102], h2: [124, 102], prop: 'seat-low tower cable-mid' },
+    { hip: [66, 130], t: -8, f1: [124, 140], f2: [120, 142], k1: 'u', k2: 'u', h1: [92, 104], h2: [88, 104], e1: 'b', e2: 'b', prop: 'seat-low tower cable-mid' },
+  ],
+  tractions_assistees: [
+    { ...HANG, f1: [72, 126], f2: [70, 128], k1: 'b', k2: 'b' },
+    { ...HANG_TOP, f1: [72, 100], f2: [70, 102], k1: 'b', k2: 'b' },
+  ],
+  pullover_poulie: [
+    pose({ t: 22, f1: [104, G], f2: [80, G], h1: [140, 18], h2: [136, 20], prop: 'tower cable-hi' }),
+    pose({ t: 22, f1: [104, G], f2: [80, G], h1: [114, 100], h2: [110, 100], prop: 'tower cable-hi' }),
+  ],
+  face_pull_poulie: [
+    pose({ h1: [136, 44], h2: [134, 46], prop: 'tower cable-mid' }),
+    pose({ h1: [106, 26], h2: [104, 28], e1: 'u', e2: 'u', prop: 'tower cable-mid' }),
+  ],
+  oiseau: [
+    { hip: [80, 94], t: 75, f1: [100, G], f2: [92, G], h1: [118, 132], h2: [114, 132], prop: 'db' },
+    { hip: [80, 94], t: 75, f1: [100, G], f2: [92, G], h1: [116, 96], h2: [112, 96], e1: 'u', e2: 'u', prop: 'db' },
+  ],
+  shrugs: [pose({ h1: [98, 96], h2: [92, 96], prop: 'db' }), pose({ hip: [90, 88], h1: [98, 88], h2: [92, 88], prop: 'db' })],
+  // Salle : bras
+  curl_biceps: [pose({ h1: [98, 96], h2: [92, 96], prop: 'db' }), pose({ h1: [114, 58], h2: [110, 60], e1: 'b', e2: 'b', prop: 'db' })],
+  curl_marteau: [pose({ h1: [98, 96], h2: [92, 96], prop: 'db' }), pose({ h1: [112, 54], h2: [108, 56], e1: 'b', e2: 'b', prop: 'db' })],
+  curl_poulie: [
+    pose({ h1: [102, 96], h2: [98, 96], prop: 'tower cable-lo' }),
+    pose({ h1: [114, 58], h2: [110, 60], e1: 'b', e2: 'b', prop: 'tower cable-lo' }),
+  ],
+  triceps_poulie: [
+    pose({ t: 8, h1: [112, 60], h2: [108, 62], e1: 'b', e2: 'b', prop: 'tower cable-hi' }),
+    pose({ t: 8, h1: [108, 98], h2: [104, 98], prop: 'tower cable-hi' }),
+  ],
+  barre_front: [
+    { hip: [100, 116], t: -90, f1: [132, G], f2: [128, G], k1: 'u', k2: 'u', h1: [54, 68], h2: [50, 68], prop: 'bench-flat bar' },
+    { hip: [100, 116], t: -90, f1: [132, G], f2: [128, G], k1: 'u', k2: 'u', h1: [34, 92], h2: [30, 92], e1: 'u', e2: 'u', prop: 'bench-flat bar' },
+  ],
+  // Salle : gainage
+  crunch_poulie: [
+    { hip: [90, 112], t: 8, f1: [50, 148], f2: [46, 148], k1: 'd', k2: 'd', h1: [100, 56], h2: [96, 58], e1: 'd', e2: 'd', prop: 'tower cable-hi' },
+    { hip: [90, 112], t: 72, f1: [50, 148], f2: [46, 148], k1: 'd', k2: 'd', h1: [130, 96], h2: [126, 98], e1: 'd', e2: 'd', prop: 'tower cable-hi' },
+  ],
+  woodchop: [
+    pose({ f1: [108, G], f2: [70, G], h1: [140, 30], h2: [136, 32], prop: 'tower cable-hi' }),
+    pose({ t: 20, f1: [108, G], f2: [70, G], h1: [70, 118], h2: [66, 118], prop: 'tower cable-hi' }),
+  ],
+  roue_abdos: [
+    { hip: [70, 110], t: 55, f1: [30, 148], f2: [28, 148], k1: 'd', k2: 'd', h1: [110, G], h2: [106, G], prop: 'wheel' },
+    { hip: [76, 128], t: 84, f1: [30, 148], f2: [28, 148], k1: 'd', k2: 'd', h1: [150, G], h2: [146, G], prop: 'wheel' },
+  ],
+  chaise_romaine: [
+    { hip: [86, 88], t: 0, f1: [92, 148], f2: [88, 148], h1: [112, 50], h2: [108, 52], e1: 'd', e2: 'd', prop: 'recline' },
+    { hip: [86, 92], t: 0, f1: [116, 112], f2: [112, 114], k1: 'u', k2: 'u', h1: [112, 50], h2: [108, 52], e1: 'd', e2: 'd', prop: 'recline' },
+  ],
+  extensions_lombaires: [
+    { hip: [96, 98], t: 112, f1: [44, G], f2: [40, G], h1: [132, 112], h2: [128, 114], e1: 'd', e2: 'd', prop: 'hip-pad' },
+    { hip: [96, 104], t: 62, f1: [44, G], f2: [40, G], h1: [124, 74], h2: [120, 76], e1: 'd', e2: 'd', prop: 'hip-pad' },
+  ],
+  // Salle : grip
+  curl_poignets: [
+    { ...SEAT, h1: [128, 114], h2: [124, 114], e1: 'd', e2: 'd', prop: 'seat db' },
+    { ...SEAT, h1: [130, 104], h2: [126, 104], e1: 'd', e2: 'd', prop: 'seat db' },
+  ],
+  pince_disques: [pose({ h1: [98, 94], h2: [92, 94], prop: 'plates' }), pose({ h1: [98, 92], h2: [92, 92], prop: 'plates' })],
+  // Salle : cardio et puissance
+  rameur: [
+    { hip: [86, 136], t: 22, f1: [118, 140], f2: [114, 140], k1: 'u', k2: 'u', h1: [128, 120], h2: [124, 120], prop: 'rower' },
+    { hip: [60, 136], t: -18, f1: [122, 142], f2: [118, 142], k1: 'u', k2: 'u', h1: [86, 112], h2: [82, 112], e1: 'b', e2: 'b', prop: 'rower' },
+  ],
+  velo_assault: [
+    { hip: [78, 96], t: 20, f1: [106, 140], f2: [96, 120], k1: 'u', k2: 'u', h1: [130, 78], h2: [120, 84], e1: 'd', e2: 'd', prop: 'bike' },
+    { hip: [78, 96], t: 20, f1: [96, 120], f2: [106, 140], k1: 'u', k2: 'u', h1: [120, 84], h2: [130, 78], e1: 'd', e2: 'd', prop: 'bike' },
+  ],
+  tapis_fractionne: [
+    { hip: [92, 86], t: 10, f1: [112, 146], f2: [62, 126], k2: 'b', h1: [78, 96], h2: [116, 70], e1: 'd', e2: 'd', prop: 'treadmill' },
+    { hip: [92, 86], t: 10, f1: [62, 126], f2: [112, 146], k1: 'b', h1: [116, 70], h2: [78, 96], e1: 'd', e2: 'd', prop: 'treadmill' },
+  ],
+  battle_ropes: [
+    { hip: [82, 108], t: 22, f1: [108, G], f2: [70, G], h1: [126, 98], h2: [122, 100], prop: 'ropes' },
+    { hip: [82, 108], t: 22, f1: [108, G], f2: [70, G], h1: [126, 70], h2: [122, 72], prop: 'ropes' },
+  ],
+  traineau: [
+    { hip: [76, 102], t: 62, f1: [100, G], f2: [42, G], k2: 'd', h1: [130, 86], h2: [126, 88], prop: 'sled' },
+    { hip: [76, 102], t: 62, f1: [46, G], f2: [98, G], k1: 'd', h1: [130, 86], h2: [126, 88], prop: 'sled' },
+  ],
+  box_jump: [
+    { hip: [62, 120], t: 32, f1: [84, G], f2: [78, G], h1: [40, 110], h2: [36, 110], prop: 'box' },
+    { hip: [138, 74], t: 10, f1: [148, 112], f2: [142, 112], h1: [160, 60], h2: [156, 62], prop: 'box' },
+  ],
+  medball_slam: [
+    pose({ h1: [98, -6], h2: [92, -6], prop: 'ball' }),
+    { ...SQUAT, t: 55, h1: [128, 142], h2: [124, 142], prop: 'ball' },
+  ],
+  // Poids du corps
+  pompes_genoux: [
+    { hip: [76, 128], t: 66, f1: [34, 118], f2: [32, 120], k1: 'd', k2: 'd', h1: [122, G], h2: [118, G] },
+    { hip: [78, 136], t: 78, f1: [34, 118], f2: [32, 120], k1: 'd', k2: 'd', h1: [122, G], h2: [118, G] },
+  ],
+  pompes_larges: [PLANK_UP, PLANK_DOWN],
+  pompes_diamant: [{ ...PLANK_UP, h1: [118, G], h2: [116, G] }, { ...PLANK_DOWN, h1: [118, G], h2: [116, G] }],
+  pompes_declinees: [
+    { hip: [74, 112], t: 74, f1: [14, 114], f2: [12, 116], k1: 'u', k2: 'u', h1: [124, G], h2: [120, G], prop: 'box-left' },
+    { hip: [78, 118], t: 84, f1: [14, 114], f2: [12, 116], k1: 'u', k2: 'u', h1: [124, G], h2: [120, G], prop: 'box-left' },
+  ],
+  pompes_piquees: [
+    { hip: [80, 82], t: 140, f1: [44, G], f2: [40, G], h1: [118, G], h2: [114, G] },
+    { hip: [82, 90], t: 152, f1: [44, G], f2: [40, G], h1: [118, G], h2: [114, G] },
+  ],
+  dips_chaise: [
+    { hip: [78, 108], t: 0, f1: [138, G], f2: [134, G], k1: 'u', k2: 'u', h1: [62, 110], h2: [58, 110], e1: 'b', e2: 'b', prop: 'chair-left' },
+    { hip: [78, 130], t: 0, f1: [138, G], f2: [134, G], k1: 'u', k2: 'u', h1: [62, 110], h2: [58, 110], e1: 'b', e2: 'b', prop: 'chair-left' },
+  ],
+  rowing_porte: [
+    { hip: [70, 108], t: -32, f1: [110, G], f2: [106, G], h1: [130, 66], h2: [128, 68], prop: 'wall' },
+    { hip: [84, 98], t: -12, f1: [110, G], f2: [106, G], h1: [130, 66], h2: [128, 68], e1: 'd', e2: 'd', prop: 'wall' },
+  ],
+  ytw_sol: [
+    { hip: [74, 140], t: 92, f1: [14, G], f2: [12, G], h1: [152, 146], h2: [148, 146] },
+    { hip: [74, 140], t: 92, f1: [14, G], f2: [12, G], h1: [150, 126], h2: [146, 126] },
+  ],
+  fentes_avant: [pose({}), { hip: [96, 118], t: 0, f1: [128, G], f2: [64, G], k2: 'd', h1: [100, 120], h2: [94, 120] }],
+  squat_sumo: [pose({ h1: [104, 74], h2: [100, 74], e1: 'd', e2: 'd' }), { ...SQUAT, t: 20, hip: [80, 124], h1: [104, 104], h2: [100, 104], e1: 'd', e2: 'd' }],
+  chaise_murale: [
+    { hip: [62, 118], t: 0, f1: [94, G], f2: [90, G], k1: 'u', k2: 'u', h1: [88, 116], h2: [84, 116], prop: 'wall-back' },
+    { hip: [62, 119], t: 0, f1: [94, G], f2: [90, G], k1: 'u', k2: 'u', h1: [88, 117], h2: [84, 117], prop: 'wall-back' },
+  ],
+  mollets_pdc: [pose({ h1: [124, 62], h2: [92, 92], e1: 'd', prop: 'wall' }), pose({ hip: [90, 82], h1: [124, 54], h2: [92, 84], e1: 'd', prop: 'wall' })],
+  pont_une_jambe: [
+    { hip: [78, 140], t: -95, f1: [120, G], f2: [140, 112], k1: 'u', h1: [78, 148], h2: [74, 148], e1: 'd', e2: 'd' },
+    { hip: [78, 116], t: -125, f1: [120, G], f2: [138, 84], k1: 'u', h1: [82, 148], h2: [78, 148], e1: 'd', e2: 'd' },
+  ],
+  pistol_assiste: [
+    pose({ f2: [120, 136], k2: 'u', h1: [128, 64], h2: [124, 66] }),
+    { hip: [78, 130], t: 42, f1: [95, G], f2: [146, 134], h1: [136, 84], h2: [132, 86] },
+  ],
+  superman: [
+    { hip: [80, 140], t: 92, f1: [18, G], f2: [16, G], h1: [160, 146], h2: [156, 146] },
+    { hip: [80, 140], t: 86, f1: [20, 134], f2: [18, 136], h1: [158, 124], h2: [154, 124] },
+  ],
+  crunchs: [
+    { hip: [100, 142], t: -92, f1: [136, G], f2: [132, G], k1: 'u', k2: 'u', h1: [50, 132], h2: [46, 132], e1: 'u', e2: 'u' },
+    { hip: [100, 142], t: -58, f1: [136, G], f2: [132, G], k1: 'u', k2: 'u', h1: [66, 106], h2: [62, 106], e1: 'u', e2: 'u' },
+  ],
+  v_ups: [
+    { hip: [96, 142], t: -92, f1: [156, 146], f2: [154, 148], h1: [4, 140], h2: [8, 140], e1: 'u', e2: 'u' },
+    { hip: [96, 142], t: -40, f1: [146, 98], f2: [144, 100], h1: [140, 94], h2: [136, 96] },
+  ],
+  russian_twist: [
+    { hip: [90, 142], t: -28, f1: [142, 126], f2: [138, 128], k1: 'u', k2: 'u', h1: [126, 106], h2: [116, 110], e1: 'd', e2: 'd' },
+    { hip: [90, 142], t: -28, f1: [142, 126], f2: [138, 128], k1: 'u', k2: 'u', h1: [96, 116], h2: [88, 118], e1: 'd', e2: 'd' },
+  ],
+  ciseaux: [
+    { hip: [96, 142], t: -92, f1: [156, 120], f2: [158, 138], h1: [88, 148], h2: [84, 148], e1: 'd', e2: 'd' },
+    { hip: [96, 142], t: -92, f1: [158, 138], f2: [156, 120], h1: [88, 148], h2: [84, 148], e1: 'd', e2: 'd' },
+  ],
+  touches_epaules: [PLANK_UP, { ...PLANK_UP, h1: [110, 112], e1: 'd' }],
+  bear_hold: [
+    { hip: [70, 110], t: 88, f1: [40, G], f2: [36, G], k1: 'd', k2: 'd', h1: [118, G], h2: [114, G] },
+    { hip: [70, 108], t: 87, f1: [40, G], f2: [36, G], k1: 'd', k2: 'd', h1: [118, G], h2: [114, G] },
+  ],
+  mountain_climbers: [
+    { ...PLANK_UP, f1: [86, 138], k1: 'd' },
+    { ...PLANK_UP, f2: [86, 138], k2: 'd' },
+  ],
+  jumping_jacks: [pose({ h1: [98, 94], h2: [92, 94] }), pose({ hip: [90, 84], f1: [98, 144], f2: [82, 144], h1: [104, -10], h2: [96, -10] })],
+  montees_genoux: [
+    pose({ f1: [104, 118], k1: 'u', h1: [80, 96], h2: [110, 70], e2: 'd' }),
+    pose({ f2: [104, 118], k2: 'u', h1: [110, 70], h2: [80, 96], e1: 'd' }),
+  ],
+  inchworm: [
+    { hip: [90, 92], t: 118, f1: [95, G], f2: [85, G], h1: [116, G], h2: [112, G] },
+    { ...PLANK_UP, h1: [126, G], h2: [122, G] },
+  ],
+  fentes_sautees: [
+    { hip: [92, 118], t: 0, f1: [124, G], f2: [60, G], k2: 'd', h1: [80, 110], h2: [108, 96] },
+    pose({ hip: [92, 76], f1: [104, 136], f2: [80, 134], h1: [100, 60], h2: [86, 96] }),
+    { hip: [92, 118], t: 0, f1: [60, G], f2: [124, G], k1: 'd', h1: [108, 96], h2: [80, 110] },
+  ],
+  sauts_patineur: [
+    { hip: [86, 98], t: 30, f1: [100, G], f2: [60, 128], k2: 'b', h1: [118, 96], h2: [70, 90] },
+    { hip: [96, 98], t: 30, f1: [60, 128], f2: [104, G], k1: 'b', h1: [70, 90], h2: [118, 96] },
+  ],
 };
 // Pose de victoire (tenue, coffre ouvert) : debout, bras levés en V.
 const FIGURE_VICTORY = pose({ h1: [122, 2], h2: [80, 2], e1: 'd', e2: 'd' });
@@ -340,6 +607,9 @@ function figLimb(pts, width, fill) {
     + `<polyline points="${d}" fill="none" stroke="${fill}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
+// Accessoires dessinés derrière le personnage (bancs, murs, machines, câbles).
+const FIG_BEHIND = /^(bench.*|wall.*|lowbar|recline|rail|seat.*|tower|cable-.*|hip-pad|rower|bike|treadmill|box.*|step|chair-left)$/;
+
 function figProp(kind, j) {
   const out = [];
   const has = (w) => kind.split(' ').includes(w);
@@ -357,6 +627,17 @@ function figProp(kind, j) {
     out.push(`<circle cx="${h[0].toFixed(1)}" cy="${(h[1] + (has('kb-up') ? -9 : 9)).toFixed(1)}" r="8" fill="${FIG_INK}"/>`);
   }
   if (has('band') || has('band-front') || has('band-side')) out.push(`<line x1="${j.ha1[0].toFixed(1)}" y1="${j.ha1[1].toFixed(1)}" x2="${has('band') ? j.ha2[0].toFixed(1) : '196'}" y2="${has('band') ? (j.ha2[1] - 3).toFixed(1) : '70'}" stroke="#1d3bff" stroke-width="3"/>`);
+  if (has('footplate')) out.push(`<line x1="${(j.ft1[0] - 6).toFixed(1)}" y1="${(j.ft1[1] - 24).toFixed(1)}" x2="${(j.ft1[0] + 20).toFixed(1)}" y2="${(j.ft1[1] + 10).toFixed(1)}" ${ink} stroke-width="7"/>`);
+  if (has('roller')) out.push(`<circle cx="${j.ft1[0].toFixed(1)}" cy="${(j.ft1[1] - 4).toFixed(1)}" r="7" fill="${FIG_INK}"/>`);
+  if (has('bar-hip')) out.push(`<circle cx="${j.hip[0].toFixed(1)}" cy="${(j.hip[1] - 10).toFixed(1)}" r="15" fill="${FIG_INK}"/><circle cx="${j.hip[0].toFixed(1)}" cy="${(j.hip[1] - 10).toFixed(1)}" r="5" fill="#ffffff"/>`);
+  if (has('plates')) for (const h of [j.ha1, j.ha2]) out.push(`<rect x="${(h[0] - 3).toFixed(1)}" y="${(h[1] - 2).toFixed(1)}" width="7" height="24" rx="2" fill="${FIG_INK}"/>`);
+  if (has('ball')) out.push(`<circle cx="${j.ha1[0].toFixed(1)}" cy="${(j.ha1[1] - 4).toFixed(1)}" r="11" fill="${FIG_INK}"/><path d="M${(j.ha1[0] - 11).toFixed(1)} ${(j.ha1[1] - 4).toFixed(1)}h22" stroke="#ffffff" stroke-width="2"/>`);
+  if (has('wheel')) out.push(`<circle cx="${j.ha1[0].toFixed(1)}" cy="${FIG_GROUND - 8}" r="9" fill="${FIG_INK}"/><circle cx="${j.ha1[0].toFixed(1)}" cy="${FIG_GROUND - 8}" r="3" fill="#ffffff"/>`);
+  if (has('sled')) out.push(`<rect x="${(j.ha1[0] + 4).toFixed(1)}" y="${FIG_GROUND - 24}" width="40" height="24" rx="3" fill="${FIG_INK}"/><line x1="${j.ha1[0].toFixed(1)}" y1="${j.ha1[1].toFixed(1)}" x2="${(j.ha1[0] + 10).toFixed(1)}" y2="${FIG_GROUND - 20}" ${ink} stroke-width="5"/>`);
+  if (has('ropes')) {
+    const h = j.ha1;
+    out.push(`<path d="M${h[0].toFixed(1)} ${h[1].toFixed(1)} q 14 ${(h[1] < 85 ? 30 : -24)} 28 ${(FIG_GROUND - 20 - h[1]) / 2 + 4} t 28 ${((FIG_GROUND - 20 - h[1]) / 2).toFixed(1)} t 24 16" fill="none" stroke="${FIG_INK}" stroke-width="4" stroke-linecap="round"/>`);
+  }
   if (has('wall')) out.push(`<rect x="${(j.ha1[0] + 2).toFixed(1)}" y="20" width="10" height="${FIG_GROUND - 20}" fill="${FIG_INK}"/>`);
   if (has('rope')) out.push(`<path d="M${j.ha1[0].toFixed(1)} ${j.ha1[1].toFixed(1)} C ${(j.ha1[0] + 34).toFixed(1)} ${FIG_GROUND + 6} ${(j.ha2[0] - 60).toFixed(1)} ${FIG_GROUND + 6} ${j.ha2[0].toFixed(1)} ${j.ha2[1].toFixed(1)}" fill="none" stroke="${FIG_INK}" stroke-width="2.5"/>`);
   if (has('bench') || has('bench-back') || has('bench-flat') || has('bench-front')) {
@@ -369,7 +650,60 @@ function figProp(kind, j) {
     if (has('bench')) { x = j.ft1[0] - 20; y = j.ft1[1] + 6; }
     out.unshift(`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="8" fill="${FIG_INK}"/><rect x="${(x + 6).toFixed(1)}" y="${y.toFixed(1)}" width="5" height="${(FIG_GROUND - y).toFixed(1)}" fill="${FIG_INK}"/><rect x="${(x + w - 11).toFixed(1)}" y="${y.toFixed(1)}" width="5" height="${(FIG_GROUND - y).toFixed(1)}" fill="${FIG_INK}"/>`);
   }
+  out.unshift(...figGymProps(has, j));
   return out.join('');
+}
+
+// Matériel de salle : sièges, poulies, machines de cardio. Dessins simples à l'encre, comme le reste.
+function figGymProps(has, j) {
+  const f = (v) => v.toFixed(1);
+  const ink = FIG_INK;
+  const rect = (x, y, w, h, rx = 0) => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${rx}" fill="${ink}"/>`;
+  const line = (a, b, w, color = ink) => `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const out = [];
+  if (has('seat')) out.push(rect(j.hip[0] - 22, j.hip[1] + 8, 44, 7, 3), rect(j.hip[0] - 3, j.hip[1] + 12, 6, FIG_GROUND - j.hip[1] - 12));
+  if (has('seat-low')) out.push(rect(j.hip[0] - 22, j.hip[1] + 8, 44, 7, 3), rect(10, FIG_GROUND - 4, 170, 4));
+  if (has('seat-back')) out.push(line([j.hip[0] - 20, j.hip[1] + 10], [j.hip[0] - 20, j.hip[1] - 50], 7));
+  if (has('recline')) {
+    // Dossier le long du dos (presse, banc incliné, hack squat).
+    const dx = j.sho[0] - j.hip[0];
+    const dy = j.sho[1] - j.hip[1];
+    const n = Math.hypot(dx, dy) || 1;
+    const off = [(-dy / n) * -14, (dx / n) * -14];
+    const a = [j.hip[0] + off[0] - (dx / n) * 8, j.hip[1] + off[1] - (dy / n) * 8];
+    const b = [j.sho[0] + off[0] + (dx / n) * 6, j.sho[1] + off[1] + (dy / n) * 6];
+    out.push(line(a, b, 8), line([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [(a[0] + b[0]) / 2, FIG_GROUND], 5));
+  }
+  if (has('bench-under')) {
+    const x0 = Math.min(j.hip[0], j.sho[0]) - 34;
+    const x1 = Math.max(j.hip[0], j.sho[0]) + 8;
+    const y = Math.max(j.hip[1], j.sho[1]) + 12;
+    out.push(rect(x0, y, x1 - x0, 8), rect(x0 + 8, y, 5, FIG_GROUND - y), rect(x1 - 13, y, 5, FIG_GROUND - y));
+  }
+  if (has('bench-left')) out.push(rect(10, 118, 46, 8), rect(18, 118, 5, FIG_GROUND - 118), rect(44, 118, 5, FIG_GROUND - 118));
+  if (has('step')) out.push(rect(98, 120, 48, FIG_GROUND - 120, 3));
+  if (has('box-left')) out.push(rect(2, 118, 44, FIG_GROUND - 118, 3));
+  if (has('chair-left')) out.push(rect(30, 112, 40, 7, 2), rect(32, 112, 5, FIG_GROUND - 112), rect(63, 112, 5, FIG_GROUND - 112), rect(30, 70, 5, 44));
+  if (has('wall-back')) out.push(rect(j.hip[0] - 26, 20, 10, FIG_GROUND - 20));
+  if (has('box')) out.push(rect(122, 116, 48, FIG_GROUND - 116, 3));
+  if (has('hip-pad')) out.push(rect(j.hip[0] - 8, j.hip[1] + 6, 16, 8, 3), line([j.hip[0], j.hip[1] + 12], [j.hip[0] - 30, FIG_GROUND], 5), rect(30, FIG_GROUND - 6, 28, 6));
+  if (has('rail')) out.push(line([j.sho[0] - 18, 0], [j.sho[0] - 18, FIG_GROUND], 4));
+  if (has('tower')) out.push(rect(178, 6, 14, FIG_GROUND - 6, 3), `<circle cx="178" cy="14" r="5" fill="#ffffff" stroke="${ink}" stroke-width="3"/>`);
+  const cable = (to) => line(to, j.ha1, 2.5, '#1d3bff');
+  if (has('cable-hi')) out.push(cable([178, 14]));
+  if (has('cable-lo')) out.push(cable([178, 140]));
+  if (has('cable-mid')) out.push(cable([178, j.ha1[1]]));
+  if (has('cable-up')) out.push(line([j.ha1[0] - 26, j.ha1[1]], [j.ha1[0] + 22, j.ha1[1]], 5), line([j.ha1[0] - 2, j.ha1[1]], [j.ha1[0] - 2, -28], 2.5, '#1d3bff'));
+  if (has('rower')) {
+    out.push(rect(14, FIG_GROUND - 5, 170, 5), `<circle cx="172" cy="128" r="16" fill="${ink}"/>`, line([172, 128], j.ha1, 2.5, '#1d3bff'));
+    out.push(rect(j.hip[0] - 16, j.hip[1] + 6, 32, 6, 3));
+  }
+  if (has('bike')) {
+    out.push(`<circle cx="152" cy="126" r="22" fill="none" stroke="${ink}" stroke-width="6"/>`);
+    out.push(rect(j.hip[0] - 14, j.hip[1] + 6, 28, 6, 3), line([j.hip[0], j.hip[1] + 10], [100, 132], 6), line([100, 132], [152, 126], 6), line([100, 132], [100, FIG_GROUND], 6), line([152, 126], [134, 74], 5));
+  }
+  if (has('treadmill')) out.push(rect(20, FIG_GROUND - 6, 150, 6, 3), line([158, FIG_GROUND - 4], [148, 70], 5), line([148, 70], [128, 70], 5));
+  return out;
 }
 
 // Dessin SVG (contenu) d'une pose.
@@ -411,7 +745,8 @@ function figureMarkup(p, belt = 'blanche', outfit = null, opts = {}) {
   const kind = p.prop || '';
   const parts = [];
   if (opts.ground !== false) parts.push(figGround());
-  if (/bench|wall|lowbar/.test(kind)) parts.push(figProp(kind.split(' ').filter((w) => /bench|wall|lowbar/.test(w)).join(' '), j));
+  const behind = kind.split(' ').filter((w) => FIG_BEHIND.test(w));
+  if (behind.length) parts.push(figProp(behind.join(' '), j));
   parts.push(figFoot(j.kn2, j.ft2, true));
   parts.push(shin(j.kn2, j.ft2, far));
   parts.push(figLimb([j.sho, j.el2, j.ha2], 10, far));
@@ -446,7 +781,7 @@ function figureMarkup(p, belt = 'blanche', outfit = null, opts = {}) {
   if (!nogi) parts.push(beltTail);
   parts.push(figLimb([j.sho, j.el1, j.ha1], 10, gi));
   parts.push(figHand(j.el1, j.ha1, false));
-  const rest = kind.split(' ').filter((w) => w && !/bench|wall|lowbar/.test(w)).join(' ');
+  const rest = kind.split(' ').filter((w) => w && !FIG_BEHIND.test(w)).join(' ');
   if (rest) parts.push(figProp(rest, j));
   return parts.join('');
 }

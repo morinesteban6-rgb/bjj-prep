@@ -114,11 +114,26 @@
         </div>
         <div class="card done-today" id="doneToday" hidden><span class="ico" data-icon="check"></span>Séance enregistrée aujourd'hui. Bien joué !</div>
         <button class="btn btn-primary btn-big" id="startBtn"><span class="ico" data-icon="play"></span>Démarrer la séance</button>
-        <div class="card session-list" id="sessionBlocks"></div>
-        <select class="select add-ex" id="addExSelect" aria-label="Ajouter un exercice à la séance"></select>
-        <div class="session-actions">
-          <button class="btn btn-ghost btn-small keep-today" id="keepTodayBtn">Garder en séance perso</button>
-          <button class="btn btn-ghost" id="shuffleBtn"><span class="ico" data-icon="melange"></span>Autre séance</button>
+        <div class="card session-card">
+          <div class="session-card-head">
+            <h2>Au programme</h2>
+            <span class="muted small" id="sessionCount"></span>
+          </div>
+          <div class="session-list" id="sessionBlocks"></div>
+          <div class="session-tools" id="sessionTools">
+            <button class="tool-btn" id="addExBtn" type="button"><span class="ico" data-icon="plus"></span>Ajouter</button>
+            <button class="tool-btn" id="shuffleBtn" type="button"><span class="ico" data-icon="melange"></span>Autre séance</button>
+            <button class="tool-btn keep-today" id="keepTodayBtn" type="button"><span class="ico" data-icon="sauvegarde"></span>Garder</button>
+          </div>
+        </div>
+        <div class="card perso-card" id="persoCard">
+          <h2>Séance perso</h2>
+          <p class="muted small">Compose ta séance avec tous les exercices, à la salle ou sans matériel.</p>
+          <div class="place-tiles">
+            <button class="place-tile" type="button" data-new-place="salle"><span class="ico" data-icon="force"></span><span class="place-name">À la salle</span><span class="place-sub">Machines, poulies, haltères</span></button>
+            <button class="place-tile" type="button" data-new-place="pdc"><span class="ico" data-icon="kimono"></span><span class="place-name">Poids du corps</span><span class="place-sub">Sans matériel</span></button>
+          </div>
+          <button class="btn btn-ghost perso-mine" id="templatesBtn" data-goto="seances" hidden><span class="ico" data-icon="seance"></span><span id="templatesBtnText">Mes séances perso</span></button>
         </div>
         <div class="card week-card" id="weekCard">
           <h2>Ma semaine</h2>
@@ -127,14 +142,16 @@
       </div>
 
       <div class="card" id="settingsSummary" hidden></div>
+      <h2 class="section-h">Autour du JJB</h2>
       <div class="quick-grid">
-        <button class="btn" id="templatesBtn" data-goto="seances" hidden><span class="ico" data-icon="seance"></span>Mes séances perso</button>
         <button class="btn" id="matBtn" data-goto="jjb"><span class="ico" data-icon="kimono"></span>J'ai fait du JJB</button>
         <button class="btn" id="roundsBtn" data-goto="rounds"><span class="ico" data-icon="chrono"></span>Chrono de rounds</button>
         <button class="btn" id="warmupBtn" hidden></button>
         <button class="btn" id="cooldownBtn" hidden></button>
-        <button class="btn" data-goto="bibliotheque"><span class="ico" data-icon="bibliotheque"></span>Exercices</button>
-        <button class="btn" data-goto="historique" id="histBtn"><span class="ico" data-icon="historique"></span>Historique</button>
+      </div>
+      <div class="link-row">
+        <button class="btn btn-ghost" data-goto="bibliotheque"><span class="ico" data-icon="bibliotheque"></span>Tous les exercices</button>
+        <button class="btn btn-ghost" data-goto="historique" id="histBtn"><span class="ico" data-icon="historique"></span>Historique</button>
       </div>
     </section>
 
@@ -214,9 +231,16 @@
         <label class="stepper-label" for="tplName">Nom de la séance</label>
         <input class="tpl-name" id="tplName" type="text" maxlength="40" placeholder="Haut du corps, Jambes…" autocomplete="off">
       </div>
+      <div class="card">
+        <p class="stepper-label" id="tplPlaceLabel">Où tu t'entraînes ?</p>
+        <div class="place-tiles" id="tplPlace" role="group" aria-labelledby="tplPlaceLabel">
+          <button class="place-tile" type="button" data-place="salle" aria-pressed="false"><span class="ico" data-icon="force"></span><span class="place-name">À la salle</span><span class="place-sub">Machines, poulies, haltères</span></button>
+          <button class="place-tile" type="button" data-place="pdc" aria-pressed="false"><span class="ico" data-icon="kimono"></span><span class="place-name">Poids du corps</span><span class="place-sub">Sans matériel</span></button>
+        </div>
+      </div>
       <div id="tplItems"></div>
-      <p class="muted center" id="tplItemsEmpty">Ajoute des exercices avec la liste ci-dessous.</p>
-      <select class="select add-ex" id="tplAdd" aria-label="Ajouter un exercice"></select>
+      <p class="muted center" id="tplItemsEmpty">Choisis où tu t'entraînes, puis ajoute tes exercices.</p>
+      <button class="btn add-ex-btn" id="tplAddBtn" type="button"><span class="ico" data-icon="plus"></span>Ajouter des exercices</button>
       <p class="muted small center" id="tplMinutes"></p>
       <button class="btn btn-primary btn-big" id="tplSave"><span class="ico" data-icon="check"></span>Enregistrer</button>
     </section>
@@ -470,6 +494,17 @@
       <button class="btn btn-ghost btn-danger" id="wipeBtn">Tout effacer de ce téléphone</button>
     </section>
   </main>
+    <dialog id="exPicker" class="ex-picker" aria-labelledby="exPickTitle">
+      <div class="pick-head">
+        <h2 class="pick-title" id="exPickTitle">Ajouter des exercices</h2>
+        <button class="composer-close" id="exPickClose" type="button" aria-label="Fermer"><span class="ico" data-icon="fermer"></span></button>
+      </div>
+      <input class="pick-search" id="exPickSearch" type="search" placeholder="Chercher : presse, pompes, curl…" autocomplete="off" aria-label="Chercher un exercice">
+      <div class="pick-cats" id="exPickCats" role="group" aria-label="Familles"></div>
+      <p class="muted small pick-count" id="exPickCount"></p>
+      <div class="pick-list" id="exPickList"></div>
+      <div class="pick-foot"><button class="btn btn-primary" id="exPickDone" type="button">Terminé</button></div>
+    </dialog>
 
   <nav class="bottomnav" aria-label="Navigation">
     <button class="navbtn" data-view="accueil"><span class="ico" data-icon="accueil"></span><span>Accueil</span></button>
@@ -520,6 +555,7 @@
   <script src="summary.js"></script>
   <script src="exnotes.js"></script>
   <script src="mat.js"></script>
+  <script src="expicker.js"></script>
   <script src="templates.js"></script>
   <script src="ranks.js"></script>
   <script src="strength.js"></script>

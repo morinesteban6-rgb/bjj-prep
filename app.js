@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.123.1';
+const APP_VERSION = '0.124.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -279,7 +279,7 @@ function labelFor(key, value) {
 function buildLibraryFilters() {
   const box = document.getElementById('libCats');
   for (const [value, label, ico] of [['tout', 'Tout', ''], ...CATEGORIES]) {
-    const b = el('button', 'chip', (ico ? ico + ' ' : '') + label);
+    const b = ico ? iconEl('button', 'chip', ico, label) : el('button', 'chip', label);
     b.type = 'button';
     b.dataset.cat = value;
     box.append(b);
@@ -611,7 +611,9 @@ function renderSession() {
   const box = document.getElementById('sessionBox');
   renderQuickButtons();
   renderHomeTop();
-  document.getElementById('templatesBtn').hidden = !settings.configured;
+  const nTpl = loadTemplates().length;
+  document.getElementById('templatesBtn').hidden = !settings.configured || !nTpl;
+  document.getElementById('templatesBtnText').textContent = `Mes séances perso (${nTpl})`;
   if (!settings.configured) { box.hidden = true; document.getElementById('homeBox').hidden = true; return; }
   const now = new Date();
   const choice = todayState(dateKey(now));
@@ -743,29 +745,11 @@ document.getElementById('homeCoins').addEventListener('click', () => {
   showView('profil');
 });
 
-// Liste « Ajouter un exercice » : ceux qui conviennent et ne sont pas déjà dans la séance, par famille.
+// Outils de la séance du jour (ajouter, autre séance, garder) : cachés pendant une séance en cours.
 function renderAddExercise(session) {
-  const select = document.getElementById('addExSelect');
-  select.hidden = !!wo;
-  document.getElementById('keepTodayBtn').hidden = !!wo;
-  const inSession = new Set(session.blocks.flatMap((b) => b.items.map((it) => it.ex.id)));
-  const pool = availableExercises(settings).filter((ex) => !inSession.has(ex.id));
-  const first = el('option', null, '+ Ajouter un exercice…');
-  first.value = '';
-  const groups = CATEGORIES.map(([cat, label]) => {
-    const exs = pool.filter((ex) => ex.cat === cat);
-    if (!exs.length) return null;
-    const g = document.createElement('optgroup');
-    g.label = label;
-    for (const ex of exs) {
-      const o = el('option', null, ex.name);
-      o.value = ex.id;
-      g.append(o);
-    }
-    return g;
-  }).filter(Boolean);
-  select.replaceChildren(first, ...groups);
-  select.value = '';
+  document.getElementById('sessionTools').hidden = !!wo;
+  const n = session.blocks.reduce((k, b) => k + b.items.length, 0);
+  document.getElementById('sessionCount').textContent = `${n} exercice${n > 1 ? 's' : ''}`;
 }
 
 function dosageText(it) {
@@ -852,13 +836,32 @@ document.getElementById('timeChips').addEventListener('click', (e) => {
   renderSession();
 });
 
-document.getElementById('addExSelect').addEventListener('change', (e) => {
-  const id = e.target.value;
-  if (!id || wo) return;
-  const date = dateKey(new Date());
-  saveToday(date, { added: [...todayState(date).added, id] });
-  renderSession();
-  toast('Exercice ajouté en fin de séance');
+// « Ajouter » : le catalogue des exercices faisables avec ton matériel ; ils vont en fin de séance.
+document.getElementById('addExBtn').addEventListener('click', () => {
+  if (wo || !currentSession) return;
+  const inSession = currentSession.blocks.flatMap((b) => b.items.map((it) => it.ex.id));
+  openExPicker({
+    title: 'Ajouter à la séance',
+    list: availableExercises(settings),
+    taken: inSession,
+    onPick: (id) => {
+      const date = dateKey(new Date());
+      saveToday(date, { added: [...todayState(date).added, id] });
+    },
+    onClose: (added) => {
+      if (!added) return;
+      renderSession();
+      toast(added > 1 ? `${added} exercices ajoutés en fin de séance` : 'Exercice ajouté en fin de séance');
+    },
+  });
+});
+
+// Séance perso : on choisit le lieu, puis on compose.
+document.getElementById('persoCard').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-new-place]');
+  if (!b) return;
+  if (templateFull()) { if (typeof premiumGate === 'function') premiumGate('programs'); return; }
+  openTplEditor(null, b.dataset.newPlace);
 });
 
 document.getElementById('keepTodayBtn').addEventListener('click', () => {
@@ -906,6 +909,7 @@ initHistoryUI();
 initBackupUI();
 initMatUI();
 initTemplatesUI();
+initExPicker();
 initInstallUI();
 initRoundsUI();
 hydrateIcons(document);

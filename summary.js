@@ -118,7 +118,8 @@ function categoryBalance(history, today) {
       if (ex.cat in counts) counts[ex.cat] += (ex.log || []).length;
     }
   }
-  const rows = CATEGORIES.map(([cat, label]) => ({ cat, label, sets: counts[cat] }));
+  // « Bras » n'existe que dans le catalogue des séances perso : on ne l'affiche que s'il a été travaillé.
+  const rows = CATEGORIES.filter(([cat]) => cat !== 'bras' || counts.bras > 0).map(([cat, label]) => ({ cat, label, sets: counts[cat] }));
   const strength = BALANCE_STRENGTH.map((cat) => counts[cat]);
   const max = Math.max(...strength);
   const min = Math.min(...strength);

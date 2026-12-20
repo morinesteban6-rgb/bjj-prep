@@ -31,7 +31,16 @@ function cleanTemplate(t) {
   if (!name || typeof t.id !== 'string' || !t.id || t.id.length > 40) return null;
   const items = (Array.isArray(t.items) ? t.items : []).map(cleanTemplateItem).filter(Boolean).slice(0, TEMPLATE_ITEMS_MAX);
   if (!items.length) return null;
-  return { id: t.id, name, items };
+  const out = { id: t.id, name, items };
+  if (PLACES.some(([k]) => k === t.place)) out.place = t.place;
+  return out;
+}
+
+// Lieu d'une séance perso : celui choisi, sinon « poids du corps » si aucun exercice ne demande de matériel.
+function templatePlace(t) {
+  if (PLACES.some(([k]) => k === t.place)) return t.place;
+  const exs = (t.items || []).map((it) => EXERCISES.find((x) => x.id === it.id)).filter(Boolean);
+  return exs.length && exs.every((ex) => !ex.equip.length) ? 'pdc' : 'salle';
 }
 
 function cleanTemplates(raw) {
@@ -109,7 +118,7 @@ function templateSession(t, settings, date) {
 
 /* ---------- Écrans ---------- */
 
-let tplDraft = { id: null, name: '', items: [] };
+let tplDraft = { id: null, name: '', place: null, items: [] };
 
 function templateMeta(t) {
   const s = templateSession(t, settings, new Date());
@@ -132,7 +141,8 @@ function renderTemplates() {
   }
   document.getElementById('tplList').replaceChildren(...list.map((t) => {
     const card = el('div', 'card tpl-card');
-    card.append(el('h2', null, t.name), el('p', 'muted small', templateMeta(t)));
+    const place = PLACES.find(([k]) => k === templatePlace(t));
+    card.append(el('h2', null, t.name), el('p', 'muted small', `${place[1]} · ${templateMeta(t)}`));
     card.append(el('p', 'small tpl-exlist', t.items.map((it) => EXERCISES.find((x) => x.id === it.id).name).join(' · ')));
     const go = iconEl('button', 'btn btn-primary', 'play', 'Lancer');
     go.dataset.tplStart = t.id;
@@ -201,27 +211,15 @@ function renderTplEditor() {
   document.getElementById('tplItems').replaceChildren(...items);
   document.getElementById('tplItemsEmpty').hidden = items.length > 0;
 
-  // Liste d'ajout : les exercices faisables avec ton matériel, pas déjà dans la séance.
-  const select = document.getElementById('tplAdd');
-  const inTpl = new Set(tplDraft.items.map((it) => it.id));
-  const pool = availableExercises(settings).filter((ex) => !inTpl.has(ex.id));
-  const first = el('option', null, '+ Ajouter un exercice…');
-  first.value = '';
-  const groups = CATEGORIES.map(([cat, label]) => {
-    const exs = pool.filter((ex) => ex.cat === cat);
-    if (!exs.length) return null;
-    const g = document.createElement('optgroup');
-    g.label = label;
-    for (const ex of exs) {
-      const o = el('option', null, ex.name);
-      o.value = ex.id;
-      g.append(o);
-    }
-    return g;
-  }).filter(Boolean);
-  select.replaceChildren(first, ...groups);
-  select.value = '';
-  select.hidden = tplDraft.items.length >= TEMPLATE_ITEMS_MAX;
+  // Lieu choisi : il décide du catalogue proposé.
+  for (const t of document.querySelectorAll('#tplPlace [data-place]')) t.setAttribute('aria-pressed', String(t.dataset.place === tplDraft.place));
+  const add = document.getElementById('tplAddBtn');
+  add.hidden = tplDraft.items.length >= TEMPLATE_ITEMS_MAX;
+  add.disabled = !tplDraft.place;
+  setIconText(add, 'plus', 'Ajouter des exercices');
+  document.getElementById('tplItemsEmpty').textContent = tplDraft.place
+    ? 'Touche « Ajouter des exercices » pour choisir dans le catalogue.'
+    : 'Choisis où tu t\'entraînes, puis ajoute tes exercices.';
   renderTplMinutes();
 }
 
@@ -230,8 +228,8 @@ function renderTplMinutes() {
   document.getElementById('tplMinutes').textContent = s ? `≈ ${s.minutes} min` : '';
 }
 
-function openTplEditor(t) {
-  tplDraft = t ? structuredClone(t) : { id: null, name: '', items: [] };
+function openTplEditor(t, place = null) {
+  tplDraft = t ? { ...structuredClone(t), place: templatePlace(t) } : { id: null, name: '', place, items: [] };
   document.getElementById('tplName').value = tplDraft.name;
   renderTplEditor();
   showView('seanceEdit');
@@ -302,11 +300,27 @@ function initTemplatesUI() {
     }
     renderTplMinutes();
   });
-  document.getElementById('tplAdd').addEventListener('change', (e) => {
-    if (!e.target.value) return;
+  document.getElementById('tplPlace').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-place]');
+    if (!b) return;
     readTplInputs();
-    tplDraft.items.push(newTemplateItem(e.target.value, settings));
+    tplDraft.place = b.dataset.place;
     renderTplEditor();
+  });
+  document.getElementById('tplAddBtn').addEventListener('click', () => {
+    if (!tplDraft.place) return;
+    readTplInputs();
+    const place = PLACES.find(([k]) => k === tplDraft.place);
+    openExPicker({
+      title: place[1],
+      list: catalogFor(tplDraft.place, settings),
+      taken: tplDraft.items.map((it) => it.id),
+      onPick: (id) => {
+        if (tplDraft.items.length >= TEMPLATE_ITEMS_MAX) { toast(`${TEMPLATE_ITEMS_MAX} exercices au maximum`); return; }
+        tplDraft.items.push(newTemplateItem(id, settings));
+        renderTplEditor();
+      },
+    });
   });
   document.getElementById('tplSave').addEventListener('click', () => {
     readTplInputs();

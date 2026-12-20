@@ -179,7 +179,7 @@ function generateSession(settings, date, shuffle = 0) {
   const comp = competitionPhase(settings, date);
   const { type, reason } = withCompetition(sessionTypeFor(settings, date), comp);
   const rand = seededRandom(dateKey(date) + '#' + shuffle);
-  const pool = availableExercises(settings).filter((ex) => !ex.stretch);
+  const pool = availableExercises(settings).filter((ex) => !ex.stretch && !ex.catalog);
   const used = new Set();
 
   const blocks = [];
@@ -249,7 +249,7 @@ const WARMUP_MOVES = ['shrimps', 'releve_technique', 'marche_ours', 'pont_rotati
 
 function generateWarmup(settings, date) {
   const rand = seededRandom('echauffement#' + dateKey(date));
-  const pool = availableExercises(settings).filter((ex) => !ex.stretch);
+  const pool = availableExercises(settings).filter((ex) => !ex.stretch && !ex.catalog);
   const mob = pool.filter((ex) => ex.cat === 'mobilite');
   const first = mob.find((ex) => ex.id === 'rotations') || mob[0];
   const others = mob.filter((ex) => ex !== first);
@@ -286,7 +286,7 @@ function swapItem(session, settings, origId, step) {
   const inSession = new Set(items.map((it) => it.ex.id));
   inSession.add(origId);
   const others = availableExercises(settings)
-    .filter((ex) => !ex.stretch && ex.cat === cur.ex.cat && (!inSession.has(ex.id) || ex.id === cur.ex.id) && ex.id !== origId)
+    .filter((ex) => !ex.stretch && !ex.catalog && ex.cat === cur.ex.cat && (!inSession.has(ex.id) || ex.id === cur.ex.id) && ex.id !== origId)
     .sort((a, b) => a.id.localeCompare(b.id));
   const k = step % (others.length + 1); // après le dernier, retour à l'original
   if (!k) return session;

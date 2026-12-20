@@ -238,10 +238,11 @@ async function waitForServer(url) {
     await page.click('#histKinds [data-kind=tout]');
     // Mes séances perso : créer, voir dans la liste, supprimer.
     await page.click('.navbtn[data-view=seance]');
-    await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.click('#templatesBtn');
-    await page.click('#tplNew');
+    await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.click('#persoCard [data-new-place="pdc"]');
     await page.fill('#tplName', 'Grip');
-    await page.selectOption('#tplAdd', 'planche');
+    await page.click('#tplAddBtn');
+    await page.click('#exPickList [data-pick="planche"]');
+    await page.click('#exPickDone');
     await page.click('#tplSave');
     assert.match(await page.textContent('#tplList'), /Grip.*1 exercice/);
     await page.click('[data-tpl-delete]', { delay: 1100 });
@@ -287,9 +288,13 @@ async function waitForServer(url) {
     }
 
     // Ajouter un exercice à la séance.
-    const addId = await page.evaluate(() => [...document.querySelectorAll('#addExSelect option')].map((o) => o.value).find(Boolean));
+    await page.evaluate(() => { if (document.getElementById('view-seance').hidden) showView('seance'); });
+    await page.click('#addExBtn');
+    const addId = await page.evaluate(() => (document.querySelector('#exPickList [data-pick]:not([disabled])') || {}).dataset?.pick);
+    if (!addId) await page.click('#exPickClose');
     if (addId) {
-      await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.selectOption('#addExSelect', addId);
+      await page.click(`#exPickList [data-pick="${addId}"]`);
+      await page.click('#exPickDone');
       assert.match(await page.textContent('#sessionBlocks'), /Ajouts/);
       await page.evaluate(() => saveToday(dateKey(new Date()), { added: [] }));
     }
@@ -546,6 +551,9 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [myPostsView([{ id: 1, user_id: 'a', created_at: '1' }, { id: 2, user_id: 'b', created_at: '2' }, { id: 3, user_id: 'a', created_at: '3' }], 'a').map((p) => p.id), dropPost([{ id: 1 }, { id: 2 }], 2).length]), [[3, 1], 1]);
     // Étape 123 : bouton photo dans l'onglet Profil (sans compte : créer un compte).
     assert.deepStrictEqual(await page.evaluate(() => [myPhotoAction(null, null), document.querySelector('#heroPhotoPick') ? 1 : 0]), ['signup', 1]);
+    // Étape 124 : catalogue salle / poids du corps et choix plein écran.
+    assert.ok(await page.evaluate(() => catalogFor('salle', settings).length > catalogFor('pdc', settings).length && catalogFor('pdc', settings).every((e) => !e.equip.length)));
+    assert.strictEqual(await page.locator('#exPicker[open]').count(), 0);
     assert.deepStrictEqual(errors, []);
     console.log('OK');
   } finally {
