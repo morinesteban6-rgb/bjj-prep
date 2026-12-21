@@ -319,6 +319,10 @@ function forceCardEl(state) {
   // Force
   const forceCard = el('div', 'card');
   forceCard.append(el('h2', null, 'Niveaux de force'));
+  // Les groupes pas encore évalués sont repliés : on voit d'abord ce qui est mesuré.
+  const unrated = QUALITIES.filter(([q]) => !state.levels[q].level).length;
+  const more = el('details', 'level-more');
+  more.append(el('summary', null, unrated === 1 ? '1 groupe pas encore évalué' : `${unrated} groupes pas encore évalués`));
   for (const [q, label] of QUALITIES) {
     const l = state.levels[q];
     const row = el('div', 'level-row');
@@ -327,8 +331,9 @@ function forceCardEl(state) {
     row.append(head, meter(l.level));
     const ex = l.exId && EXERCISES.find((e) => e.id === l.exId);
     row.append(el('span', 'muted small', ex ? 'Grâce à : ' + ex.name : 'Pas encore évalué'));
-    forceCard.append(row);
+    (l.level ? forceCard : more).append(row);
   }
+  if (unrated) forceCard.append(more);
   if (settings.bodyweight == null) {
     forceCard.append(el('p', 'hint', 'Ajoute ton poids de corps dans Réglages pour compter les exercices avec charge.'));
   }

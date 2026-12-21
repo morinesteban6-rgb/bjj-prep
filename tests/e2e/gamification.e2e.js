@@ -61,7 +61,7 @@ async function waitForServer(url) {
     };
 
     // Réglages : poids de corps
-    await page.evaluate(() => showView('reglages'));
+    await page.evaluate(() => { showView('reglages'); document.querySelectorAll('#view-reglages details').forEach((d) => { d.open = true; }); });
     await page.fill('#bodyweight', '77.5');
     await page.press('#bodyweight', 'Enter');
     await page.locator('#bodyweight').blur();
@@ -127,14 +127,14 @@ async function waitForServer(url) {
 
     // Objectif compétition : compte à rebours et prépa adaptée
     assert.ok(await page.isHidden('#compCard'), 'pas de compte à rebours sans date');
-    await page.evaluate(() => showView('reglages'));
+    await page.evaluate(() => { showView('reglages'); document.querySelectorAll('#view-reglages details').forEach((d) => { d.open = true; }); });
     await page.click('#compAdd');
     await page.fill('#compDate', '2027-01-16');
     await page.dispatchEvent('#compDate', 'change');
     await page.click('.navbtn[data-view=seance]');
     assert.match(await page.textContent('#compCard'), /Compétition dans 4 semaines/);
     assert.ok((await page.textContent('#sessionBlocks')).includes('Cardio compét'), 'bloc cardio en prépa compét');
-    await page.evaluate(() => showView('reglages'));
+    await page.evaluate(() => { showView('reglages'); document.querySelectorAll('#view-reglages details').forEach((d) => { d.open = true; }); });
     await page.click('#compClear');
     await page.click('.navbtn[data-view=seance]');
     assert.ok(await page.isHidden('#compCard'), 'date effacée');
@@ -154,7 +154,7 @@ async function waitForServer(url) {
     assert.ok(await page.isVisible('#weekList li:first-child .week-done'), 'aujourd\'hui coché');
 
     // Suivi du poids : une pesée dans Réglages, la carte Poids apparaît dans Profil
-    await page.evaluate(() => showView('reglages'));
+    await page.evaluate(() => { showView('reglages'); document.querySelectorAll('#view-reglages details').forEach((d) => { d.open = true; }); });
     await page.fill('#bodyweight', '79.5');
     await page.dispatchEvent('#bodyweight', 'change');
     await page.click('.navbtn[data-view=profil]');
@@ -222,7 +222,7 @@ async function waitForServer(url) {
     assert.match(await page.textContent('#palmares'), /2 victoires, 1 défaite · 1 bronze/);
 
     // Jours de prépa : réglage présent dans les Réglages.
-    await page.evaluate(() => showView('reglages'));
+    await page.evaluate(() => { showView('reglages'); document.querySelectorAll('#view-reglages details').forEach((d) => { d.open = true; }); });
     assert.strictEqual(await page.locator('[data-setting=prepDays] .chip').count(), 7);
     // Repos entre les séries : choix enregistré.
     await page.click('[data-setting=restPace] [data-value=court]');
@@ -381,7 +381,7 @@ async function waitForServer(url) {
     assert.strictEqual(await page.locator('.profile-hero .belt-ring svg.ring-belt').count(), 1);
     // Étape 70 : écran Séance désencombré
     await page.click('.navbtn[data-view=seance]');
-    assert.ok(await page.evaluate(() => !!document.querySelector('#todayCard #flameCard') && !!document.querySelector('#todayCard #questCard') && !!document.querySelector('.quick-grid #matBtn')));
+    assert.ok(await page.evaluate(() => !!document.querySelector('#todayCard #flameCard') && !!document.querySelector('#todayCard #questCard') && !!document.querySelector('.jjb-links #matBtn')));
     assert.ok(await page.isHidden('#settingsSummary'));
     // Étape 71 : clic sec pour l'interface, fanfare pour les exploits
     assert.ok(await page.evaluate(() => sfxNotes('click').length === 2 && sfxNotes('tap').length === 0 && sfxNotes('exploit').length >= 4 && typeof liveExploits === 'function'));
@@ -559,6 +559,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [hasExDemo('developpe_couche'), hasExDemo('sprawls'), EX_DEMO.length >= 50]), [true, false, true]);
     // Étape 130 : objectif et muscles.
     assert.deepStrictEqual(await page.evaluate(() => [!!exGoal('squat_barre'), /Quadriceps/.test(exMuscles('squat_barre')), exMuscles('pigeon')]), [true, true, '']);
+    // Étape 132 : interface allégée (réglages repliés, version hors en-tête).
+    assert.deepStrictEqual(await page.evaluate(() => [document.querySelectorAll('#view-reglages details.set-item').length >= 14, !document.querySelector('.topbar #version'), !!document.querySelector('.jjb-links #histBtn')]), [true, true, true]);
     // Étape 126 : quitter en pleine séance avec confirmation.
     assert.deepStrictEqual(await page.evaluate(() => [quitChoices({ items: [{ log: [] }] }).actions.length, !!document.getElementById('quitDlg')]), [2, true]);
     assert.deepStrictEqual(errors, []);

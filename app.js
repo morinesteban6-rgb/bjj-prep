@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.131.0';
+const APP_VERSION = '0.132.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -119,7 +119,24 @@ function renderSettings() {
   const editing = document.activeElement === comp;
   document.getElementById('compRow').hidden = !settings.compDate && !editing;
   document.getElementById('compAdd').hidden = !!settings.compDate || editing;
+  renderSetValues();
   renderSummary();
+}
+
+// Réglages repliés : chaque ligne montre ce qui est choisi, sans ouvrir.
+const SET_EMPTY = { bjjDays: 'Aucun', prepDays: 'Auto', equipment: 'Poids du corps', sensitiveZones: 'Aucune' };
+function renderSetValues() {
+  for (const item of document.querySelectorAll('#view-reglages details.set-item:not(.install-card)')) {
+    const parts = [];
+    for (const box of item.querySelectorAll('[data-setting]')) {
+      const on = [...box.children].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent.split(' — ')[0]);
+      parts.push(on.length ? on.join(', ') : SET_EMPTY[box.dataset.setting] || '');
+    }
+    if (item.querySelector('#height') && settings.height != null) parts.push(settings.height + ' cm');
+    if (item.querySelector('#bodyweight')) parts.push(settings.bodyweight == null ? 'À remplir' : `${settings.bodyweight} ${settings.unit}`);
+    if (item.querySelector('#compDate')) parts.push(settings.compDate ? new Date(settings.compDate + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : 'Aucune');
+    item.querySelector('.set-val').textContent = parts.filter(Boolean).join(' · ') || 'À choisir';
+  }
 }
 
 document.getElementById('view-reglages').addEventListener('click', (e) => {

@@ -27,7 +27,6 @@
   <header class="topbar">
     <button class="back" id="backBtn" hidden aria-label="Retour"><span class="ico" data-icon="retour"></span></button>
     <h1 id="viewTitle">Accueil</h1>
-    <span class="version" id="version"></span>
   </header>
 
   <main id="app">
@@ -142,16 +141,14 @@
       </div>
 
       <div class="card" id="settingsSummary" hidden></div>
-      <h2 class="section-h">Autour du JJB</h2>
-      <div class="quick-grid">
-        <button class="btn" id="matBtn" data-goto="jjb"><span class="ico" data-icon="kimono"></span>J'ai fait du JJB</button>
-        <button class="btn" id="roundsBtn" data-goto="rounds"><span class="ico" data-icon="chrono"></span>Chrono de rounds</button>
-        <button class="btn" id="warmupBtn" hidden></button>
-        <button class="btn" id="cooldownBtn" hidden></button>
-      </div>
-      <div class="link-row">
-        <button class="btn btn-ghost" data-goto="bibliotheque"><span class="ico" data-icon="bibliotheque"></span>Tous les exercices</button>
-        <button class="btn btn-ghost" data-goto="historique" id="histBtn"><span class="ico" data-icon="historique"></span>Historique</button>
+      <div class="card jjb-links">
+        <h2>Autour du JJB</h2>
+        <button class="link-item" id="matBtn" data-goto="jjb"><span class="ico" data-icon="kimono"></span>J'ai fait du JJB</button>
+        <button class="link-item" id="roundsBtn" data-goto="rounds"><span class="ico" data-icon="chrono"></span>Chrono de rounds</button>
+        <button class="link-item" id="warmupBtn" hidden></button>
+        <button class="link-item" id="cooldownBtn" hidden></button>
+        <button class="link-item" data-goto="bibliotheque"><span class="ico" data-icon="bibliotheque"></span>Tous les exercices</button>
+        <button class="link-item" data-goto="historique" id="histBtn"><span class="ico" data-icon="historique"></span>Historique</button>
       </div>
     </section>
 
@@ -370,115 +367,146 @@
         <div class="account-actions" id="accountActions"></div>
       </div>
 
-      <div class="card install-card" id="installCard" hidden>
-        <h2>Installer l'appli</h2>
-        <p id="installText"></p>
-        <button class="btn btn-primary" id="installBtn" type="button" hidden><span class="ico" data-icon="import"></span>Installer BJJ Prep</button>
-      </div>
+      <details class="card install-card set-item" id="installCard" hidden>
+        <summary><span class="set-name">Installer l'appli</span><span class="set-val">Sur ton écran d'accueil</span></summary>
+        <div class="set-body">
+          <p id="installText"></p>
+          <button class="btn btn-primary" id="installBtn" type="button" hidden><span class="ico" data-icon="import"></span>Installer BJJ Prep</button>
+        </div>
+      </details>
 
       <h2 class="section-h set-h">Mon planning</h2>
-      <div class="card">
-        <h2>Mes jours de BJJ</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Mes jours de BJJ</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <p class="muted small">Les jours où tu vas au tatami. La prépa se placera autour.</p>
         <div class="chips chips-days" data-setting="bjjDays" data-multi></div>
-      </div>
+        </div>
+      </details>
 
-      <div class="card">
-        <h2>Mes jours de prépa</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Mes jours de prépa</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <p class="muted small">Facultatif. Sans choix, une séance est proposée chaque jour sans BJJ ; sinon les autres jours sont des jours de repos.</p>
         <div class="chips chips-days" data-setting="prepDays" data-multi></div>
-      </div>
+        </div>
+      </details>
 
-      <div class="card">
-        <h2>Objectif par semaine</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Objectif par semaine</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <p class="muted small">Séances de prépa + entraînements de JJB. Atteins-le chaque semaine pour faire grimper ta série.</p>
         <div class="chips chips-days" data-setting="weeklyGoal"></div>
-      </div>
+        </div>
+      </details>
 
-      <div class="card">
-        <h2>Ma prochaine compétition</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Ma prochaine compétition</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <p class="muted small">La prépa s'adapte : plus de cardio les 6 dernières semaines, puis on s'affûte avant le jour J.</p>
         <button class="btn btn-small comp-add" id="compAdd" type="button"><span class="ico" data-icon="plus"></span>Ajouter ma compète</button>
         <div class="comp-row" id="compRow">
           <input class="select comp-input" id="compDate" type="date" aria-label="Date de ma prochaine compétition">
           <button class="btn btn-ghost comp-clear" id="compClear" type="button">Effacer</button>
         </div>
-      </div>
+        </div>
+      </details>
 
       <h2 class="section-h set-h">Mes séances</h2>
-      <div class="card">
-        <h2>Mon matériel</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Mon matériel</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <p class="muted small">Le poids du corps est toujours disponible.</p>
         <div class="chips" data-setting="equipment" data-multi></div>
-      </div>
+        </div>
+      </details>
 
-      <div class="card">
-        <h2>Mon niveau en muscu</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Mon niveau en muscu</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <div class="chips chips-stack" data-setting="level"></div>
-      </div>
+        </div>
+      </details>
 
-      <div class="card">
-        <h2>Zones à ménager</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Zones à ménager</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <p class="muted small">Blessures ou douleurs : les exercices qui les sollicitent seront évités.</p>
         <div class="chips" data-setting="sensitiveZones" data-multi></div>
-      </div>
+        </div>
+      </details>
 
-      <div class="card">
-        <h2>Repos entre les séries</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Repos entre les séries</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <p class="muted small">Court : séance plus rapide et plus cardio. Long : plus de récup pour pousser lourd.</p>
         <div class="chips chips-3" data-setting="restPace"></div>
-      </div>
+        </div>
+      </details>
 
-      <div class="card">
-        <h2>Sons</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Sons</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <p class="muted small">Petits sons des boutons, des séries validées et des récompenses. Les bips du minuteur restent toujours actifs.</p>
         <div class="chips chips-2" data-setting="sound"></div>
-      </div>
+        </div>
+      </details>
 
       <h2 class="section-h set-h">Mon profil</h2>
-      <div class="card">
-        <h2>Mon JJB</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Mon JJB</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <p class="muted small">Depuis combien de temps tu pratiques.</p>
         <div class="chips" data-setting="bjjSince"></div>
-      </div>
+        </div>
+      </details>
 
-      <div class="card">
-        <h2>Âge et taille</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Âge et taille</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <div class="chips" data-setting="ageGroup"></div>
         <label class="stepper-label target-label" for="height">Taille, facultatif</label>
         <div class="bw-row">
-          <input class="stepval bw-input" id="height" type="number" inputmode="numeric" min="100" max="250" step="1" placeholder="—">
+          <input class="stepval bw-input" id="height" type="number" inputmode="numeric" min="100" max="250" step="1" placeholder="ex. 178">
           <span class="bw-unit">cm</span>
         </div>
-      </div>
+        </div>
+      </details>
 
-      <div class="card">
-        <h2>Mon poids de corps</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Mon poids de corps</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <p class="muted small">Sert à calculer tes niveaux de force avec charge. Chaque pesée est gardée : ton évolution apparaît dans Profil.</p>
         <div class="bw-row">
-          <input class="stepval bw-input" id="bodyweight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="—" aria-label="Poids de corps">
+          <input class="stepval bw-input" id="bodyweight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="ex. 75" aria-label="Poids de corps">
           <span class="bw-unit" id="bodyweightUnit">kg</span>
         </div>
         <label class="stepper-label target-label" for="targetWeight">Poids visé (catégorie de compétition), facultatif</label>
         <div class="bw-row">
-          <input class="stepval bw-input" id="targetWeight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="—">
+          <input class="stepval bw-input" id="targetWeight" type="number" inputmode="decimal" min="20" max="400" step="any" placeholder="ex. 73">
           <span class="bw-unit" id="targetWeightUnit">kg</span>
         </div>
-      </div>
+        </div>
+      </details>
 
-      <div class="card">
-        <h2>Unité de poids</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Unité de poids</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <div class="chips chips-2" data-setting="unit"></div>
-      </div>
+        </div>
+      </details>
 
-      <div class="card">
-        <h2>Barème de force</h2>
+      <details class="card set-item">
+        <summary><span class="set-name">Barème de force</span><span class="set-val"></span></summary>
+        <div class="set-body">
         <p class="muted small">Sert seulement à calculer tes niveaux de force.</p>
         <div class="chips chips-2" data-setting="standard"></div>
-      </div>
+        </div>
+      </details>
 
       <button class="btn" id="gotoBackup" data-goto="sauvegarde"><span class="ico" data-icon="sauvegarde"></span>Sauvegarde et données</button>
       <p class="muted small legal-links"><a href="confidentialite.html">Politique de confidentialité</a></p>
+      <p class="muted small app-version" id="version"></p>
     </section>
 
     <section class="view" id="view-sauvegarde" data-title="Sauvegarde" data-parent="reglages" hidden>

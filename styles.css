@@ -87,7 +87,6 @@ html, body {
 }
 .back .ico { margin: 0; }
 .back[hidden] { display: none; }
-.version { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
 
 main {
   padding: 18px 16px calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
@@ -1017,14 +1016,6 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
 .session-list .ex summary { padding: 10px 20px; }
 .session-list .ex-name { font-size: 1.02rem; }
 
-/* Raccourcis : des tuiles */
-.quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.quick-grid .btn {
-  min-height: 84px; flex-direction: column; gap: 6px; padding: 10px; border-radius: var(--radius);
-  background: var(--surface); box-shadow: var(--pop-s); font-size: .95rem; line-height: 1.2; text-align: center;
-}
-.quick-grid .btn .ico { margin: 0; font-size: 1.4rem; color: var(--ring); }
-.quick-grid .btn[hidden] { display: none; }
 .week-card .week li { padding: 6px 0; }
 .session-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .session-actions .btn { min-height: 52px; margin: 0; font-size: .95rem; }
@@ -2266,8 +2257,6 @@ body.is-typing .compose-fab, body.is-reacting .compose-fab { opacity: 0; pointer
 .add-ex-btn:disabled { opacity: .45; }
 
 .section-h { margin: 10px 2px 0; font-size: 1.15rem; color: var(--muted); }
-.link-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.link-row .btn { margin: 0; min-height: 52px; font-size: .95rem; }
 
 /* Catalogue d'exercices plein écran */
 dialog.ex-picker {
@@ -2350,3 +2339,34 @@ dialog.quit-dlg::backdrop { background: rgba(5, 5, 15, .7); }
 .home-photo { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; overflow: hidden;
   border: 3px solid var(--belt, #fff); box-shadow: 0 0 0 1px var(--line); background: var(--surface-2);
   font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; text-transform: uppercase; color: var(--text); }
+
+/* Étape 132 : interface allégée */
+/* Réglages : des lignes repliées (titre + valeur), qu'on ouvre d'un tap. */
+.set-item { padding: 0; }
+.set-item + .set-item { margin-top: 8px; }
+.set-item > summary {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center;
+  min-height: 56px; padding: 12px 18px; cursor: pointer; list-style: none;
+}
+.set-item > summary::-webkit-details-marker { display: none; }
+.set-item > summary::after { content: "▾"; color: var(--muted); grid-column: 2; grid-row: 1 / span 2; }
+.set-item[open] > summary::after { content: "▴"; }
+.set-name { font-weight: 700; }
+.set-val { grid-column: 1; color: var(--muted); font-size: .88rem; line-height: 1.3; }
+.set-val:empty { display: none; }
+.set-body { padding: 0 18px 18px; }
+.set-body > :first-child { margin-top: 0; }
+.app-version { text-align: center; margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+/* Séance : les raccourcis JJB dans une seule carte-liste. */
+.jjb-links { padding-bottom: 8px; }
+.link-item {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 10px 0;
+  background: none; border: 0; border-top: 1px solid var(--surface-2); color: var(--text);
+  font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+}
+.link-item[hidden] { display: none; }
+.link-item .ico { color: var(--ring); font-size: 1.25rem; flex: none; }
+.link-item::after { content: "›"; margin-left: auto; color: var(--muted); font-size: 1.3rem; }
+.jjb-links h2 + .link-item { border-top: 0; }
+/* Profil : groupes de force pas encore évalués, repliés. */
+.level-more > summary { color: var(--muted); cursor: pointer; padding: 10px 0; border-top: 1px solid var(--surface-2); }
