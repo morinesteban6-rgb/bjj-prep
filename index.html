@@ -527,6 +527,8 @@
       <button class="btn btn-ghost btn-danger" id="wipeBtn">Tout effacer de ce téléphone</button>
     </section>
   </main>
+    <dialog id="previewDlg" class="preview-dlg" aria-labelledby="previewName"></dialog>
+    <div class="preview-bar" id="previewBar" role="region" aria-label="Aperçu du fond d'écran" hidden></div>
     <dialog id="quitDlg" class="quit-dlg" aria-labelledby="quitTitle">
       <h2 class="quit-title" id="quitTitle">Quitter la séance ?</h2>
       <p class="muted" id="quitText"></p>
@@ -634,6 +636,7 @@
   <script src="social.js"></script>
   <script src="pay.js"></script>
   <script src="premium.js"></script>
+  <script src="preview.js"></script>
   <script src="onboard.js"></script>
   <script src="app.js"></script>
   <script src="native.js"></script>

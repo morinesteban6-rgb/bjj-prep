@@ -2407,3 +2407,41 @@ body::before {
   -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 12px 34px rgba(4, 4, 12, .5);
 }
+
+/* Étape 135 : aperçu des cosmétiques */
+.shop-peek {
+  background: none; border: 0; padding: 4px 8px; color: var(--muted);
+  font: inherit; font-size: .82rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+dialog.preview-dlg {
+  width: min(380px, calc(100vw - 28px)); padding: 18px; border: 1px solid rgba(255, 255, 255, .16); border-radius: var(--radius);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)), color-mix(in srgb, var(--w0) 70%, rgba(8, 10, 20, .85));
+  -webkit-backdrop-filter: blur(26px) saturate(160%); backdrop-filter: blur(26px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), var(--pop); color: var(--text);
+}
+dialog.preview-dlg[open] { display: flex; flex-direction: column; gap: 14px; animation: grow-in .3s cubic-bezier(.2, 1.1, .35, 1); }
+dialog.preview-dlg::backdrop { background: rgba(5, 5, 15, .6); }
+.preview-figure { display: grid; place-items: center; min-height: 260px; border-radius: 18px; background: var(--spot); }
+.preview-figure .mascot { display: block; height: 260px; width: auto; }
+.preview-figure.is-banner { min-height: 0; height: 150px; overflow: hidden; }
+.preview-figure.is-banner > .banner-svg { height: 100%; }
+.preview-figure .frame-preview { transform: scale(1.6); }
+.preview-figure .theme-swatch { transform: scale(1.8); }
+.preview-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.preview-name { margin: 0; font-size: 1.5rem; }
+.preview-head .rarity-tag { margin: 0; flex: none; }
+.preview-acts { display: grid; gap: 8px; }
+.preview-acts .btn { margin: 0; }
+/* Fond d'écran essayé en vrai : une barre de verre en haut. */
+.preview-bar {
+  position: fixed; z-index: 40; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px; border-radius: 20px;
+  background: color-mix(in srgb, var(--w0) 80%, rgba(8, 10, 20, .6)); border: 1px solid rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), var(--pop);
+}
+.preview-bar[hidden] { display: none; }
+.preview-bar-text { margin: 0; display: flex; align-items: baseline; gap: 8px; min-width: 0; flex: 1 1 100%; line-height: 1.2; }
+.preview-bar-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview-bar-acts { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; flex: 1 1 100%; }
+.preview-bar .btn { margin: 0; min-height: 40px; padding: 8px 12px; font-size: .88rem; }

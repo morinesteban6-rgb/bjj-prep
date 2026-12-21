@@ -692,7 +692,7 @@ function shopCard() {
         const btn = iconEl('button', 'btn btn-small btn-primary shop-buy', 'cadenas', 'Premium');
         btn.type = 'button';
         btn.dataset.premium = 'outfits';
-        li.append(fig, el('p', 'shop-name', item.name), el('p', 'rarity-tag', 'Premium'), btn);
+        li.append(fig, el('p', 'shop-name', item.name), el('p', 'rarity-tag', 'Premium'), btn, previewBtn(item.id));
         grid.append(li);
         continue;
       }
@@ -711,6 +711,7 @@ function shopCard() {
       btn.setAttribute('aria-pressed', String(worn));
       btn.disabled = !owned && coins < item.price;
       li.append(fig, el('p', 'shop-name', item.name), el('p', 'rarity-tag', item.premium ? 'Premium' : rarityInfo(item.rarity).name), btn);
+      if (!owned) li.append(previewBtn(item.id));
       grid.append(li);
     }
   }
@@ -912,8 +913,32 @@ function offerClick(e) {
   return true;
 }
 
-// Un clic dans la boutique : onglet, achat (en deux temps), porter ou retirer.
+// Achat confirmé d'un cosmétique (depuis la boutique ou l'aperçu). Renvoie true si c'est acheté.
+function purchaseCosmetic(id) {
+  const { s, earned, xp, bought } = shopWallet();
+  const next = buyItem(s, earned, xp, id, bought);
+  if (!next) return false;
+  saveChests(next);
+  const item = shopItem(id);
+  if (['hair', 'eyes', 'skin'].includes(item.kind)) { settings.avatar = { ...myAvatar(), [item.kind]: id }; saveSettings(); }
+  unlockSound();
+  playSfx('coin');
+  toast(`Acheté : ${item.name}`);
+  return true;
+}
+
+// Bouton « Aperçu » sous un cosmétique.
+function previewBtn(id) {
+  const b = el('button', 'shop-peek', 'Aperçu');
+  b.type = 'button';
+  b.dataset.preview = id;
+  return b;
+}
+
+// Un clic dans la boutique : onglet, aperçu, achat (en deux temps), porter ou retirer.
 function shopClick(e) {
+  const peek = e.target.closest('[data-preview]');
+  if (peek) { openShopPreview(peek.dataset.preview); return; }
   const tab = e.target.closest('[data-shop-tab]');
   if (tab) { shopTab = tab.dataset.shopTab; shopConfirm = null; refreshShop(); return; }
   if (offerClick(e)) return;
@@ -931,15 +956,15 @@ function shopClick(e) {
   const owned = isTitle ? s.titles.includes(id) : ownedItems(s).includes(id);
   if (!owned) {
     if (shopConfirm !== id) { shopConfirm = id; playSfx('click'); refreshShop(); return; }
-    const next = isTitle ? buyTitle(s, earned, id, xp, bought) : buyItem(s, earned, xp, id, bought);
     shopConfirm = null;
-    if (!next) { refreshShop(); return; }
-    saveChests(next);
-    const item = isTitle ? TITLES.find((t) => t.id === id) : shopItem(id);
-    if (!isTitle && ['hair', 'eyes', 'skin'].includes(item.kind)) { settings.avatar = { ...myAvatar(), [item.kind]: id }; saveSettings(); }
-    unlockSound();
-    playSfx('coin');
-    toast(`Acheté : ${item.name}`);
+    if (isTitle) {
+      const next = buyTitle(s, earned, id, xp, bought);
+      if (!next) { refreshShop(); return; }
+      saveChests(next);
+      unlockSound();
+      playSfx('coin');
+      toast(`Acheté : ${TITLES.find((t) => t.id === id).name}`);
+    } else if (!purchaseCosmetic(id)) { refreshShop(); return; }
   } else if (isTitle) {
     s.title = s.title === id ? null : id;
     saveChests(s);
