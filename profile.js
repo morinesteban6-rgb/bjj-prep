@@ -587,7 +587,7 @@ function trophyCard() {
 
 // Boutique : les pièces (1 pour 50 XP, plus les doublons et les pièces achetées) achètent tenues, accessoires,
 // couleurs rares, animations de victoire et titres. Aperçu : mon perso qui porte l'objet.
-const SHOP_TABS = [['offres', 'Offres'], ['coins', 'Pièces'], ['premium', 'Premium'], ['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Décors'], ['banner', 'Bannières'], ['frame', 'Cadres'], ['theme', 'Fonds d\'écran'], ['victory', 'Victoires'], ['title', 'Titres']];
+const SHOP_TABS = [['offres', 'Offres'], ['coins', 'Pièces'], ['premium', 'Premium'], ['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['banner', 'Bannières'], ['frame', 'Cadres'], ['theme', 'Fonds d\'écran'], ['victory', 'Victoires'], ['title', 'Titres']];
 let shopTab = 'offres';
 let shopConfirm = null;
 let offerInfo = null; // offre dont la fiche « i » est ouverte
@@ -1002,7 +1002,7 @@ function outfitCard() {
   };
   row('Tenue', 'gi', 'Kimono blanc');
   row('Bandeau', 'band', 'Aucun');
-  if (owned.some((u) => u.kind === 'bg')) row('Décor', 'bg', 'Classique');
+  if (owned.some((u) => u.kind === 'bg')) row('Fond', 'bg', 'Classique');
   if (owned.some((u) => u.kind === 'banner')) row('Bannière', 'banner', 'Aucune');
   if (owned.some((u) => u.kind === 'frame')) row('Cadre', 'frame', 'Aucun');
   if (owned.some((u) => u.kind === 'theme')) row('Fond d\'écran', 'theme', 'Gris (classique)');

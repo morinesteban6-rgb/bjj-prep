@@ -13,5 +13,5 @@ L'utilisateur a choisi le design en verre avec le fond gris (maquette « ceintur
 - Un thème = un fond d'écran (`w0`, `w1`, `w2`) plus accent, anneaux et textes. `applyTheme` ne touche plus `--surface-2` ni `--line`, pour que le verre reste translucide.
 - Les 10 anciens thèmes gardent leurs ids (rien n'est perdu) et s'appellent « Fond … ».
 - 8 nouveaux : Lave et Émeraude (rare) ; Aurore boréale, Améthyste et Glacier (épique) ; Holographique, Champagne et Cosmos (légendaire). Leurs couleurs sont choisies pour passer le test de lisibilité.
-- Les fonds du perso (kind 'bg') s'appellent maintenant « Décor … » et leur onglet « Décors », pour ne pas les confondre avec les fonds d'écran.
+- Les fonds du perso (kind 'bg') gardent leur nom « Fond … » (choix de l'utilisateur) ; l'onglet des fonds d'écran s'appelle « Fonds d'écran ».
 - Pyramide des raretés gardée : 24 / 23 / 22 / 9 (la borne des légendaires passe à 10).

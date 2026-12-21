@@ -162,10 +162,10 @@ const UNLOCKS = [
   { id: 'bandeau_noir', kind: 'band', name: 'Bandeau noir', color: '#000000' },
   { id: 'gi_jaune', kind: 'gi', name: 'Kimono jaune', front: '#ffe14d', back: '#d9b500' },
   // Fonds de case derrière le personnage (dessinés en CSS : [data-bg=…])
-  { id: 'fond_soleil', kind: 'bg', name: 'Décor soleil levant' },
-  { id: 'fond_eclairs', kind: 'bg', name: 'Décor éclairs' },
-  { id: 'fond_tatami', kind: 'bg', name: 'Décor tatami' },
-  { id: 'fond_trame', kind: 'bg', name: 'Décor trame bleue' },
+  { id: 'fond_soleil', kind: 'bg', name: 'Fond soleil levant' },
+  { id: 'fond_eclairs', kind: 'bg', name: 'Fond éclairs' },
+  { id: 'fond_tatami', kind: 'bg', name: 'Fond tatami' },
+  { id: 'fond_trame', kind: 'bg', name: 'Fond trame bleue' },
   // No-gi : rashguard et short (pas de ceinture)
   { id: 'nogi_noir', kind: 'gi', name: 'No-gi noir', nogi: true, front: '#3a3a3a', back: '#1c1c1c', shorts: '#e4002b' },
   { id: 'nogi_rouge', kind: 'gi', name: 'No-gi rouge', nogi: true, front: '#e4002b', back: '#a3001f', shorts: '#111111' },
