@@ -2345,3 +2345,8 @@ dialog.quit-dlg::backdrop { background: rgba(5, 5, 15, .7); }
 .ex-info { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius-s); background: var(--surface-2); }
 .ex-info dt { font-weight: 700; font-size: .82rem; color: var(--muted); }
 .ex-info dd { margin: 0; font-size: .92rem; }
+
+/* Étape 131 : ma photo de profil en haut de l'accueil. */
+.home-photo { position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; overflow: hidden;
+  border: 3px solid var(--belt, #fff); box-shadow: 0 0 0 1px var(--line); background: var(--surface-2);
+  font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; text-transform: uppercase; color: var(--text); }

@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.130.0';
+const APP_VERSION = '0.131.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -709,8 +709,18 @@ function renderHomeTop() {
   const state = gameState(settings, loadHistory(), loadMats(), new Date(), loadWeights());
   const b = state.belt;
   const av = document.getElementById('homeAvatar');
-  av.innerHTML = framedAvatar(myMascot('idle', 'Mon profil'), loadChests().frame, { color: BELT_COLORS[b.belt] || BELT_COLORS.blanche, stripes: b.stripes });
-  av.classList.toggle('has-frame', !!loadChests().frame);
+  // Ma photo de profil si j'en ai une (bordure à la couleur de ma ceinture), sinon mon perso.
+  const prof = typeof loadProfile === 'function' ? loadProfile() : null;
+  if (prof && typeof photoPathOk === 'function' && photoPathOk(prof.photo)) {
+    const face = avatarEl({ pseudo: prof.pseudo, photo: prof.photo, stats: {} }, 'home-photo');
+    face.style.setProperty('--belt', BELT_COLORS[b.belt] || BELT_COLORS.blanche);
+    av.replaceChildren(face);
+    av.classList.remove('has-frame');
+    hydrateAvatars(av);
+  } else {
+    av.innerHTML = framedAvatar(myMascot('idle', 'Mon profil'), loadChests().frame, { color: BELT_COLORS[b.belt] || BELT_COLORS.blanche, stripes: b.stripes });
+    av.classList.toggle('has-frame', !!loadChests().frame);
+  }
   av.dataset.rarity = bestRarity(loadChests(), myAvatar());
   const xp = document.getElementById('homeXp');
   xp.style.setProperty('--belt-color', BELT_COLORS[b.belt] || BELT_COLORS.blanche);
