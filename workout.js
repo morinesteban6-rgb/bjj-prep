@@ -572,7 +572,8 @@ function exNoteEl(id) {
 function cuesFor(id) {
   const ex = EXERCISES.find((e) => e.id === id);
   const d = el('details', 'wo-cues');
-  d.append(el('summary', null, 'Consignes'));
+  d.append(el('summary', null, 'Objectif et consignes'));
+  d.append(exInfoBlock(id));
   const ul = el('ul');
   for (const c of (ex ? ex.cues : [])) ul.append(el('li', null, c));
   d.append(ul);

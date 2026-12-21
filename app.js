@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.129.0';
+const APP_VERSION = '0.130.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -395,6 +395,7 @@ function renderExercise(ex, issues, fact, note) {
     stop = d.open ? showExercise(fig, ex.id, figureBelt(), figureOutfit()) : () => {};
   });
   body.append(fig);
+  body.append(exInfoBlock(ex.id));
   const ul = el('ul');
   for (const c of ex.cues) ul.append(el('li', null, c));
   body.append(ul);

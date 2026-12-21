@@ -2340,3 +2340,8 @@ dialog.quit-dlg::backdrop { background: rgba(5, 5, 15, .7); }
 .quit-dlg .btn { width: 100%; margin: 0; }
 .quit-dlg #quitFinish[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { dialog.quit-dlg[open] { animation: none; } }
+
+/* Étape 130 : objectif et muscles de chaque exercice. */
+.ex-info { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius-s); background: var(--surface-2); }
+.ex-info dt { font-weight: 700; font-size: .82rem; color: var(--muted); }
+.ex-info dd { margin: 0; font-size: .92rem; }
