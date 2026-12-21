@@ -785,6 +785,11 @@ function offerBlocks(s, coins) {
       }
       btn.type = 'button';
       li.append(btn);
+      if (!owned) {
+        const peek = previewBtn(o.id);
+        peek.dataset.previewOffer = which;
+        li.append(peek);
+      }
       grid.append(li);
     }
     if (!s.offers[which].length) nodes.push(el('p', 'muted small', 'Tu as déjà tout ce qu\'il y avait à proposer ici.'));
@@ -898,18 +903,29 @@ function offerClick(e) {
   const key = rr ? 'reroll-' + rr.dataset.reroll : buy.dataset.offer;
   if (shopConfirm !== key) { shopConfirm = key; playSfx('click'); refreshShop(); return true; }
   shopConfirm = null;
+  if (buy) { purchaseOffer(key); refreshShop(); return true; }
   const { s, earned, xp, bought } = shopWallet();
-  const next = rr ? rerollOffers(s, rr.dataset.reroll, earned, xp, bought) : buyOffer(s, earned, xp, key, bought, typeof premiumActive === 'function' && premiumActive());
+  const next = rerollOffers(s, rr.dataset.reroll, earned, xp, bought);
   if (!next) { refreshShop(); return true; }
   saveChests(next);
   unlockSound();
   playSfx('coin');
-  if (buy) {
-    const item = shopItem(key);
-    if (['hair', 'eyes', 'skin'].includes(item.kind)) { settings.avatar = { ...myAvatar(), [item.kind]: key }; saveSettings(); }
-    toast(`Acheté : ${item.name}`);
-  } else toast('Nouvelles offres !');
+  toast('Nouvelles offres !');
   refreshShop();
+  return true;
+}
+
+// Achat confirmé d'une offre du jour, au prix réduit (depuis les offres ou l'aperçu). Renvoie true si c'est acheté.
+function purchaseOffer(id) {
+  const { s, earned, xp, bought } = shopWallet();
+  const next = buyOffer(s, earned, xp, id, bought, typeof premiumActive === 'function' && premiumActive());
+  if (!next) return false;
+  saveChests(next);
+  unlockSound();
+  playSfx('coin');
+  const item = shopItem(id);
+  if (['hair', 'eyes', 'skin'].includes(item.kind)) { settings.avatar = { ...myAvatar(), [item.kind]: id }; saveSettings(); }
+  toast(`Acheté : ${item.name}`);
   return true;
 }
 
@@ -938,7 +954,14 @@ function previewBtn(id) {
 // Un clic dans la boutique : onglet, aperçu, achat (en deux temps), porter ou retirer.
 function shopClick(e) {
   const peek = e.target.closest('[data-preview]');
-  if (peek) { openShopPreview(peek.dataset.preview); return; }
+  if (peek) {
+    const which = peek.dataset.previewOffer;
+    if (!which) { openShopPreview(peek.dataset.preview); return; }
+    const o = loadChests().offers[which].find((x) => x.id === peek.dataset.preview);
+    const locked = which === 'pro' && !(typeof premiumActive === 'function' && premiumActive());
+    openShopPreview(o.id, { price: offerPrice(o.id, o.off), locked });
+    return;
+  }
   const tab = e.target.closest('[data-shop-tab]');
   if (tab) { shopTab = tab.dataset.shopTab; shopConfirm = null; refreshShop(); return; }
   if (offerClick(e)) return;

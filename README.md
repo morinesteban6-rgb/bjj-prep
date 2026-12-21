@@ -179,3 +179,4 @@ viennent de `assets/` (`npx @capacitor/assets generate`).
 - [x] Étape 133 : design en verre : fond d'écran gris flou, cartes en verre teinté (lisibilité vérifiée par test), barre du bas qui flotte comme une pilule
 - [x] Étape 134 : fonds d'écran dans la boutique : les 10 thèmes deviennent des fonds sous le verre, plus 8 fonds premium (Aurore boréale, Lave, Glacier, Améthyste, Émeraude, et en légendaire Holographique, Champagne, Cosmos)
 - [x] Étape 135 : bouton « Aperçu » sous chaque cosmétique de la boutique : fiche avec le perso en grand qui porte l'objet (la victoire tourne en boucle), et pour les fonds d'écran un essai en vrai sur toute l'appli avec une barre Acheter / Fermer ; achat possible depuis l'aperçu (confirmation en deux temps)
+- [x] Étape 136 : « Aperçu » aussi dans les offres du jour, au prix réduit (achat depuis l'aperçu au prix de l'offre ; offres Premium verrouillées sans abonnement)

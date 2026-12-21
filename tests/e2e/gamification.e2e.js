@@ -565,6 +565,7 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [getComputedStyle(document.documentElement).getPropertyValue('--w1').trim(), SHOP_ITEMS.filter((i) => i.kind === 'theme').length, rarityOf('theme_holo'), !('--surface-2' in themeVars('theme_cosmos'))]), ['#55657f', 18, 'legendaire', true]);
     // Étape 135 : aperçu des cosmétiques (fiche pour les tenues, essai en vrai pour les fonds d'écran).
     assert.deepStrictEqual(await page.evaluate(() => [previewMode(shopItem('theme_cosmos')), previewMode(shopItem('gi_or')), !!document.getElementById('previewDlg'), !!document.getElementById('previewBar')]), ['app', 'sheet', true, true]);
+    assert.strictEqual(await page.evaluate(() => previewCanBuy(shopItem('gi_or'), [], 500, { price: 480 })), 'buy');
     // Étape 126 : quitter en pleine séance avec confirmation.
     assert.deepStrictEqual(await page.evaluate(() => [quitChoices({ items: [{ log: [] }] }).actions.length, !!document.getElementById('quitDlg')]), [2, true]);
     assert.deepStrictEqual(errors, []);

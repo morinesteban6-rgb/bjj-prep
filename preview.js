@@ -12,30 +12,32 @@ function previewMode(item) {
   return item.kind === 'theme' ? 'app' : 'sheet';
 }
 
-// Ce que le bouton d'achat de l'aperçu propose.
-function previewCanBuy(item, owned, coins) {
+// Ce que le bouton d'achat de l'aperçu propose. offer : { price, locked } pour une offre du jour.
+function previewCanBuy(item, owned, coins, offer = null) {
   if (owned.includes(item.id)) return 'owned';
-  if (item.premium) return 'premium';
-  return coins >= item.price ? 'buy' : 'poor';
+  if (item.premium || (offer && offer.locked)) return 'premium';
+  return coins >= (offer ? offer.price : item.price) ? 'buy' : 'poor';
 }
 
 let previewId = null;
+let previewOffer = null; // { price, locked } quand l'aperçu vient des offres du jour
 let previewConfirm = false;
 let previewTimer = null;
 
 function previewAction(item) {
   const { s, coins } = shopWallet();
-  const state = previewCanBuy(item, ownedItems(s), coins);
+  const state = previewCanBuy(item, ownedItems(s), coins, previewOffer);
+  const price = previewOffer ? previewOffer.price : item.price;
   const b = el('button', 'btn preview-buy');
   b.type = 'button';
   b.id = 'previewBuy';
   if (state === 'buy') {
     b.classList.add('btn-primary');
-    b.textContent = previewConfirm ? 'Confirmer ?' : `Acheter · ${fmtCoins(item.price)}`;
+    b.textContent = previewConfirm ? 'Confirmer ?' : `Acheter · ${fmtCoins(price)}`;
   } else if (state === 'premium') {
     b.classList.add('btn-primary');
     b.textContent = 'Réservé Premium';
-    b.dataset.premium = 'outfits';
+    b.dataset.premium = previewOffer ? 'offers' : 'outfits';
   } else {
     b.textContent = state === 'owned' ? 'Déjà à toi' : 'Pas assez de pièces';
     b.disabled = true;
@@ -84,16 +86,19 @@ function renderPreviewSheet() {
   const tag = el('p', 'rarity-tag', item.premium ? 'Premium' : rarityInfo(item.rarity).name);
   tag.dataset.rarity = item.rarity;
   head.append(title, tag);
+  const nodes = [fig, head];
+  if (previewOffer && !previewOffer.locked) nodes.push(el('p', 'muted small preview-deal', `Offre du jour : ${fmtCoins(previewOffer.price)} au lieu de ${fmtCoins(item.price)}.`));
   const acts = el('div', 'preview-acts');
   acts.append(previewAction(item), closeButton());
-  dlg.replaceChildren(fig, head, acts);
+  dlg.replaceChildren(...nodes, acts);
 }
 
-function openShopPreview(id) {
+function openShopPreview(id, offer = null) {
   const item = shopItem(id);
   const mode = previewMode(item);
   if (!mode) return;
   previewId = id;
+  previewOffer = offer;
   previewConfirm = false;
   if (mode === 'app') {
     applyTheme(id);
@@ -109,6 +114,7 @@ function closeShopPreview() {
   if (!previewId) return;
   const item = shopItem(previewId);
   previewId = null;
+  previewOffer = null;
   previewConfirm = false;
   clearInterval(previewTimer);
   if (previewMode(item) === 'app') applyTheme(loadChests().theme);
@@ -128,7 +134,7 @@ function previewBuy() {
     if (previewMode(item) === 'app') renderPreviewBar(); else renderPreviewSheet();
     return;
   }
-  const ok = purchaseCosmetic(previewId);
+  const ok = previewOffer ? purchaseOffer(previewId) : purchaseCosmetic(previewId);
   closeShopPreview();
   if (ok) {
     renderProfile();

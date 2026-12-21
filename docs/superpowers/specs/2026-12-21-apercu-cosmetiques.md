@@ -8,3 +8,9 @@ Demande : des boutons « Aperçu » pour les cosmétiques de la boutique.
 - `purchaseCosmetic(id)` (profile.js) est l'achat partagé par la boutique et l'aperçu.
 - Le bouton « Aperçu » n'apparaît que sur les objets pas encore possédés (y compris les tenues Premium).
 - Tests : tests/preview.test.js (unitaires), t_preview (navigateur), assertion e2e.
+
+## Étape 136 : aperçu dans les offres du jour
+- Chaque offre pas encore possédée a son lien « Aperçu » (`data-preview-offer` = reg ou pro).
+- `openShopPreview(id, { price, locked })` : le bouton affiche le prix réduit, et la fiche précise « Offre du jour : X au lieu de Y ». Une offre Premium sans abonnement propose Premium.
+- `purchaseOffer(id)` (profile.js) fait l'achat au prix de l'offre (`buyOffer`). Il est partagé par les offres et l'aperçu.
+- Test navigateur t_preview_offer : on paie exactement le prix réduit.
