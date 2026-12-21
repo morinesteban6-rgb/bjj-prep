@@ -514,8 +514,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [SHOP_ITEMS.filter((i) => i.kind === 'banner').length, bannerSvg('ban_podium').startsWith('<svg'), WEARABLE.includes('banner')]), [9, true, true]);
     // Étape 103 : cadres d'avatar (8 cadres, celui de ceinture suit la progression).
     assert.deepStrictEqual(await page.evaluate(() => [SHOP_ITEMS.filter((i) => i.kind === 'frame').length, (frameSvg('cadre_ceinture', { color: '#1d3bff', stripes: 2 }).match(/stroke-width="4"/g) || []).length, WEARABLE.includes('frame')]), [8, 2, true]);
-    // Étape 104 : thèmes de l'appli (10 thèmes, appliqués à toute l'appli).
-    assert.deepStrictEqual(await page.evaluate(() => { const n = SHOP_ITEMS.filter((i) => i.kind === 'theme').length; applyTheme('theme_menthe'); const a = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); applyTheme(loadChests().theme); return [n, a, WEARABLE.includes('theme')]; }), [10, '#12805a', true]);
+    // Étape 104 : thèmes de l'appli (18 fonds depuis l'étape 134, appliqués à toute l'appli).
+    assert.deepStrictEqual(await page.evaluate(() => { const n = SHOP_ITEMS.filter((i) => i.kind === 'theme').length; applyTheme('theme_menthe'); const a = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); applyTheme(loadChests().theme); return [n, a, WEARABLE.includes('theme')]; }), [18, '#12805a', true]);
     // Étape 105 : maintenir pour confirmer (un simple tap ne supprime rien, le clavier garde la question).
     assert.deepStrictEqual(await page.evaluate(() => [holdDecision({ held: false, detail: 1 }), holdDecision({ held: false, detail: 0 }), holdDecision({ held: true, detail: 0 })]), ['hint', 'ask', 'go']);
     // Étape 106 : onglets qui s'étirent (le bord avant mène, l'arrière rattrape).
@@ -561,6 +561,8 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [!!exGoal('squat_barre'), /Quadriceps/.test(exMuscles('squat_barre')), exMuscles('pigeon')]), [true, true, '']);
     // Étape 132 : interface allégée (réglages repliés, version hors en-tête).
     assert.deepStrictEqual(await page.evaluate(() => [document.querySelectorAll('#view-reglages details.set-item').length >= 14, !document.querySelector('.topbar #version'), !!document.querySelector('.jjb-links #histBtn')]), [true, true, true]);
+    // Étapes 133-134 : design en verre (fond gris) et fonds d'écran premium.
+    assert.deepStrictEqual(await page.evaluate(() => [getComputedStyle(document.documentElement).getPropertyValue('--w1').trim(), SHOP_ITEMS.filter((i) => i.kind === 'theme').length, rarityOf('theme_holo'), !('--surface-2' in themeVars('theme_cosmos'))]), ['#55657f', 18, 'legendaire', true]);
     // Étape 126 : quitter en pleine séance avec confirmation.
     assert.deepStrictEqual(await page.evaluate(() => [quitChoices({ items: [{ log: [] }] }).actions.length, !!document.getElementById('quitDlg')]), [2, true]);
     assert.deepStrictEqual(errors, []);

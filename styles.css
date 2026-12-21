@@ -1771,7 +1771,7 @@ body.sheet-open { overflow: hidden; }
 
 /* Étape 104 : thèmes de l'appli (aperçu = un mini écran aux couleurs du thème) */
 .theme-swatch { width: 86px; height: 118px; margin: 5px auto; border-radius: 14px; padding: 10px 8px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
-.theme-sw-card { display: flex; align-items: center; gap: 6px; border: 1px solid; border-radius: 9px; padding: 7px 6px; }
+.theme-sw-card { display: flex; align-items: center; gap: 6px; border: 1px solid rgba(255, 255, 255, .22); border-radius: 9px; padding: 7px 6px; background: rgba(8, 10, 20, .4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); }
 .theme-sw-ring { width: 20px; height: 20px; border-radius: 50%; border: 3px solid; flex: none; }
 .theme-sw-lines { display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .theme-sw-lines span { height: 4px; border-radius: 2px; }

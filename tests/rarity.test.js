@@ -16,7 +16,7 @@ test('raretés : chaque cosmétique en a une, du commun au légendaire, et son p
   }
   const n = (id) => COSMETICS.filter((i) => i.rarity === id).length;
   assert.ok(n('commun') > n('rare') && n('rare') > n('epique') && n('epique') > n('legendaire'), 'plus c\'est rare, moins il y en a');
-  assert.ok(n('legendaire') >= 3 && n('legendaire') <= 6);
+  assert.ok(n('legendaire') >= 3 && n('legendaire') <= 10);
   assert.ok(price.commun < price.rare && price.rare < price.epique && price.epique < price.legendaire);
 });
 
