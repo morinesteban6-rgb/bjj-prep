@@ -9,10 +9,14 @@
   --ink: #0f1022;
   --bg: #0f1022;
   --surface: #181a33;
-  --surface-2: #23264a;
-  --line: #2f3363;
+  --surface-2: rgba(255, 255, 255, .09);  /* posé sur le verre : reste translucide */
+  --line: rgba(255, 255, 255, .14);
   --text: #f2f2fb;
-  --muted: #a3a6c9;
+  --muted: #c9cbe6;
+  /* Fond d'écran (étape 133) : deux taches floues sur une base sombre. Les fonds de la boutique les changent. */
+  --w0: #1a1f2c;
+  --w1: #55657f;
+  --w2: #3a4660;
   --accent: #6a48f5;      /* violet d'action : boutons principaux */
   --accent-press: #5836e6;
   --accent-text: #ffffff;
@@ -681,7 +685,8 @@ body.in-workout .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
    Le mouvement répond aux gestes : on appuie, ça s'enfonce ; on progresse, l'anneau se remplit.
    ===================================================================== */
 html { font-synthesis: none; }
-body { background: radial-gradient(120% 60% at 50% -10%, #1d1f45 0%, var(--bg) 60%) fixed, var(--bg); }
+html { background: #08080f; }
+body { background: transparent; }
 
 /* Chiffres et titres : condensés, chasse fixe pour les chiffres */
 .wo-clock, .stepval, .stepbtn, .tile-value, .tatami-value, .level-value, .challenge-count,
@@ -2370,3 +2375,35 @@ dialog.quit-dlg::backdrop { background: rgba(5, 5, 15, .7); }
 .jjb-links h2 + .link-item { border-top: 0; }
 /* Profil : groupes de force pas encore évalués, repliés. */
 .level-more > summary { color: var(--muted); cursor: pointer; padding: 10px 0; border-top: 1px solid var(--surface-2); }
+
+/* Étape 133 : design en verre. Un fond d'écran flou, et tout ce qui est posé dessus en verre teinté. */
+body::before {
+  content: ""; position: fixed; inset: -10%; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(45% 32% at 20% 12%, var(--w1) 0%, transparent 70%),
+    radial-gradient(40% 30% at 85% 60%, var(--w2) 0%, transparent 70%),
+    radial-gradient(70% 60% at 50% 50%, var(--w0) 0%, #08080f 100%);
+  filter: blur(30px);
+}
+.card, .place-tile {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .02)), rgba(8, 10, 20, .4);
+  -webkit-backdrop-filter: blur(26px) saturate(160%); backdrop-filter: blur(26px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, .16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 10px 30px rgba(4, 4, 12, .35);
+}
+.card .card, .card .place-tile { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14); }
+.btn:not(.btn-primary), .chip, .tool-btn {
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-color: rgba(255, 255, 255, .14);
+}
+.btn-primary { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 10px 28px color-mix(in srgb, var(--accent) 40%, transparent); }
+.topbar { background: color-mix(in srgb, var(--w0) 55%, transparent); }
+/* La barre du bas flotte, comme une pilule de verre. */
+.bottomnav {
+  left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
+  height: var(--nav-h); padding-bottom: 0;
+  border-radius: 30px; border: 1px solid rgba(255, 255, 255, .16);
+  background: color-mix(in srgb, var(--w0) 82%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 12px 34px rgba(4, 4, 12, .5);
+}

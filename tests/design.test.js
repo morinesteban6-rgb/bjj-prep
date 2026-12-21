@@ -135,3 +135,21 @@ test('aucun id HTML en double dans index.html', () => {
   const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
   assert.deepStrictEqual(dup, []);
 });
+
+// Étape 133 : design en verre. Les cartes sont du verre teinté posé sur un fond d'écran flou.
+// Pire cas de lisibilité : la carte posée sur la tache la plus claire du fond (--w1).
+const mixHex = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+const glassOver = (w) => mixHex(mixHex(w, '#080a14', 0.4), '#ffffff', 0.08);
+
+test('verre : fond d\'écran gris par défaut, cartes en verre lisibles', () => {
+  const v = cssVars();
+  for (const k of ['w0', 'w1', 'w2']) assert.match(v[k] || '', /^#[0-9a-f]{6}$/i, `--${k}`);
+  assert.strictEqual(v.w1.toLowerCase(), '#55657f', 'le gris choisi');
+  const css = read('styles.css');
+  assert.match(css, /body::before\s*\{[^}]*var\(--w1\)/, 'fond d\'écran en taches floues');
+  assert.match(css, /\.card[^{]*\{[^}]*backdrop-filter/, 'cartes en verre dépoli');
+  assert.match(css, /rgba\(8, 10, 20, \.4\)/, 'verre teinté sombre (base de la lisibilité)');
+  const bg = glassOver(v.w1);
+  assert.ok(contrast(v.text, bg) >= 7, `texte sur verre : ${contrast(v.text, bg).toFixed(2)}`);
+  assert.ok(contrast(v.muted, bg) >= 4.5, `texte secondaire sur verre : ${contrast(v.muted, bg).toFixed(2)}`);
+});
