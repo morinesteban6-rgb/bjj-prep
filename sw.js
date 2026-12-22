@@ -2,6 +2,10 @@
 // À chaque nouvelle version de l'appli, changer CACHE pour forcer la mise à jour.
 const CACHE = 'bjj-prep-v0.137.0';
 
+// Les planches du perso 3D ne changent presque jamais : gardées à part, elles survivent aux mises à jour.
+// Changer ce nom seulement si on refait les images (tools/blender).
+const CACHE_3D = 'bjj-prep-3d-1';
+
 const FILES = [
   './',
   'index.html',
@@ -47,8 +51,8 @@ const FILES = [
   'scan.js',
   'data/ciqual.json',
   'figure.js',
+  'perso3d-data.js',
   'perso3d.js',
-  'exdemo.js',
   'exinfo.js',
   'mascot.js',
   'workout.js',
@@ -80,7 +84,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== CACHE_3D).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -90,6 +94,14 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   // Le serveur des comptes (Supabase) n'est jamais mis en cache : toujours la donnée du moment.
   if (new URL(event.request.url).origin !== self.location.origin) return;
+  if (new URL(event.request.url).pathname.includes('/assets/perso3d/')) {
+    event.respondWith(caches.open(CACHE_3D).then((c) => c.match(event.request)
+      .then((r) => r || fetch(event.request).then((res) => {
+        if (res.ok) c.put(event.request, res.clone());
+        return res;
+      }))));
+    return;
+  }
   event.respondWith(
     fetch(event.request)
       .then((res) => {

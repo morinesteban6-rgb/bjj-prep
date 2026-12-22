@@ -118,6 +118,7 @@
             <h2>Au programme</h2>
             <span class="muted small" id="sessionCount"></span>
           </div>
+          <p class="prog-line" id="programLine" hidden></p>
           <div class="session-list" id="sessionBlocks"></div>
           <div class="session-tools" id="sessionTools">
             <button class="tool-btn" id="addExBtn" type="button"><span class="ico" data-icon="plus"></span>Ajouter</button>
@@ -157,7 +158,6 @@
       <button type="button" class="chip chip-toggle" id="libMine" aria-pressed="true">Seulement ceux qui me conviennent</button>
       <p class="muted small" id="libCount"></p>
       <div class="exlist" id="libList"></div>
-      <p class="credit" id="exDemoCredit"><a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener">Licence</a></p>
     </section>
 
     <section class="view" id="view-workout" data-title="En cours" data-parent="seance" hidden>
@@ -536,6 +536,21 @@
       <button class="btn btn-danger" id="quitDrop" type="button">Quitter sans enregistrer</button>
       <button class="btn btn-ghost" id="quitStay" type="button">Continuer la séance</button>
     </dialog>
+    <dialog id="planDlg" class="ex-picker plan-dlg" aria-labelledby="planTitle">
+      <div class="pick-head">
+        <h2 class="pick-title" id="planTitle">Ta séance</h2>
+        <button class="composer-close" id="planClose" type="button" aria-label="Fermer"><span class="ico" data-icon="fermer"></span></button>
+      </div>
+      <p class="muted small plan-help">Touche un exercice pour y aller. Règle le nombre de séries avec − et +.</p>
+      <ol class="plan-list" id="planList"></ol>
+    </dialog>
+    <dialog id="noteDlg" class="quit-dlg" aria-labelledby="noteTitle">
+      <h2 class="quit-title" id="noteTitle">Ta note</h2>
+      <label class="muted" for="noteText" id="noteFor"></label>
+      <textarea id="noteText" class="note-text" rows="3" maxlength="200" placeholder="Réglage du siège, prise, charge…"></textarea>
+      <button class="btn btn-primary" id="noteSave" type="button">Enregistrer</button>
+      <button class="btn btn-ghost" id="noteCancel" type="button">Annuler</button>
+    </dialog>
     <dialog id="exPicker" class="ex-picker" aria-labelledby="exPickTitle">
       <div class="pick-head">
         <h2 class="pick-title" id="exPickTitle">Ajouter des exercices</h2>
@@ -623,8 +638,8 @@
   <script src="nutritips.js"></script>
   <script src="scan.js"></script>
   <script src="figure.js"></script>
+  <script src="perso3d-data.js"></script>
   <script src="perso3d.js"></script>
-  <script src="exdemo.js"></script>
   <script src="exinfo.js"></script>
   <script src="mascot.js"></script>
   <script src="workout.js"></script>

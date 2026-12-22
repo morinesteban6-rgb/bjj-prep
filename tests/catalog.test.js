@@ -4,7 +4,7 @@ const { loadScripts } = require('./helpers/load');
 
 const J = (x) => JSON.parse(JSON.stringify(x));
 const C = () => loadScripts(['settings.js', 'exercises.js', 'generator.js', 'expicker.js'],
-  ['EXERCISES', 'CATEGORIES', 'OPTIONS', 'sanitizeSettings', 'generateSession', 'catalogFor', 'searchExercises', 'PLACES']);
+  ['EXERCISES', 'CATEGORIES', 'OPTIONS', 'sanitizeSettings', 'generateSession', 'PROGRAM_IDS', 'catalogFor', 'searchExercises', 'PLACES']);
 
 test('le catalogue : ids uniques, catégories connues, gros choix salle et poids du corps', () => {
   const { EXERCISES, CATEGORIES } = C();
@@ -25,11 +25,11 @@ test('la salle est un matériel au choix dans les réglages', () => {
   assert.deepStrictEqual(J(sanitizeSettings({ equipment: ['salle'] }).equipment), ['salle']);
 });
 
-test('le générateur ne tire jamais un exercice du catalogue', () => {
-  const { generateSession, sanitizeSettings, EXERCISES } = C();
+test('le générateur ne tire du catalogue que les machines du programme', () => {
+  const { generateSession, sanitizeSettings, EXERCISES, PROGRAM_IDS } = C();
   const all = ['halteres', 'kettlebell', 'barre', 'banc', 'traction', 'elastiques', 'anneaux', 'corde', 'salle'];
   const s = sanitizeSettings({ equipment: all, level: 'avance', bjjDays: [], prepDays: ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'] });
-  const cat = new Set(EXERCISES.filter((e) => e.catalog).map((e) => e.id));
+  const cat = new Set(EXERCISES.filter((e) => e.catalog && !PROGRAM_IDS.has(e.id)).map((e) => e.id));
   for (let d = 1; d <= 28; d++) {
     for (let sh = 0; sh < 3; sh++) {
       const ses = generateSession(s, new Date(2026, 11, d, 12), sh);

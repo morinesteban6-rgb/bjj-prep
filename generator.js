@@ -15,9 +15,11 @@ const SESSION_TYPES = {
     label: 'Séance complète',
     blocks: [
       ['Échauffement', ['mobilite', 'mobilite']],
+      // L'explosif se fait frais, avant la force ; le grip après, pour ne pas gêner les tirages.
+      ['Puissance', ['puissance']],
       ['Force', ['jambes', 'poussee', 'tirage']],
-      ['Puissance et grip', ['puissance', 'grip']],
-      ['Gainage et finisher', ['gainage', 'cardio']],
+      ['Grip et gainage', ['grip', 'gainage']],
+      ['Finisher', ['cardio']],
     ],
   },
   moderee: {
@@ -168,19 +170,68 @@ function estimateMinutes(blocks) {
   let s = 0;
   for (const b of blocks) {
     for (const it of b.items) {
-      const work = it.seconds || it.reps * 3;
+      const work = (it.seconds || it.reps * 3) * (it.perSide ? 2 : 1);
       s += it.sets * work + Math.max(0, it.sets - 1) * it.rest + 30; // + 30 s pour s'installer
     }
   }
   return Math.max(5, Math.round(s / 60 / 5) * 5);
 }
 
+/* Programme : pour progresser, il faut refaire les mêmes mouvements. Les exercices de force restent donc
+   les mêmes pendant 4 semaines, avec deux séances qui alternent :
+   A = squat, pousser devant soi, tirer du haut ; B = hanches, pousser au-dessus, tirer vers soi. */
+const PROGRAM_WEEKS = 4;
+const PROGRAM_PATTERNS = {
+  jambes: [
+    ['squat_barre', 'squat_goblet', 'squat_bulgare', 'fentes_arriere', 'squat_pdc', 'presse_cuisses', 'hack_squat', 'smith_squat'],
+    ['souleve_terre', 'sdt_roumain', 'pont_fessier', 'nordic', 'copenhague', 'leg_curl_assis', 'leg_curl_allonge'],
+  ],
+  poussee: [
+    ['developpe_couche', 'developpe_halteres', 'pompes', 'pompes_inclinees', 'chest_press'],
+    ['developpe_militaire', 'shoulder_press_machine'],
+  ],
+  tirage: [
+    ['tractions', 'tractions_negatives', 'tirage_vertical'],
+    ['rowing_barre', 'rowing_haltere', 'rowing_inverse', 'face_pull', 'tirage_horizontal'],
+  ],
+};
+const PROGRAM_IDS = new Set(Object.values(PROGRAM_PATTERNS).flat(2));
+
+// Exercices que l'appli peut proposer d'elle-même : pas le catalogue, sauf les machines de force du programme.
+const suggestable = (settings) => availableExercises(settings)
+  .filter((ex) => !ex.stretch && (!ex.catalog || PROGRAM_IDS.has(ex.id)));
+
+// Où on en est : séance A ou B, semaine 1 à 4 du bloc, numéro du bloc.
+function programFor(settings, date) {
+  // Numéro de la semaine (le lundi 5 janvier 1970 commence la semaine 0).
+  const day = Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+  const wk = Math.floor((day - 4) / 7);
+  const week = DAY_KEYS.slice(1).concat('dim');
+  const prep = settings.prepDays || [];
+  const train = week.filter((d) => !settings.bjjDays.includes(d) && (!prep.length || prep.includes(d)));
+  const rank = Math.max(0, train.indexOf(DAY_KEYS[date.getDay()]));
+  // Nombre impair de séances par semaine : on décale d'une semaine à l'autre pour que A et B s'équilibrent.
+  const k = (rank + (train.length % 2 ? wk : 0)) % 2;
+  return { letter: 'AB'[k], pattern: k, week: (wk % PROGRAM_WEEKS) + 1, weeks: PROGRAM_WEEKS, block: Math.floor(wk / PROGRAM_WEEKS) };
+}
+
+// Garde les meilleurs choix pour la force : le bon mouvement, puis avec charge, puis à la hauteur du niveau.
+function programChoices(choices, cat, pattern, level) {
+  let list = choices;
+  const keep = (f) => { const l = list.filter(f); if (l.length) list = l; };
+  keep((ex) => PROGRAM_PATTERNS[cat][pattern].includes(ex.id));
+  keep((ex) => ex.loaded);
+  if (level !== 'debutant') keep((ex) => ex.level !== 'debutant');
+  return list;
+}
+
 function generateSession(settings, date, shuffle = 0) {
   const comp = competitionPhase(settings, date);
   const { type, reason } = withCompetition(sessionTypeFor(settings, date), comp);
   const rand = seededRandom(dateKey(date) + '#' + shuffle);
-  const pool = availableExercises(settings).filter((ex) => !ex.stretch && !ex.catalog);
+  const pool = suggestable(settings);
   const used = new Set();
+  const program = type === 'legere' ? null : programFor(settings, date);
 
   const blocks = [];
   const plan = [...SESSION_TYPES[type].blocks];
@@ -191,7 +242,10 @@ function generateSession(settings, date, shuffle = 0) {
     for (const cat of cats) {
       const choices = pool.filter((ex) => ex.cat === cat && !used.has(ex.id));
       if (!choices.length) continue; // rien de faisable dans cette catégorie : on saute
-      const ex = choices[Math.floor(rand() * choices.length)];
+      // La force suit le programme (sauf « Autre séance ») ; le reste change chaque jour pour varier.
+      const best = program && PROGRAM_PATTERNS[cat] && !shuffle ? programChoices(choices, cat, program.pattern, settings.level) : choices;
+      const draw = best === choices ? rand : seededRandom(`programme#${program.block}#${program.letter}#${cat}`);
+      const ex = best[Math.floor(draw() * best.length)];
       used.add(ex.id);
       items.push({ ex, ...dosageFor(ex, cat, type, settings.level, settings.restPace) });
     }
@@ -206,6 +260,7 @@ function generateSession(settings, date, shuffle = 0) {
     reason,
     blocks,
     minutes: estimateMinutes(blocks),
+    program: shuffle ? null : program,
   };
 }
 
@@ -285,8 +340,8 @@ function swapItem(session, settings, origId, step) {
   if (!cur || !step) return session;
   const inSession = new Set(items.map((it) => it.ex.id));
   inSession.add(origId);
-  const others = availableExercises(settings)
-    .filter((ex) => !ex.stretch && !ex.catalog && ex.cat === cur.ex.cat && (!inSession.has(ex.id) || ex.id === cur.ex.id) && ex.id !== origId)
+  const others = suggestable(settings)
+    .filter((ex) => ex.cat === cur.ex.cat && (!inSession.has(ex.id) || ex.id === cur.ex.id) && ex.id !== origId)
     .sort((a, b) => a.id.localeCompare(b.id));
   const k = step % (others.length + 1); // après le dernier, retour à l'original
   if (!k) return session;

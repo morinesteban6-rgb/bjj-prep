@@ -555,8 +555,6 @@ async function waitForServer(url) {
     // Étape 124 : catalogue salle / poids du corps et choix plein écran.
     assert.ok(await page.evaluate(() => catalogFor('salle', settings).length > catalogFor('pdc', settings).length && catalogFor('pdc', settings).every((e) => !e.equip.length)));
     assert.strictEqual(await page.locator('#exPicker[open]').count(), 0);
-    // Étape 125 : vrais dessins pour les exercices de salle, personnage pour le JJB.
-    assert.deepStrictEqual(await page.evaluate(() => [hasExDemo('developpe_couche'), hasExDemo('sprawls'), EX_DEMO.length >= 50]), [true, false, true]);
     // Étape 130 : objectif et muscles.
     assert.deepStrictEqual(await page.evaluate(() => [!!exGoal('squat_barre'), /Quadriceps/.test(exMuscles('squat_barre')), exMuscles('pigeon')]), [true, true, '']);
     // Étape 132 : interface allégée (réglages repliés, version hors en-tête).
@@ -566,8 +564,8 @@ async function waitForServer(url) {
     // Étape 135 : aperçu des cosmétiques (fiche pour les tenues, essai en vrai pour les fonds d'écran).
     assert.deepStrictEqual(await page.evaluate(() => [previewMode(shopItem('theme_cosmos')), previewMode(shopItem('gi_or')), !!document.getElementById('previewDlg'), !!document.getElementById('previewBar')]), ['app', 'sheet', true, true]);
     assert.strictEqual(await page.evaluate(() => previewCanBuy(shopItem('gi_or'), [], 500, { price: 480 })), 'buy');
-    // Étape 137 : perso 3D animé sur le squat, aux couleurs du joueur.
-    assert.deepStrictEqual(await page.evaluate(() => [hasPerso3d('squat_pdc', null), hasPerso3d('tractions', null), perso3dColors('blanche', null).gi]), [true, false, '#2f66d8']);
+    // Étape 138 : perso 3D animé sur tous les exercices, aux couleurs du joueur.
+    assert.deepStrictEqual(await page.evaluate(() => [EXERCISES.every((e) => hasPerso3d(e.id)), typeof showExDemo, perso3dColors('blanche', null).top]), [true, 'undefined', '#2f66d8']);
     // Étape 126 : quitter en pleine séance avec confirmation.
     assert.deepStrictEqual(await page.evaluate(() => [quitChoices({ items: [{ log: [] }] }).actions.length, !!document.getElementById('quitDlg')]), [2, true]);
     assert.deepStrictEqual(errors, []);

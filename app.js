@@ -680,6 +680,15 @@ function renderSession() {
   session = addItems(session, settings, choice.added);
   for (const b of timeBox.children) b.setAttribute('aria-pressed', Number(b.dataset.value) === (session.type === 'legere' ? 0 : choice.time));
   currentSession = session;
+  const prog = document.getElementById('programLine');
+  prog.hidden = !session.program || !!wo;
+  if (session.program) {
+    const { letter, week, weeks } = session.program;
+    prog.replaceChildren(
+      el('span', 'prog-letter', letter),
+      el('span', 'prog-text', `Séance ${letter} · semaine ${week} sur ${weeks}. ${week === weeks ? 'Dernière semaine : bats tes chiffres !' : 'Mêmes exercices de force chaque semaine, pour voir tes progrès.'}`),
+    );
+  }
 
   document.getElementById('sessionDay').textContent = 'Aujourd\'hui, ' + session.dayName;
   document.getElementById('sessionLabel').textContent = session.label;
@@ -801,13 +810,20 @@ function dosageText(it) {
 function renderSessionItem(it) {
   const d = el('details', 'ex');
   const sum = el('summary');
-  sum.append(el('span', 'ex-name', it.ex.name));
+  sum.append(miniPerso(it.ex.id), el('span', 'ex-name', it.ex.name));
   sum.append(el('span', 'ex-dose', dosageText(it) + (it.ex.loaded ? ' · avec charge' : '')));
   d.append(sum);
   const body = el('div', 'ex-body');
-  const ul = el('ul');
+  // Le mouvement s'anime à l'ouverture, comme dans la bibliothèque.
+  const fig = el('div', 'wo-figure ex-figure');
+  let stop = () => {};
+  d.addEventListener('toggle', () => {
+    stop();
+    stop = d.open ? showExercise(fig, it.ex.id, figureBelt(), figureOutfit()) : () => {};
+  });
+  const ul = el('ol');
   for (const c of it.ex.cues) ul.append(el('li', null, c));
-  body.append(ul, iconEl('p', 'ex-bjj', 'kimono', it.ex.bjj));
+  body.append(fig, exInfoBlock(it.ex.id), ul, iconEl('p', 'ex-bjj', 'kimono', it.ex.bjj));
   const note = loadExNotes()[it.ex.id];
   if (note) sum.append(el('span', 'ex-meta ex-note', 'Ta note : ' + note));
   if (!wo) {
@@ -941,7 +957,6 @@ function toast(text) {
 /* ---------- Démarrage ---------- */
 
 document.getElementById('version').textContent = 'v' + APP_VERSION;
-document.getElementById('exDemoCredit').prepend(EX_DEMO_CREDIT + ' ');
 buildSettings();
 buildLibraryFilters();
 initWorkoutUI();

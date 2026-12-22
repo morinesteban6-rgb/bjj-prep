@@ -14,7 +14,7 @@ unit = lambda v: v / norm(v)
 # ---------- squelette au repos (bras à 45 degrés) ----------
 S45 = math.sqrt(.5)
 ARM = V(S45, 0, -S45)
-SH = V(.188, .01, 1.375)
+SH = V(.200, .01, 1.375)
 EL = SH + ARM * .27
 WR = EL + ARM * .25
 HIP = V(.092, .005, .90)
@@ -36,6 +36,7 @@ BONES = {
     'neck': (V(0, .01, 1.43), V(0, .005, 1.52), FWD, 'chest'),
     'head': (V(0, .005, 1.52), V(0, .005, 1.75), FWD, 'neck'),
     'tail': (V(0, -.13, 1.03), V(0, -.13, .80), FWD, 'pelvis'),
+    'basque': (V(0, .10, .985), V(0, .10, .79), FWD, 'pelvis'),
 }
 for s, m in (('L', lambda v: v), ('R', mir)):
     BONES['uarm' + s] = (m(SH), m(EL), FWD, 'chest')
@@ -109,8 +110,8 @@ def mesher(f, lo, hi, h):
 PROF = np.array([  # z, demi-largeur, demi-profondeur, centre y
     [.70, .214, .172, .006], [.80, .206, .162, .006], [.90, .192, .148, .006],
     [.98, .166, .126, .004], [1.03, .155, .116, .002], [1.10, .158, .117, .0],
-    [1.20, .178, .126, .0], [1.30, .197, .131, .004], [1.37, .186, .110, .010],
-    [1.42, .125, .090, .014], [1.46, .080, .074, .014], [1.52, .066, .066, .012]])
+    [1.20, .186, .130, .0], [1.30, .210, .138, .004], [1.375, .200, .118, .010],
+    [1.42, .166, .100, .014], [1.455, .098, .080, .014], [1.52, .066, .066, .012]])
 BELT_Z = 1.03
 _prof = PchipInterpolator(PROF[:, 0], PROF[:, 1:])
 
@@ -132,7 +133,7 @@ def veste_pleine(p):
     q = p.copy()
     q[:, 0] = np.abs(q[:, 0])
     d = torse(p)
-    bras = smin(cone(q, SH - ARM * .01, EL, .064, .064), cone(q, EL, WR + ARM * .03, .066, .061), .03)
+    bras = smin(cone(q, SH - ARM * .01, EL, .063, .067), cone(q, EL, WR + ARM * .03, .068, .062), .03)
     s = le_long(q, SH, WR)
     az = np.arctan2(q[:, 1] - .01, (q - SH) @ V(S45, 0, S45))
     # plis en anneaux au coude et au bas de manche
@@ -242,9 +243,10 @@ def tete(p):
     q[:, 0] = np.abs(q[:, 0])
     d = ell(p, HC + V(0, .012, .012), (.090, .106, .103))
     d = smin(d, ell(p, HC + V(0, -.022, -.050), (.070, .078, .072)), .05)
-    d = smin(d, ell(p, HC + V(0, -.066, -.098), (.030, .026, .022)), .035)           # menton
+    d = smin(d, ell(q, HC + V(.044, -.030, -.074), (.024, .036, .026)), .030)        # angle de la mâchoire
+    d = smin(d, ell(p, HC + V(0, -.068, -.103), (.036, .026, .021)), .030)           # menton
     d = smax(d, -ell(q, HC + V(.036, -.118, .0), (.026, .022, .019)), .022)          # orbites
-    d = smin(d, cone(p, HC + V(0, -.096, .004), HC + V(0, -.113, -.030), .009, .0135), .016)  # nez
+    d = smin(d, cone(p, HC + V(0, -.096, .010), HC + V(0, -.115, -.030), .0095, .0135), .015)  # nez
     d = smin(d, ell(q, HC + V(.009, -.104, -.034), (.009, .009, .007)), .008)
     d = smin(d, ell(q, HC + V(.045, -.070, -.028), (.022, .020, .018)), .025)        # pommettes
     d = smin(d, ell(p, HC + V(0, -.086, -.057), (.021, .012, .007)), .010)
@@ -262,8 +264,22 @@ def bouche(p):
     return np.maximum(np.maximum(np.abs(tete(p)) - .0011, trait), p[:, 1] - (HC[1] - .05))
 
 
+def barbe(p):
+    """barbe courte : fine couche sur la mâchoire, le menton et la moustache"""
+    q = p - HC
+    x = np.abs(q[:, 0])
+    a = np.arctan2(x, -q[:, 1])
+    haut = np.interp(a, [0, .20, .42, .62, .9, 1.2, 1.45, 1.7], [-.040, -.042, -.050, -.066, -.052, -.030, .012, .02])
+    ep = .0042 * step(.0, .014, haut - q[:, 2]) + .0006
+    d = tete(p) - ep - bruit(p, 190, 4) * .0016 - bruit(p, 420, 9) * .0010
+    d = smax(d, q[:, 2] - haut, .004)
+    d = smax(d, q[:, 1] - .004, .004)                                    # s'arrête devant l'oreille
+    levres = ell(q * V(1, 0, 1), V(0, 0, -.0655), (.031, 1, .0085))       # laisse la bouche visible
+    return smax(d, -levres, .003)
+
+
 def cou(p):
-    d = cone(p, V(0, .018, 1.40), V(0, .012, 1.57), .060, .053)
+    d = cone(p, V(0, .018, 1.40), V(0, .012, 1.57), .069, .060)
     q = p.copy()
     q[:, 0] = np.abs(q[:, 0])
     d = smin(d, cone(q, V(.0, .02, 1.435), V(.075, .02, 1.405), .040, .030), .04)
@@ -302,6 +318,21 @@ def main(p):
     b = a + V(.028, .034, -.006)
     c = b + V(.008, .030, -.003)
     return smin(d, smin(cone(p, a, b, .0145, .0110), cone(p, b, c, .0110, .0088), .005), .012)
+
+
+PRISE = V(0, .078, -.027)       # centre de la prise dans le repère de la main
+
+
+def poing(p):
+    """main fermée autour d'une poignée (axe X local) ; même repère que main()"""
+    d = box(p, V(0, .044, 0), (.040, .046, .0150), .0140)
+    d = smin(d, cone(p, V(0, -.035, 0), V(0, .02, 0), .0265, .026), .02)
+    for x, e in ((.029, 1.0), (.0095, 1.05), (-.010, 1.0), (-.029, .92)):
+        pts = [V(x, .084, .000), V(x, .078 + .034 * e, -.020), V(x, .080, -.054 * e), V(x, .050, -.046)]
+        f = smin(smin(cone(p, pts[0], pts[1], .0112, .0105), cone(p, pts[1], pts[2], .0105, .0098), .004), cone(p, pts[2], pts[3], .0098, .0088), .004)
+        d = smin(d, f, .005)
+    a, b, c = V(.030, .020, -.006), V(.047, .056, -.034), V(.018, .080, -.066)
+    return smin(d, smin(cone(p, a, b, .0150, .0120), cone(p, b, c, .0120, .0100), .005), .010)
 
 
 def pied(p):
@@ -354,13 +385,13 @@ def matiere(nom, coul, rough=.6, sss=0, tissu=0, spec=.4, sheen=0):
     return m
 
 
-TETE = {'tete', 'bouche', 'cheveux', 'blancL', 'blancR', 'irisL', 'irisR', 'refletL', 'refletR', 'sourcilL', 'sourcilR'}
+TETE = {'tete', 'barbe', 'bouche', 'cheveux', 'blancL', 'blancR', 'irisL', 'irisR', 'refletL', 'refletR', 'sourcilL', 'sourcilR', 'paupiereL', 'paupiereR'}
 
 
 def objet(nom, v, t, mat, poids, arm, liss=4):
     if nom in TETE:
         c = HC + V(0, 0, -.09)
-        v = (v - c) * 1.13 + c + V(0, -.004, -.020)
+        v = (v - c) * 1.05 + c + V(0, -.004, -.020)
     me = bpy.data.meshes.new(nom)
     me.from_pydata(v.tolist(), [], t.tolist())
     me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
@@ -417,7 +448,9 @@ def poids_veste(p):
     pv = W['pelvis']
     g = step(-.07, .07, p[:, 0])
     W['thighL'], W['thighR'] = pv * cuisse * g, pv * cuisse * (1 - g)
-    W['pelvis'] = pv * (1 - cuisse)
+    dos = step(.99, .90, p[:, 2]) * step(-.03, .05, p[:, 1]) * (1 - step(.24, .26, q[:, 0]))      # bas de veste, côté dos
+    W['basque'] = pv * (1 - cuisse) * dos
+    W['pelvis'] = pv * (1 - cuisse) * (1 - dos)
     L = p[:, 0] > 0
     for s_, m in (('L', L), ('R', ~L)):
         W['uarm' + s_] = br * np.clip(1 - 2 * av, 0, 1) * m
@@ -496,9 +529,11 @@ def construire(ceint='blanche', h=.004):
     B('pantalon', pantalon, (-.24, -.16, .08), (.24, .18, 1.05), giP, poids_pantalon)
     B('tete', tete, (-.12, -.14, 1.49), (.12, .15, 1.77), peau, 'head', .55, 3)
     B('bouche', bouche, (-.035, -.14, HC[2] - .08), (.035, -.05, HC[2] - .045), matiere('bouche', '#6d2f26', .6), 'head', .22, 1)
+    B('barbe', barbe, (-.12, -.15, 1.49), (.12, .06, 1.68), chv, 'head', .42, 1)
     B('cou', cou, (-.2, -.16, 1.10), (.2, .15, 1.60), peau, poids_cou)
     B('cheveux', cheveux, (-.12, -.14, 1.53), (.12, .15, 1.80), chv, 'head', .5, 2)
 
+    vp_, tp_ = mesher(poing, (-.06, -.07, -.09), (.075, .14, .035), .0022)
     vm_, tm_ = mesher(main, (-.06, -.07, -.05), (.085, .17, .04), .0022)
     for s, sg in (('L', 1), ('R', -1)):
         H, T = BONES['hand' + s][:2]
@@ -509,15 +544,20 @@ def construire(ceint='blanche', h=.004):
         R = np.stack([x, y, z], 1)
         t = tm_ if np.linalg.det(R) > 0 else tm_[:, ::-1]
         objet('main' + s, vm_ @ R.T + H - y * .004, t, peau, lambda p, s=s: {'hand' + s: np.ones(len(p))}, arm, 3)
+        t = tp_ if np.linalg.det(R) > 0 else tp_[:, ::-1]
+        objet('poing' + s, vp_ @ R.T + H - y * .004, t, peau, lambda p, s=s: {'hand' + s: np.ones(len(p))}, arm, 3).hide_render = True
         # yeux et sourcils
         def oeil(nom, c, r, m):
             objet(nom + s, *mesher(lambda p: ell(p, V(c[0] * sg, c[1], c[2]), r), V(c[0] * sg, c[1], c[2]) - np.array(r) * 1.3,
                                    V(c[0] * sg, c[1], c[2]) + np.array(r) * 1.3, min(r) / 5), m, 'head', arm, 1)
-        oeil('blanc', HC + V(.0355, -.0835, .001), (.0185, .0125, .0125), blanc)
-        oeil('iris', HC + V(.0345, -.0925, .001), (.0095, .0052, .0108), noir)
+        oeil('blanc', HC + V(.0355, -.0835, .001), (.0158, .0125, .0098), blanc)
+        oeil('iris', HC + V(.0338, -.0925, .0008), (.0092, .0052, .0095), noir)
+        cp = HC + V(.0355 * sg, -.0830, .0015)     # paupière : regard posé
+        objet('paupiere' + s, *mesher(lambda p: smax(ell(p, cp, (.0178, .0142, .0120)), (cp[2] + .0036 + .10 * np.abs(p[:, 0] - cp[0]) ** 1.0 * 0) - p[:, 2], .001),
+                                      cp - .022, cp + .022, .0011), peau, 'head', arm, 1)
         oeil('reflet', HC + V(.0375 * 1 if sg > 0 else .0315, -.0972, .0055), (.0024, .0012, .0026), blanc)
-        a, b, c = (HC + V(sg * x_, y_, z_) for x_, y_, z_ in ((.018, -.1040, .0270), (.037, -.099, .0305), (.057, -.080, .0225)))
-        objet('sourcil' + s, *mesher(lambda p: smin(cone(p, a, b, .0046, .0046), cone(p, b, c, .0046, .0028), .004),
+        a, b, c = (HC + V(sg * x_, y_, z_) for x_, y_, z_ in ((.017, -.1040, .0225), (.038, -.099, .0280), (.058, -.079, .0215)))
+        objet('sourcil' + s, *mesher(lambda p: smin(cone(p, a, b, .0056, .0056), cone(p, b, c, .0056, .0030), .004),
                                      np.minimum(a, c) - .012, np.maximum(a, c) + .014, .0012), chv, 'head', arm, 2)
     vp, tp = mesher(pied, (AN[0] - .06, AN[1] - .19, -.004), (AN[0] + .065, AN[1] + .085, .20), .0028)
     objet('piedL', vp, tp, peau, poids_pied('L'), arm, 3)
@@ -595,6 +635,7 @@ def poser(arm, P, frame=None):
     c = unit(M['thighL'][1][:, 1] + M['thighR'][1][:, 1])
     a = min(math.atan2(-c[1], -c[2]) + math.radians(5), math.radians(P.get('pan_max', 46)))
     os('tail', suivre('pelvis', BONES['tail'][0]) + V(0, -.006, 0), V(0, -math.sin(a), -math.cos(a)), FWD)
+    os('basque', suivre('pelvis', BONES['basque'][0]), r[0] @ -UP, r[0] @ FWD)
     for n in BONES:
         t, R = M[n]
         m4 = Matrix(np.vstack([np.hstack([R, t[:, None]]), [0, 0, 0, 1]]).tolist())
@@ -657,5 +698,5 @@ def rendre(chemin):
 DEBOUT = {
     'by': .0, 'bz': .893, 'buste': (0, 0, 0, 0, 0),
     'pied': {'pos': (.135, .015, .085), 'ouv': 12},
-    'main': {'pos': (.115, -.03, -.485), 'rel': 1, 'coude': (.12, 1, 0), 'pouce': (0, -1, 0)},
+    'main': {'pos': (.115, -.03, -.485), 'rel': 1, 'coude': (.12, 1, 0), 'pouce': (0, -1, 0), 'monte': -.012},
 }

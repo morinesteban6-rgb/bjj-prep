@@ -759,9 +759,9 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
 .wo-figure { margin: -4px 0 12px; border-radius: var(--radius-s); background: var(--spot) center / 70% 100% no-repeat; }
 .wo-figure .figure { display: block; margin: 0 auto; width: auto; max-width: 100%; height: 25vh; min-height: 130px; max-height: 220px; }
 .wo-figure.has-3d:not([data-bg]) { background: radial-gradient(ellipse at 50% 55%, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 68%); }
-.wo-figure .perso3d { display: block; margin: 0 auto; width: auto; max-width: 100%; height: 34vh; min-height: 170px; max-height: 300px; object-fit: contain; }
-.wo-figure-small .perso3d { height: 22vh; min-height: 130px; }
-.wo-figure-next .perso3d { height: 18vh; min-height: 110px; }
+.wo-figure .perso3d { display: block; margin: 0 auto; width: auto; height: auto; max-width: 100%; max-height: min(38vh, 320px); }
+.wo-figure-small .perso3d { max-height: max(24vh, 140px); }
+.wo-figure-next .perso3d { max-height: max(18vh, 110px); }
 .wo-figure-small .figure { height: 18vh; min-height: 110px; }
 .wo-figure-next { margin: 12px auto 0; width: fit-content; max-width: 100%; }
 .wo-figure-next .figure { height: 14vh; min-height: 90px; }
@@ -2314,19 +2314,6 @@ dialog.ex-picker::backdrop { background: rgba(5, 5, 15, .7); }
 .shop-tab { min-height: 36px; padding: 4px 11px; font-size: .86rem; }
 body.has-fab #view-amis { padding-bottom: 88px; }
 
-/* Étape 125 : vrais dessins des exercices (deux temps côte à côte, celui en cours en avant). */
-.wo-figure.has-exdemo { background: #ecebff; }
-.exdemo { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 8px 6px; }
-.exdemo-step { margin: 0; text-align: center; opacity: .35; transition: opacity .35s ease; }
-.exdemo-step.on { opacity: 1; }
-.exdemo-step img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; max-height: 22vh; object-fit: contain; }
-.exdemo-step figcaption { margin-top: 2px; font-size: .76rem; font-weight: 600; color: #1b1c3a; }
-.wo-figure-small .exdemo-step img { max-height: 15vh; }
-.wo-figure-next .exdemo { width: min(260px, 70vw); }
-.wo-figure-next .exdemo-step img { max-height: 11vh; }
-@media (prefers-reduced-motion: reduce) { .exdemo-step { opacity: 1; } }
-.credit { margin: 14px 2px 0; font-size: .74rem; color: var(--muted); }
-.credit a { color: var(--muted); }
 
 /* Étape 126 : quitter en pleine séance, avec confirmation. */
 .wo-quit { margin-top: 18px; color: var(--muted); }
@@ -2449,3 +2436,79 @@ dialog.preview-dlg::backdrop { background: rgba(5, 5, 15, .6); }
 .preview-bar-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .preview-bar-acts { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; flex: 1 1 100%; }
 .preview-bar .btn { margin: 0; min-height: 40px; padding: 8px 12px; font-size: .88rem; }
+
+/* Étape 140 : onglet Séance. Vignettes 3D, programme sur 4 semaines, séance qu'on mène comme on veut. */
+.mini-perso { flex: none; display: block; width: 56px; height: 56px; border-radius: 14px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.mini-perso canvas { display: block; width: 100%; height: 100%; }
+.session-list .ex summary { display: grid; grid-template-columns: 56px 1fr; column-gap: 14px; align-items: center; }
+.session-list .ex summary .mini-perso { grid-row: 1 / span 2; }
+.session-list .ex summary .ex-name { align-self: end; }
+.session-list .ex summary .ex-dose { align-self: start; }
+.session-list .ex summary .ex-note { grid-column: 2; }
+.ex-body ol, .wo-cues ol { margin: 6px 0 12px; padding-left: 22px; }
+.ex-body ol li, .wo-cues ol li { margin-bottom: 6px; line-height: 1.4; }
+.wo-cues summary { font-weight: 700; color: var(--text); min-height: 44px; display: flex; align-items: center; }
+.wo-cues summary::after { content: "▾"; margin-left: auto; color: var(--muted); }
+.wo-cues[open] summary::after { content: "▴"; }
+.prog-line { display: flex; align-items: center; gap: 12px; margin: 10px 20px 4px; font-size: .92rem; line-height: 1.35; color: var(--muted); }
+.prog-line[hidden] { display: none; }
+.prog-letter { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--accent); color: var(--accent-text); font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; }
+.wo-plan { display: inline-flex; align-items: center; min-height: 44px; margin: -10px 0; padding: 0 12px 0 0; border: 0; background: none; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.wo-plan .ico { color: var(--ring); }
+.wo-plan:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 8px; }
+.wo-block { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wo-tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: var(--radius); overflow: hidden; border: 1px solid rgba(255, 255, 255, .14); }
+.wo-tools .tool-btn { font-size: .82rem; }
+.wo-go { position: sticky; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 3; }
+.btn-row-3 { grid-template-columns: 1fr 1fr 1.3fr; }
+.clock-ring { position: relative; width: 190px; height: 190px; margin: 8px auto; }
+.clock-ring .ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.clock-ring .ring-arc { animation: none; transition: stroke-dashoffset .3s linear; }
+.clock-ring .wo-clock { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 3.6rem; }
+.wo-next-label { margin: 0; color: var(--muted); font-size: .9rem; }
+.wo-next-name { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.5rem; line-height: 1.1; }
+.plan-help { margin: 0 18px 8px; }
+.plan-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; list-style: none; margin: 0; padding: 0 12px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+.plan-row { display: flex; align-items: center; gap: 8px; padding-right: 12px; border-radius: 16px; background: var(--surface); }
+.plan-now { box-shadow: inset 0 0 0 2px var(--ring); }
+.plan-go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.plan-go:disabled { cursor: default; }
+.plan-go:focus-visible, .plan-step:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 12px; }
+.plan-txt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.plan-name { font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.plan-sub { color: var(--muted); font-size: .86rem; }
+.plan-done .mini-perso, .plan-skipped .mini-perso { opacity: .5; }
+.plan-check { color: var(--ok); font-size: 1.4rem; }
+.plan-sets { flex: none; display: flex; gap: 6px; }
+.plan-step { width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; }
+.note-text { width: 100%; padding: 12px; border: 0; border-radius: 12px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; resize: vertical; }
+.pick-cats[hidden] { display: none; }
+.wo-plan::after { content: "▾"; margin-left: 6px; color: var(--muted); }
+.wo-dock {
+  position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 3; padding: 10px; border-radius: 24px;
+  display: flex; flex-direction: column; gap: 10px; border: 1px solid rgba(255, 255, 255, .16);
+  background: color-mix(in srgb, var(--w0) 88%, transparent);
+  -webkit-backdrop-filter: blur(26px) saturate(160%); backdrop-filter: blur(26px) saturate(160%);
+  box-shadow: 0 -6px 30px rgba(4, 4, 12, .45);
+}
+.wo-dock .btn { margin: 0; }
+.wo-dock .steppers-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wo-dock .stepper { padding: 6px 4px 4px; background: rgba(255, 255, 255, .06); border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.wo-dock .stepper-label { margin: 0 0 4px; font-size: .82rem; text-align: center; white-space: nowrap; }
+.wo-dock .stepper-row { grid-template-columns: 42px minmax(0, 1fr) 42px; gap: 4px; }
+.wo-dock .stepbtn { width: 100%; min-width: 0; height: 48px; padding: 0; font-size: 1.4rem; }
+.wo-dock .stepval { width: 100%; min-width: 0; height: 48px; padding: 0; font-size: 1.35rem; }
+@media (max-width: 350px) {
+  .wo-dock .steppers-2 .stepper-row { grid-template-columns: 34px minmax(0, 1fr) 34px; }
+  .wo-dock .stepval { font-size: 1.05rem; }
+  .wo-tools .tool-btn { font-size: .74rem; }
+}
+.wo-work .wo-name { margin: 0; font-size: 1.7rem; }
+.wo-goal { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
+.wo-goal p { margin: 2px 0 0; }
+.wo-goal .wo-target { font-size: 1.25rem; }
+.wo-work .wo-figure .perso3d { max-height: min(34vh, 300px); }
+@media (max-height: 620px) {
+  .wo-dock .btn-big { min-height: 52px; padding: 8px; font-size: 1.1rem; }
+  .wo-dock .stepbtn, .wo-dock .stepval { height: 42px; }
+}

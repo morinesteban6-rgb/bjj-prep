@@ -56,6 +56,42 @@ function lastLoggedSet(exId) {
 
 /* ---------- Démarrer / reprendre ---------- */
 
+function workoutItem(it, block) {
+  return {
+    id: it.ex.id,
+    name: it.ex.name,
+    cat: it.ex.cat,
+    block,
+    mode: it.ex.mode,
+    loaded: !!it.ex.loaded,
+    perSide: !!it.perSide,
+    sets: it.sets,
+    reps: it.reps || null,
+    seconds: it.seconds || null,
+    rest: it.rest,
+    log: [],
+  };
+}
+
+// Progression sans charge : tout réussi la dernière fois = 1 répétition ou 5 secondes de plus (avec un plafond).
+// last : { sets, target, log } de la dernière fois. null si l'objectif ne change pas.
+function raiseTarget(it, last) {
+  if (!last || it.loaded || it.cat === 'mobilite' || !last.target || !last.log) return null;
+  const time = it.mode === 'time';
+  const base = time ? it.seconds : it.reps;
+  const cap = time ? Math.round((base * 1.5) / 5) * 5 : base + 8;
+  const done = last.log.length >= (last.sets || it.sets) && last.log.every((l) => (time ? l.seconds : l.reps) >= last.target);
+  const goal = Math.min(cap, done ? Math.max(base, last.target) + (time ? 5 : 1) : last.target);
+  return goal > base ? goal : null;
+}
+
+function withRaise(it) {
+  const last = lastExerciseEntry(it.id);
+  const goal = raiseTarget(it, last && last.ex);
+  if (goal) { it[it.mode === 'time' ? 'seconds' : 'reps'] = goal; it.raised = goal > last.ex.target; }
+  return it;
+}
+
 function startWorkout(session) {
   comboCount = 0;
   wo = {
@@ -64,25 +100,13 @@ function startWorkout(session) {
     type: session.type,
     label: session.label,
     unit: settings.unit,
-    items: session.blocks.flatMap((b) => b.items.map((it) => ({
-      id: it.ex.id,
-      name: it.ex.name,
-      cat: it.ex.cat,
-      block: b.title,
-      mode: it.ex.mode,
-      loaded: !!it.ex.loaded,
-      perSide: !!it.perSide,
-      sets: it.sets,
-      reps: it.reps || null,
-      seconds: it.seconds || null,
-      rest: it.rest,
-      log: [],
-    }))),
+    items: session.blocks.flatMap((b) => b.items.map((it) => withRaise(workoutItem(it, b.title)))),
     pos: { i: 0, set: 0 },
     phase: 'work',
     endAt: null,
     draft: null,
   };
+  preloadPerso3d(wo.items.map((it) => it.id));
   prepareDraft();
   saveCurrent();
   unlockSound();
@@ -102,7 +126,7 @@ function prepareDraft() {
     if (!prevThisSession) {
       const last = lastExerciseEntry(it.id);
       const ex = last && last.ex;
-      const inc = wo.unit === 'kg' ? 2 : 5;
+      const inc = wo.unit === 'kg' ? (isBarbell(it.id) ? 2.5 : 2) : 5;
       if (ex && last.unit === wo.unit && ex.target && ex.sets && ex.log.length >= ex.sets
           && ex.log.every((l) => l.weight > 0 && l.reps >= ex.target)) {
         weight = Math.max(...ex.log.map((l) => l.weight)) + inc;
@@ -115,11 +139,60 @@ function prepareDraft() {
 
 /* ---------- Avancer dans la séance ---------- */
 
-function nextPos() {
-  const { i, set } = wo.pos;
-  if (set + 1 < wo.items[i].sets) return { i, set: set + 1 };
-  if (i + 1 < wo.items.length) return { i: i + 1, set: 0 };
+// La prochaine série à faire : d'abord l'exercice en cours, puis les suivants, puis ceux remis à plus tard.
+// from = 1 : à partir de l'exercice d'après (passer, plus tard). null quand tout est fait.
+function nextPos(w = wo, from = 0) {
+  const n = w.items.length;
+  for (let k = from; k < n; k++) {
+    const i = (w.pos.i + k) % n;
+    const it = w.items[i];
+    if (!it.skipped && it.log.length < it.sets) return { i, set: it.log.length };
+  }
   return null;
+}
+
+// Aller à une autre série (autre exercice, retour en arrière…) : on repart en phase « à faire ».
+function goTo(pos) {
+  wo.pos = pos;
+  wo.phase = 'work';
+  wo.endAt = null;
+  prepareDraft();
+  saveCurrent();
+  renderWorkout();
+}
+
+// Remplace l'exercice i (machine prise, douleur…). Les séries déjà faites restent : le nouveau prend la suite.
+function replaceItem(w, i, ex, st) {
+  const old = w.items[i];
+  const it = workoutItem({ ex, ...dosageFor(ex, ex.cat, w.type, st.level, st.restPace) }, old.block);
+  const done = old.log.length;
+  if (done) {
+    it.sets = Math.max(1, old.sets - done);
+    old.sets = done;
+    w.items.splice(i + 1, 0, it);
+  } else {
+    w.items.splice(i, 1, it);
+  }
+  w.pos = { i: done ? i + 1 : i, set: 0 };
+  w.last = null;
+  return it;
+}
+
+// Une série de plus ou de moins : jamais sous ce qui est déjà fait, ni sous 1, ni au-dessus de 10.
+function changeSets(it, n) {
+  it.sets = Math.min(10, Math.max(1, it.log.length, it.sets + n));
+  return it.sets;
+}
+
+// Le programme de la séance, ligne par ligne.
+function planRows(w) {
+  return w.items.map((it, i) => {
+    const done = it.log.length;
+    if (it.skipped && !done) return { i, name: it.name, id: it.id, state: 'skipped', text: 'Passé' };
+    if (done >= it.sets || it.skipped) return { i, name: it.name, id: it.id, state: 'done', text: `${done} série${done > 1 ? 's' : ''} faite${done > 1 ? 's' : ''}` };
+    const text = done || i === w.pos.i ? `${done} / ${it.sets} séries` : `${it.sets} × ${targetText(it)}`;
+    return { i, name: it.name, id: it.id, state: i === w.pos.i ? 'now' : 'todo', text };
+  });
 }
 
 function logSet(entry) {
@@ -134,7 +207,8 @@ function logSet(entry) {
   prepareDraft();
   if (it.rest > 0) {
     wo.phase = 'rest';
-    wo.endAt = Date.now() + it.rest * 1000;
+    wo.total = it.rest * 1000;
+    wo.endAt = Date.now() + wo.total;
   } else {
     wo.phase = 'work';
     wo.endAt = null;
@@ -168,14 +242,109 @@ function undoLastSet() {
 
 function skipExercise() {
   wo.last = null;
-  const i = wo.pos.i + 1;
-  if (i >= wo.items.length) return finishWorkout();
-  wo.pos = { i, set: 0 };
-  wo.phase = 'work';
-  wo.endAt = null;
-  prepareDraft();
-  saveCurrent();
-  renderWorkout();
+  wo.items[wo.pos.i].skipped = true;
+  const next = nextPos();
+  if (!next) return finishWorkout();
+  goTo(next);
+}
+
+// Machine prise : on fait la suite, l'exercice revient à la fin.
+function laterExercise() {
+  const next = nextPos(wo, 1);
+  if (!next) { toast('C\'est le dernier exercice : passe-le ou remplace-le'); return; }
+  const { name } = wo.items[wo.pos.i];
+  goTo(next);
+  toast(`${name} : on y revient à la fin`);
+}
+
+function openReplace() {
+  const it = wo.items[wo.pos.i];
+  const taken = wo.items.map((x) => x.id);
+  // À la salle, tout le matériel est là ; sinon, seulement ce que tu as.
+  const gym = settings.equipment.includes('salle') || wo.items.some((x) => (EXERCISES.find((e) => e.id === x.id) || { equip: [] }).equip.some((g) => g.includes('salle')));
+  const list = (gym ? catalogFor('salle', settings) : availableExercises(settings)).filter((ex) => ex.cat === it.cat && ex.id !== it.id);
+  openExPicker({
+    title: `Remplacer : ${it.name}`,
+    list,
+    taken,
+    single: true,
+    onPick: (id) => {
+      const ex = EXERCISES.find((e) => e.id === id);
+      withRaise(replaceItem(wo, wo.pos.i, ex, settings));
+      preloadPerso3d([id]);
+      goTo(wo.pos);
+      toast(`Remplacé par : ${ex.name}`);
+    },
+  });
+}
+
+/* ---------- Programme de la séance (liste) ---------- */
+
+function renderPlan() {
+  document.getElementById('planList').replaceChildren(...planRows(wo).map((r) => {
+    const li = el('li', `plan-row plan-${r.state}`);
+    const go = el('button', 'plan-go');
+    go.type = 'button';
+    go.dataset.jump = r.i;
+    go.disabled = r.state === 'done';
+    if (r.state === 'now') go.setAttribute('aria-current', 'step');
+    const txt = el('span', 'plan-txt');
+    txt.append(el('span', 'plan-name', r.name), el('span', 'plan-sub', r.text));
+    go.append(miniPerso(r.id), txt);
+    li.append(go);
+    if (r.state === 'done') li.append(iconEl('span', 'plan-check', 'check', ''));
+    else {
+      const sets = el('span', 'plan-sets');
+      for (const [n, sign, label] of [[-1, '−', 'Une série de moins'], [1, '+', 'Une série de plus']]) {
+        const b = el('button', 'plan-step', sign);
+        b.type = 'button';
+        b.dataset.sets = n;
+        b.dataset.i = r.i;
+        b.setAttribute('aria-label', `${label} : ${r.name}`);
+        sets.append(b);
+      }
+      li.append(sets);
+    }
+    return li;
+  }));
+}
+
+function openPlan() {
+  renderPlan();
+  document.getElementById('planDlg').showModal();
+}
+
+function initPlan() {
+  const note = document.getElementById('noteDlg');
+  document.getElementById('noteCancel').addEventListener('click', () => note.close());
+  document.getElementById('noteSave').addEventListener('click', () => {
+    try { setExNote(note.dataset.ex, document.getElementById('noteText').value); } catch { toast('Impossible d\'enregistrer la note'); return; }
+    note.close();
+    if (wo) renderWorkout();
+  });
+  const dlg = document.getElementById('planDlg');
+  document.getElementById('planClose').addEventListener('click', () => dlg.close());
+  document.getElementById('planList').addEventListener('click', (e) => {
+    if (!wo) return;
+    const s = e.target.closest('[data-sets]');
+    if (s) {
+      changeSets(wo.items[Number(s.dataset.i)], Number(s.dataset.sets));
+      saveCurrent();
+      renderPlan();
+      if (!nextPos()) { dlg.close(); finishWorkout(); return; }
+      const head = document.getElementById('woSet');
+      if (head) head.textContent = setText(wo.items[wo.pos.i]);
+      return;
+    }
+    const b = e.target.closest('[data-jump]');
+    if (!b) return;
+    const i = Number(b.dataset.jump);
+    dlg.close();
+    if (i === wo.pos.i && wo.phase !== 'rest') return;
+    delete wo.items[i].skipped;
+    stopTicking();
+    goTo({ i, set: wo.items[i].log.length });
+  });
 }
 
 function finishWorkout() {
@@ -449,10 +618,15 @@ function fmt(sec) {
 const fmtDuration = (sec) => (sec >= 60 ? fmt(sec) : `${Math.ceil(sec)} s`);
 
 function tick() {
-  if (!wo || (wo.phase !== 'rest' && wo.phase !== 'timer')) return;
+  if (!wo || !['rest', 'timer', 'prep'].includes(wo.phase)) return;
   const left = remainingMs();
   const clock = document.getElementById('woClock');
   if (clock) clock.textContent = fmt(left / 1000);
+  updateClockRing(left);
+  // Les 3 dernières secondes s'entendent : pas besoin de regarder l'écran.
+  const sec = Math.ceil(left / 1000);
+  if (left > 0 && sec <= 3 && sec !== lastTickSec) shortBeep();
+  lastTickSec = sec;
 
   // Exercice en durée « par côté » : signal à mi-parcours pour changer de côté.
   if (wo.phase === 'timer' && wo.halfAt && !wo.halfDone && Date.now() >= wo.halfAt) {
@@ -464,7 +638,10 @@ function tick() {
   }
 
   if (left > 0) return;
-  if (wo.phase === 'rest') {
+  if (wo.phase === 'prep') {
+    beep(1);
+    runTimer();
+  } else if (wo.phase === 'rest') {
     beep(2);
     wo.phase = 'work';
     wo.endAt = null;
@@ -477,6 +654,48 @@ function tick() {
   }
 }
 
+let lastTickSec = 0;
+function shortBeep() {
+  if (audioCtx) playNotes([{ f: 660, at: 0, dur: 0.09 }], 'sine', 0.22);
+}
+
+// Anneau autour du chrono : il se vide avec le temps qui reste.
+function updateClockRing(left) {
+  const arc = document.querySelector('#wo .clock-ring .ring-arc');
+  if (!arc || !wo.total) return;
+  const c = Number(arc.getAttribute('stroke-dasharray').split(' ')[0]);
+  arc.setAttribute('stroke-dashoffset', (c * (1 - Math.min(1, left / wo.total))).toFixed(1));
+}
+function clockEl() {
+  const box = el('div', 'clock-ring');
+  box.innerHTML = ringSvg(1, { size: 190, width: 9, track: 'var(--line)', color: wo.phase === 'timer' ? 'var(--ok)' : 'var(--ring)' });
+  const t = el('p', 'wo-clock', fmt(remainingMs() / 1000));
+  t.id = 'woClock';
+  box.append(t);
+  return box;
+}
+
+// Exercice en durée : 5 secondes pour se placer, puis le chrono part tout seul.
+const PREP_SECONDS = 5;
+function prepTimer() {
+  wo.phase = 'prep';
+  wo.total = PREP_SECONDS * 1000;
+  wo.endAt = Date.now() + wo.total;
+  saveCurrent();
+  renderWorkout();
+}
+function runTimer() {
+  const it = wo.items[wo.pos.i];
+  wo.phase = 'timer';
+  wo.total = it.seconds * (it.perSide ? 2 : 1) * 1000;
+  wo.endAt = Date.now() + wo.total;
+  wo.halfAt = it.perSide ? Date.now() + it.seconds * 1000 : null;
+  wo.halfDone = false;
+  wo.timerStart = Date.now();
+  saveCurrent();
+  renderWorkout();
+}
+
 function startTicking() {
   if (!tickTimer) tickTimer = setInterval(tick, 250);
 }
@@ -486,6 +705,9 @@ function stopTicking() {
 }
 
 /* ---------- Affichage ---------- */
+
+// La charge monte du plus petit écart qu'on peut vraiment mettre : 2,5 kg à la barre, 1 kg ailleurs.
+const weightStep = (id) => (wo.unit !== 'kg' ? 5 : isBarbell(id) ? 2.5 : 1);
 
 function stepper(label, field, value, step, unitLabel) {
   const box = el('div', 'stepper');
@@ -547,7 +769,12 @@ function updateElapsed() {
 
 function exerciseHeader(it) {
   const head = el('div', 'wo-head');
-  const line = el('p', 'muted small wo-headline', `Exercice ${wo.pos.i + 1} sur ${wo.items.length} · ${it.block}`);
+  const line = el('div', 'muted small wo-headline');
+  const plan = iconEl('button', 'wo-plan', 'seance', `Exercice ${wo.pos.i + 1} sur ${wo.items.length}`);
+  plan.type = 'button';
+  plan.dataset.act = 'plan';
+  plan.setAttribute('aria-label', `Exercice ${wo.pos.i + 1} sur ${wo.items.length}, voir tout le programme`);
+  line.append(plan, el('span', 'wo-block', it.block));
   const time = el('span', 'wo-elapsed');
   time.id = 'woElapsed';
   time.textContent = elapsedText(Date.now() - wo.startedAt);
@@ -569,15 +796,30 @@ function exNoteEl(id) {
   return wrap;
 }
 
-function cuesFor(id) {
+// Consignes : ouvertes à la première série (le moment où on en a besoin), repliées ensuite.
+function cuesFor(id, open) {
   const ex = EXERCISES.find((e) => e.id === id);
   const d = el('details', 'wo-cues');
-  d.append(el('summary', null, 'Objectif et consignes'));
-  d.append(exInfoBlock(id));
-  const ul = el('ul');
-  for (const c of (ex ? ex.cues : [])) ul.append(el('li', null, c));
-  d.append(ul);
+  d.open = open;
+  d.append(el('summary', null, 'Comment faire'));
+  const ol = el('ol');
+  for (const c of (ex ? ex.cues : [])) ol.append(el('li', null, c));
+  d.append(ol, exInfoBlock(id));
   return d;
+}
+
+const setText = (it) => (it.sets > 1 ? `Série ${wo.pos.set + 1} sur ${it.sets}` : 'Une seule série');
+
+// « La dernière fois : 12, 12, 10 » ou « 3 × 8 à 40 kg ».
+function lastTimeText(it) {
+  const last = lastExerciseEntry(it.id);
+  if (!last || it.cat === 'mobilite') return '';
+  const { log } = last.ex;
+  const val = (l) => (l.seconds ? `${l.seconds} s` : String(l.reps));
+  const same = log.every((l) => val(l) === val(log[0]));
+  const load = it.loaded ? Math.max(0, ...log.map((l) => l.weight || 0)) : 0;
+  const reps = same && log.length > 1 ? `${log.length} × ${val(log[0])}` : log.map(val).join(', ');
+  return `La dernière fois : ${reps}${load ? ` à ${plateNum(load)} ${last.unit || wo.unit}` : ''}`;
 }
 
 function undoButton() {
@@ -702,19 +944,38 @@ function renderWorkout() {
   if (wo.phase === 'rest') {
     const card = el('div', 'card wo-timer');
     card.append(el('p', 'wo-phase', 'Repos'));
-    card.append(el('p', 'wo-clock', fmt(remainingMs() / 1000)));
-    card.lastChild.id = 'woClock';
-    card.append(el('p', 'muted', `Ensuite : ${it.name} · série ${wo.pos.set + 1} sur ${it.sets}`));
+    card.append(clockEl());
+    card.append(el('p', 'wo-next-label', wo.pos.set ? 'Ensuite, même exercice' : 'Ensuite, nouvel exercice'));
+    card.append(el('p', 'wo-next-name', it.name));
+    const load = it.loaded && wo.draft && wo.draft.weight ? ` à ${plateNum(wo.draft.weight)} ${wo.unit}` : '';
+    card.append(el('p', 'muted', `${setText(it)} · ${targetText(it)}${load}`));
     card.append(figurePanel(it.id, 'wo-figure-next'));
     const row = el('div', 'btn-row');
+    const less = el('button', 'btn', '−15 s');
+    less.dataset.act = 'less';
     const more = el('button', 'btn', '+30 s');
     more.dataset.act = 'more';
     const skip = iconEl('button', 'btn btn-primary', 'passer', 'Passer');
     skip.dataset.act = 'skiprest';
-    row.append(more, skip);
+    row.classList.add('btn-row-3');
+    row.append(less, more, skip);
     nodes.push(card, row);
     if (wo.last) nodes.push(undoButton());
     nodes.push(quitButton());
+    root.replaceChildren(...nodes);
+    startTicking();
+    return;
+  }
+
+  if (wo.phase === 'prep') {
+    const card = el('div', 'card wo-timer');
+    card.append(el('p', 'wo-phase', 'Mets-toi en place'), figurePanel(it.id, 'wo-figure-small'), clockEl());
+    card.append(el('p', 'muted', `${it.name} · ${targetText(it)}`));
+    const now = iconEl('button', 'btn btn-primary', 'play', 'Commencer tout de suite');
+    now.dataset.act = 'starttimer';
+    const back = el('button', 'btn btn-ghost', 'Annuler');
+    back.dataset.act = 'skiprest';
+    nodes.push(card, now, back);
     root.replaceChildren(...nodes);
     startTicking();
     return;
@@ -724,8 +985,7 @@ function renderWorkout() {
     const card = el('div', 'card wo-timer');
     card.append(el('p', 'wo-phase', it.name));
     card.append(figurePanel(it.id, 'wo-figure-small'));
-    card.append(el('p', 'wo-clock', fmt(remainingMs() / 1000)));
-    card.lastChild.id = 'woClock';
+    card.append(clockEl());
     const hint = el('p', 'muted', it.perSide ? (wo.halfDone ? 'Deuxième côté' : 'Premier côté') : `Série ${wo.pos.set + 1} sur ${it.sets}`);
     hint.id = 'woHint';
     card.append(hint);
@@ -740,27 +1000,31 @@ function renderWorkout() {
   // Phase « work » : l'exercice et la série à faire.
   stopTicking();
   const card = el('div', 'card wo-work');
-  card.append(figurePanel(it.id));
   card.append(el('p', 'wo-name', it.name));
-  card.append(el('p', 'wo-set', it.sets > 1 ? `Série ${wo.pos.set + 1} sur ${it.sets}` : 'Une seule série'));
-  card.append(el('p', 'wo-target', 'Objectif : ' + targetText(it)));
-  if (it.loaded && !it.log.length) {
-    const last = lastLoggedSet(it.id);
-    if (last && last.weight) {
-      card.append(el('p', 'muted small', `La dernière fois : ${last.reps} × ${last.weight} ${last.unit || wo.unit}`));
-    }
+  const setLine = el('p', 'wo-set', setText(it));
+  setLine.id = 'woSet';
+  const goal = el('div', 'wo-goal');
+  goal.append(setLine, el('p', 'wo-target', 'Objectif : ' + targetText(it)));
+  card.append(goal, figurePanel(it.id));
+  if (!it.log.length) {
+    const text = lastTimeText(it);
+    if (text) card.append(el('p', 'muted small wo-last', text));
+    else if (it.loaded) card.append(el('p', 'muted small wo-last', 'Première fois : prends une charge qui te laisse 2 ou 3 répétitions en réserve. Elle montera toute seule ensuite.'));
     if (wo.draft.suggest) {
-      card.append(iconEl('p', 'suggest', 'historique', `Toutes tes séries réussies la dernière fois : on passe à ${wo.draft.suggest} ${wo.unit}. Ajuste si besoin.`));
+      card.append(iconEl('p', 'suggest', 'historique', `Toutes tes séries réussies la dernière fois : on passe à ${plateNum(wo.draft.suggest)} ${wo.unit}. Ajuste si besoin.`));
     }
   }
-  card.append(exNoteEl(it.id), cuesFor(it.id));
+  if (it.raised && !it.log.length) card.append(iconEl('p', 'suggest', 'historique', `Tout réussi la dernière fois : on monte à ${targetText(it)}.`));
+  card.append(cuesFor(it.id, !it.log.length), exNoteEl(it.id));
   nodes.push(card);
 
   if (it.mode === 'reps') {
-    const inputs = el('div', 'steppers');
+    // Répétitions, charge et « Série faite » restent sous le pouce, même pendant qu'on lit les consignes.
+    const dock = el('div', 'wo-dock');
+    const inputs = el('div', it.loaded ? 'steppers steppers-2' : 'steppers');
     inputs.append(stepper('Répétitions faites', 'reps', wo.draft.reps, 1));
-    if (it.loaded) inputs.append(stepper('Charge', 'weight', wo.draft.weight, wo.unit === 'kg' ? 1 : 5, wo.unit));
-    nodes.push(inputs);
+    if (it.loaded) inputs.append(stepper(`Charge (${wo.unit})`, 'weight', wo.draft.weight, weightStep(it.id)));
+    dock.append(inputs);
     if (isBarbell(it.id)) {
       const plates = el('p', 'muted small center', platesText(wo.draft.weight, wo.unit));
       plates.id = 'woPlates';
@@ -775,21 +1039,29 @@ function renderWorkout() {
     }
     const done = iconEl('button', 'btn btn-primary btn-big', 'check', 'Série faite');
     done.dataset.act = 'done';
-    nodes.push(done);
+    dock.append(done);
+    nodes.push(dock);
   } else {
     const go = iconEl('button', 'btn btn-primary btn-big', 'play', `Lancer ${fmtDuration(it.seconds * (it.perSide ? 2 : 1))}`);
     go.dataset.act = 'starttimer';
+    go.classList.add('wo-go');
     nodes.push(go);
     if (it.perSide) nodes.push(el('p', 'muted small center', 'Un bip à mi-temps pour changer de côté.'));
   }
 
-  const row = el('div', 'btn-row');
-  const skip = iconEl('button', 'btn btn-ghost', 'passer', 'Passer');
-  skip.dataset.act = 'skipex';
-  skip.setAttribute('aria-label', 'Passer l\'exercice');
-  const pause = iconEl('button', 'btn btn-ghost', 'pause', 'Pause');
-  pause.dataset.act = 'pause';
-  row.append(skip, pause);
+  const row = el('div', 'wo-tools');
+  for (const [act, ico, label, aria] of [
+    ['replace', 'melange', 'Remplacer', 'Remplacer cet exercice'],
+    ['later', 'chrono', 'Plus tard', 'Faire cet exercice à la fin'],
+    ['skipex', 'passer', 'Passer', 'Passer l\'exercice'],
+    ['pause', 'pause', 'Pause', 'Mettre la séance en pause'],
+  ]) {
+    const b = iconEl('button', 'tool-btn', ico, label);
+    b.type = 'button';
+    b.dataset.act = act;
+    b.setAttribute('aria-label', aria);
+    row.append(b);
+  }
   nodes.push(row, quitButton());
   root.replaceChildren(...nodes);
   updatePlates();
@@ -822,6 +1094,7 @@ function readDraftInputs() {
 function initWorkoutUI() {
   const root = document.getElementById('wo');
   initQuit();
+  initPlan();
 
   root.addEventListener('click', (e) => {
     if (!wo) return;
@@ -842,10 +1115,11 @@ function initWorkoutUI() {
     const it = wo.items[wo.pos.i];
     switch (btn.dataset.act) {
       case 'note': {
-        const text = prompt(`Ta note pour « ${it.name} » (réglage, prise, charge…) :`, loadExNotes()[it.id] || '');
-        if (text === null) break;
-        try { setExNote(it.id, text); } catch { toast('Impossible d\'enregistrer la note'); break; }
-        renderWorkout();
+        const dlg = document.getElementById('noteDlg');
+        document.getElementById('noteFor').textContent = it.name;
+        document.getElementById('noteText').value = loadExNotes()[it.id] || '';
+        dlg.dataset.ex = it.id;
+        dlg.showModal();
         break;
       }
       case 'feel':
@@ -861,25 +1135,24 @@ function initWorkoutUI() {
         logSet(entry);
         break;
       }
-      case 'starttimer': {
-        const total = it.seconds * (it.perSide ? 2 : 1);
-        wo.phase = 'timer';
-        wo.endAt = Date.now() + total * 1000;
-        wo.halfAt = it.perSide ? Date.now() + it.seconds * 1000 : null;
-        wo.halfDone = false;
-        wo.timerStart = Date.now();
-        saveCurrent();
-        renderWorkout();
+      case 'starttimer':
+        if (wo.phase === 'prep') runTimer();
+        else prepTimer();
         break;
-      }
       case 'stoptimer': {
         const done = Math.round((Date.now() - wo.timerStart) / 1000 / (it.perSide ? 2 : 1));
         setFeedback();
         logSet({ seconds: Math.max(1, Math.min(it.seconds, done)) });
         break;
       }
+      case 'less':
+        wo.endAt = Math.max(Date.now(), wo.endAt - 15000);
+        saveCurrent();
+        tick();
+        break;
       case 'more':
         wo.endAt += 30000;
+        wo.total = Math.max(wo.total || 0, remainingMs());
         saveCurrent();
         tick();
         break;
@@ -894,6 +1167,15 @@ function initWorkoutUI() {
         break;
       case 'skipex':
         skipExercise();
+        break;
+      case 'later':
+        laterExercise();
+        break;
+      case 'replace':
+        openReplace();
+        break;
+      case 'plan':
+        openPlan();
         break;
       case 'pause':
         showView('seance');
