@@ -1,6 +1,6 @@
 // Garde une copie de l'appli dans le téléphone pour qu'elle marche sans internet.
 // À chaque nouvelle version de l'appli, changer CACHE pour forcer la mise à jour.
-const CACHE = 'bjj-prep-v0.140.0';
+const CACHE = 'bjj-prep-v0.140.1';
 
 // Les planches du perso 3D ne changent presque jamais : gardées à part, elles survivent aux mises à jour.
 // Changer ce nom seulement si on refait les images (tools/blender).
