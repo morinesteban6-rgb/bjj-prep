@@ -568,7 +568,7 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [EXERCISES.every((e) => hasPerso3d(e.id)), typeof showExDemo, perso3dColors('blanche', null).top]), [true, 'undefined', '#2f66d8']);
     // Étape 139 : mascotte 3D, toutes les images de l'écran sont composées.
     await page.evaluate(() => showView('profil'));
-    await page.waitForFunction(() => document.querySelector('#heroFigure .mascot image') && !document.querySelector('#heroFigure .mascot image[data-m]'));
+    await page.waitForFunction(() => document.querySelector('#heroFigure .mascot image') && !document.querySelector('#heroFigure .mascot image:not([href])'));
     // Étape 140 : programme de 4 semaines, on peut remplacer ou décaler un exercice.
     assert.deepStrictEqual(await page.evaluate(() => { const g = programFor(settings, new Date()); return [['A', 'B'].includes(g.letter), g.weeks, typeof replaceItem, typeof laterExercise, !!document.getElementById('planDlg')]; }), [true, 4, 'function', 'function', true]);
     // Étape 126 : quitter en pleine séance avec confirmation.

@@ -161,11 +161,10 @@ async function mascotCompose(key) {
 }
 
 function mascotFill() {
-  for (const i of document.querySelectorAll('.mascot image[data-m]')) {
+  for (const i of document.querySelectorAll('.mascot image:not([href])')) {
     const url = mascotDone.get(i.dataset.m);
     if (!url) continue;
     i.setAttribute('href', url);
-    i.removeAttribute('data-m');
   }
 }
 
@@ -181,7 +180,7 @@ function mascotImage(key, box, cls) {
   }
   const [x, y, w, h] = box.map((v) => +v.toFixed(2));
   const at = `x="${x}" y="${y}" width="${w}" height="${h}"`;
-  return `<image class="${cls}" ${at} ${url ? `href="${url}"` : `data-m="${key.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"`}/>`;
+  return `<image class="${cls}" ${at} data-m="${key.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"${url ? ` href="${url}"` : ''}/>`;
 }
 
 // Le personnage. avatar : apparence ; beltId : ceinture ; outfit : tenue ; cadre : 'corps' ou 'buste' (visage de près).

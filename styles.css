@@ -1265,7 +1265,7 @@ body.onboarding { overflow: hidden; }
 /* ---------- Mascotte ---------- */
 .coach-figure .mascot { width: 100%; height: 100%; }
 .mascot image { transition: opacity .25s; }
-.mascot image[data-m] { opacity: 0; }
+.mascot image:not([href]) { opacity: 0; }
 .mascot .m-head { transform-box: fill-box; transform-origin: 48% 78%; animation: m-bob 4.2s ease-in-out infinite; }
 .mascot[data-pose="victoire"] { animation: m-jump 1s ease-in-out infinite; }
 @keyframes m-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(.7px) rotate(-.5deg); } }
