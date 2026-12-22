@@ -646,7 +646,7 @@ function shopCard() {
   plus.setAttribute('aria-label', 'Acheter des pièces');
   purse.append(iconEl('p', 'shop-coins', 'coffre', fmtCoins(coins)), plus);
   head.append(el('h2', null, 'Boutique'), purse);
-  card.append(head, el('p', 'muted small', '1 pièce pour 50 XP gagnés. Les coffres en donnent aussi (un objet déjà possédé rapporte la moitié de son prix). Du commun au légendaire, plus c\'est rare, plus c\'est cher.'));
+  card.append(head, el('p', 'muted small', '1 pièce pour 50 XP. Les coffres en donnent aussi, et un doublon te rend la moitié de son prix.'));
   const tabs = el('div', 'shop-tabs');
   tabs.setAttribute('role', 'tablist');
   for (const [id, label] of SHOP_TABS) {

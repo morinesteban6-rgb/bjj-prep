@@ -46,11 +46,30 @@ function perso3dColors(belt, outfit) {
   };
 }
 
+// Charge une image. Un raté passager (réseau qui coupe, réponse périmée gardée par le téléphone) : on redemande
+// deux fois, avec une adresse différente pour ne pas retomber sur la même réponse. Hors connexion : raté tout de suite.
+const SHEET_RETRY = [300, 900];
+function loadSheet(src) {
+  return new Promise((ok, ko) => {
+    let tries = 0;
+    const go = () => {
+      const img = new Image();
+      img.onload = () => ok(img);
+      img.onerror = () => {
+        if (tries >= SHEET_RETRY.length || navigator.onLine === false) { ko(new Error(src)); return; }
+        setTimeout(go, SHEET_RETRY[tries++]);
+      };
+      img.src = tries ? `${src}?essai=${tries}` : src;
+    };
+    go();
+  });
+}
+
 // Charge d'avance les planches d'une séance : pas d'attente entre deux exercices, même sans réseau à la salle.
 function preloadPerso3d(ids) {
   for (const id of new Set(ids)) {
     if (!hasPerso3d(id)) continue;
-    for (const kind of ['couleur', 'masque']) new Image().src = perso3dSrc(id, kind);
+    for (const kind of ['couleur', 'masque']) loadSheet(perso3dSrc(id, kind)).catch(() => {});
   }
 }
 
@@ -111,13 +130,7 @@ function showPerso3d(box, id, belt, outfit, fallback) {
     };
     raf = requestAnimationFrame(tick);
   }
-  Promise.all(['couleur', 'masque'].map((kind) => new Promise((ok, ko) => {
-    const img = new Image();
-    img.onload = ok;
-    img.onerror = ko;
-    img.src = perso3dSrc(id, kind);
-    sheets[kind] = img;
-  }))).then(start, () => { if (!stopped) { box.classList.remove('has-3d'); fallback(); } });
+  Promise.all(['couleur', 'masque'].map((kind) => loadSheet(perso3dSrc(id, kind)).then((img) => { sheets[kind] = img; }))).then(start, () => { if (!stopped) { box.classList.remove('has-3d'); fallback(); } });
   return () => { stopped = true; cancelAnimationFrame(raf); box.classList.remove('has-3d'); };
 }
 
@@ -136,12 +149,7 @@ const PERSO3D_MINI_COLS = 12;
 let miniSheets = null;
 function loadMiniSheets() {
   if (!miniSheets) {
-    miniSheets = Promise.all(['couleur', 'masque'].map((kind) => new Promise((ok, ko) => {
-      const img = new Image();
-      img.onload = () => ok(img);
-      img.onerror = ko;
-      img.src = `assets/perso3d/vignettes-${kind}.webp`;
-    })));
+    miniSheets = Promise.all(['couleur', 'masque'].map((kind) => loadSheet(`assets/perso3d/vignettes-${kind}.webp`)));
     miniSheets.catch(() => { miniSheets = null; }); // hors connexion : on réessaiera
   }
   return miniSheets;

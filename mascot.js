@@ -76,12 +76,7 @@ const MASCOT_VICTORY = { vic_flex: 'flex', vic_oss: 'oss' };
 const mascotImages = new Map(); // fichier → promesse d'image
 function mascotLayer(name) {
   if (!mascotImages.has(name)) {
-    const p = new Promise((ok, ko) => {
-      const img = new Image();
-      img.onload = () => ok(img);
-      img.onerror = () => ko(new Error(name));
-      img.src = `assets/mascotte/${name}.webp`;
-    });
+    const p = loadSheet(`assets/mascotte/${name}.webp`);
     p.catch(() => mascotImages.delete(name)); // hors connexion : on réessaiera
     mascotImages.set(name, p);
   }

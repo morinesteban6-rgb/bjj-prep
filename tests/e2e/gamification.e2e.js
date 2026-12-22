@@ -169,7 +169,7 @@ async function waitForServer(url) {
     // Échauffement avant le JJB : séance guidée courte
     assert.match(await page.textContent('#warmupBtn'), /Échauffement avant le JJB/);
     // Récup après le JJB : étirements guidés
-    assert.match(await page.textContent('#cooldownBtn'), /Récup après le JJB \(≈ \d+ min\)/);
+    assert.match(await page.textContent('#cooldownBtn'), /Récup après le JJB \(≈ \d+\smin\)/);
 
     // Chrono de rounds : 1 round de 3 min, puis noter dans le carnet
     await page.evaluate(() => { if (document.getElementById('view-seance').hidden && !document.getElementById('view-accueil').hidden) showView('seance'); }); await page.click('#roundsBtn');
@@ -571,6 +571,26 @@ async function waitForServer(url) {
     await page.waitForFunction(() => document.querySelector('#heroFigure .mascot image') && !document.querySelector('#heroFigure .mascot image:not([href])'));
     // Étape 140 : programme de 4 semaines, on peut remplacer ou décaler un exercice.
     assert.deepStrictEqual(await page.evaluate(() => { const g = programFor(settings, new Date()); return [['A', 'B'].includes(g.letter), g.weeks, typeof replaceItem, typeof laterExercise, !!document.getElementById('planDlg')]; }), [true, 4, 'function', 'function', true]);
+    // Étape 141 : les cartes ne se touchent jamais, la bibliothèque a ses images et sa recherche, le prix Premium est visible.
+    for (const v of ['accueil', 'seance', 'ceinture', 'nutrition', 'historique', 'profil', 'jjb', 'rounds', 'reglages']) {
+      const stuck = await page.evaluate((name) => {
+        showView(name);
+        const boxes = [...document.querySelectorAll(`#view-${name} .card`)].filter((c) => c.offsetParent && !c.parentElement.closest('.card')).map((c) => c.getBoundingClientRect());
+        return boxes.slice(1).filter((b, k) => b.top >= boxes[k].bottom - 1 && b.top - boxes[k].bottom < 7).length;
+      }, v);
+      assert.strictEqual(stuck, 0, `cartes collées : ${v}`);
+    }
+    assert.match(await page.evaluate(() => { toast('Essai'); return getComputedStyle(document.getElementById('toast')).backgroundColor; }), /^rgb\(/, 'message court : fond plein');
+    await page.evaluate(() => showView('bibliotheque'));
+    await page.fill('#libSearch', 'SQUAT');
+    assert.ok(await page.evaluate(() => { const n = [...document.querySelectorAll('#libList .lib-ex')]; return n.length > 0 && n.every((x) => /squat/i.test(x.textContent) && x.querySelector('.mini-perso canvas')); }));
+    await page.fill('#libSearch', 'zzz');
+    assert.strictEqual(await page.locator('#libList .pick-empty').count(), 1);
+    await page.fill('#libSearch', '');
+    const prem = await page.evaluate(() => { const k = localStorage.getItem('bjjprep.premium'); localStorage.removeItem('bjjprep.premium'); openPaywall(); return k; });
+    assert.ok(await page.evaluate(() => document.querySelector('.premium-plans').getBoundingClientRect().bottom < document.getElementById('premiumBuy').getBoundingClientRect().top));
+    await page.evaluate((k) => { closePaywall(); if (k) localStorage.setItem('bjjprep.premium', k); }, prem);
+
     // Étape 126 : quitter en pleine séance avec confirmation.
     assert.deepStrictEqual(await page.evaluate(() => [quitChoices({ items: [{ log: [] }] }).actions.length, !!document.getElementById('quitDlg')]), [2, true]);
     assert.deepStrictEqual(errors, []);

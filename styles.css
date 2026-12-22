@@ -2511,3 +2511,51 @@ dialog.preview-dlg::backdrop { background: rgba(5, 5, 15, .6); }
   .wo-dock .btn-big { min-height: 52px; padding: 8px; font-size: 1.1rem; }
   .wo-dock .stepbtn, .wo-dock .stepval { height: 42px; }
 }
+
+/* Étape 141 : tour complet, finitions. Même écart entre les cartes partout, un seul style de carte. */
+#homeBox:not([hidden]), #beltTab, #nutri { display: flex; flex-direction: column; gap: 14px; }
+.set-item + .set-item { margin-top: -6px; }
+/* Pas de flou ici : ces listes peuvent être longues. */
+.ex, .tile, .record-item, .tpl-card {
+  background: linear-gradient(160deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02)), rgba(8, 10, 20, .4);
+  border: 1px solid rgba(255, 255, 255, .13);
+}
+.session-list .ex { background: none; border: 0; border-top: 1px solid var(--surface-2); }
+.tech-card { border: 2px solid var(--frame); }
+.onboard-title, .onboard-tagline, .card h2 { text-wrap: balance; }
+.onboard-grid .onboard-option:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.swatch-lock { display: grid; place-items: center; width: 100%; height: 100%; color: #fff; }
+.swatch-lock .ico { margin: 0; font-size: 1.05rem; padding: 3px; border-radius: 50%; background: rgba(8, 8, 18, .78); }
+.swatch.is-locked { opacity: .8; }
+.swatch.is-locked::after { content: none; }
+.hero-actions #editAvatar { margin: 0; }
+.hero-photo { margin: 6px 0; }
+.session-card .prog-line { margin: 10px 20px 4px; }
+.session-tools .keep-today { margin-top: 0; }
+.chip-tired { border-radius: var(--radius-s); }
+.reminder:not([hidden]) { display: flex; align-items: center; gap: 12px; }
+.reminder .ico { flex: none; margin: 0; }
+.tatami-value { font-size: 1.7rem; white-space: nowrap; }
+.nutri-goals-row.chips { margin-top: 16px; grid-template-columns: 1fr 1fr 1.4fr; }
+.nutri-goals-row .chip { white-space: nowrap; }
+.card .rounds-presets-title { margin: 18px 0 2px; }
+.wo-headline { align-items: center; }
+.wo-headline p { margin: 0; }
+.lib-search { margin: 0; }
+.lib-ex summary { flex-direction: row; align-items: center; gap: 14px; padding: 10px 14px; }
+.lib-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lib-ex .ex-name { font-size: 1.02rem; line-height: 1.25; }
+.lib-ex.ex-off .mini-perso { opacity: .5; }
+#histMore { width: 100%; }
+.lib-ex .ex-name::after, .lib-ex[open] .ex-name::after { content: none; }
+.lib-ex summary::after { content: "▾"; margin-left: auto; color: var(--muted); }
+.lib-ex[open] summary::after { content: "▴"; }
+#libMine { align-self: flex-start; }
+.month-nav .ico { font-size: 1.1rem; }
+.shop-figure { min-height: 146px; }
+/* Rien ne dépasse autour du bouton collé en bas. */
+.premium-sheet #premiumBuy { box-shadow: 0 12px 0 12px var(--bg), 0 -6px 0 6px var(--bg); }
+@media (max-width: 360px) { .nutri-goals-row.chips { grid-template-columns: repeat(3, minmax(0, 1fr)); } .nutri-goals-row .chip { white-space: normal; } }
+/* Le message court passe par-dessus le contenu : fond plein, et toute la largeur avant de passer à la ligne. */
+.xp-tip { background: #2c2f4d; }
+.toast { background: #2c2f4d; width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; text-align: center; border-radius: 22px; }

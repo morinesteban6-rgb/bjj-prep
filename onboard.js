@@ -135,7 +135,7 @@ function avatarPicker() {
       b.dataset.avatarId = o.id;
       if (o.color) { b.style.setProperty('--sw', o.color); b.setAttribute('aria-label', o.name); }
       // Couleur rare pas encore achetée : cadenas, à débloquer dans la boutique.
-      if (o.price && !owned.includes(o.id)) { b.classList.add('is-locked'); b.dataset.price = o.price; b.setAttribute('aria-label', `${o.name} : ${o.price} pièces dans la boutique`); }
+      if (o.price && !owned.includes(o.id)) { b.classList.add('is-locked'); b.append(iconEl('span', 'swatch-lock', 'cadenas', '')); b.dataset.price = o.price; b.setAttribute('aria-label', `${o.name} : ${o.price} pièces dans la boutique`); }
       b.setAttribute('aria-pressed', a[part] === o.id);
       opts.append(b);
     }

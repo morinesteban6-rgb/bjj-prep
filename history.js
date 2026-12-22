@@ -57,7 +57,7 @@ function bestOf(ex) {
 }
 
 function bestText(b, unit) {
-  if (b.metric.key === 'weight') return `${b.weight} ${unit} × ${b.reps}`;
+  if (b.metric.key === 'weight') return `${String(b.weight).replace('.', ',')} ${unit} × ${b.reps}`;
   if (b.metric.key === 'seconds') return `${b.seconds} s`;
   return `${b.reps} reps`;
 }
@@ -261,7 +261,7 @@ function renderProgressChart(box, readout, table, pts) {
   hi = Math.ceil((hi + span * 0.1) / step) * step;
   const x = (i) => pad.left + (i / (pts.length - 1)) * (W - pad.left - pad.right);
   const y = (v) => pad.top + (1 - (v - lo) / (hi - lo)) * (H - pad.top - pad.bottom);
-  const fmtV = (v) => String(Math.round(v * 10) / 10);
+  const fmtV = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
   const valText = (p) => bestText(p.best, unit);
 
   const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': 'Progression de l\'exercice' });
@@ -546,6 +546,9 @@ function matCountsText(m) {
 // Masque les séances dont le texte ne contient pas la recherche (sans accents ni majuscules).
 const HIST_KINDS = [['tout', 'Tout'], ['prep', 'Prépa'], ['mat', 'JJB'], ['compet', 'Compét']];
 let histKind = 'tout';
+// Les plus récentes d'abord ; le reste vient avec « Voir plus » (une recherche regarde tout).
+const HIST_PAGE = 10;
+let histMax = HIST_PAGE;
 
 function filterSessions(query) {
   const q = techniqueKey(query || '');
@@ -556,8 +559,14 @@ function filterSessions(query) {
     for (const btn of item.querySelectorAll('button')) text = text.replace(btn.textContent, ' ');
     const kinds = item.dataset.kind.split(' ');
     item.hidden = (Boolean(q) && !techniqueKey(text).includes(q)) || (histKind !== 'tout' && !kinds.includes(histKind));
-    if (!item.hidden) shown++;
+    if (item.hidden) continue;
+    shown++;
+    if (!q && shown > histMax) item.hidden = true;
   }
+  const more = document.getElementById('histMore');
+  const left = q ? 0 : Math.max(0, shown - histMax);
+  more.hidden = !left;
+  more.textContent = `Voir plus (${left})`;
   for (const b of document.getElementById('histKinds').children) b.setAttribute('aria-pressed', b.dataset.kind === histKind);
   document.getElementById('histSearchEmpty').hidden = (!q && histKind === 'tout') || shown > 0;
 }
@@ -632,6 +641,10 @@ function initHistoryUI() {
   document.getElementById('monthPrev').addEventListener('click', () => { monthOffset--; renderHistory(); });
   document.getElementById('yearShare').addEventListener('click', shareYear);
   document.getElementById('monthNext').addEventListener('click', () => { if (monthOffset < 0) monthOffset++; renderHistory(); });
+  document.getElementById('histMore').addEventListener('click', () => {
+    histMax += 20;
+    filterSessions(document.getElementById('histSearch').value);
+  });
   document.getElementById('histSearch').addEventListener('input', (e) => filterSessions(e.target.value));
   const kinds = document.getElementById('histKinds');
   for (const [kind, label] of HIST_KINDS) {

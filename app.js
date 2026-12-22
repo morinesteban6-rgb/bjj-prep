@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.140.1';
+const APP_VERSION = '0.141.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -270,7 +270,7 @@ function renderSummary() {
   const equip = labelsOf('equipment');
   const zones = labelsOf('sensitiveZones');
   const rows = [
-    ['kimono', 'BJJ', days.length ? days.join(', ') : 'aucun jour choisi'],
+    ['kimono', 'JJB', days.length ? days.join(', ') : 'aucun jour choisi'],
     ...(settings.prepDays.length ? [['force', 'Prépa', labelsOf('prepDays').join(', ')]] : []),
     ['seance', 'Matériel', equip.length ? equip.join(', ') : 'poids du corps'],
     ['stats', 'Niveau', labelsOf('level')[0].split(' — ')[0]],
@@ -318,6 +318,7 @@ function buildLibraryFilters() {
     libCat = b.dataset.cat;
     renderLibrary();
   });
+  document.getElementById('libSearch').addEventListener('input', renderLibrary);
   document.getElementById('libMine').addEventListener('click', (e) => {
     const b = e.currentTarget;
     b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
@@ -367,13 +368,13 @@ function renderLibrary() {
   const items = [];
   const facts = exerciseFacts(loadHistory());
   const notes = loadExNotes();
-  for (const ex of EXERCISES) {
-    if (libCat !== 'tout' && ex.cat !== libCat) continue;
+  for (const ex of searchExercises(EXERCISES, document.getElementById('libSearch').value, libCat)) {
     const issues = exerciseIssues(ex, settings);
     if (mineOnly && issues.length) { hidden++; continue; }
     shown++;
     items.push(renderExercise(ex, issues, facts.get(ex.id), notes[ex.id]));
   }
+  if (!items.length) items.push(el('p', 'muted center pick-empty', hidden ? 'Rien qui te convient ici. Décoche le filtre pour tout voir.' : 'Aucun exercice ne correspond. Essaie un autre mot.'));
   list.replaceChildren(...items);
   let count = shown + (shown > 1 ? ' exercices' : ' exercice');
   if (hidden) count += ` · ${hidden} masqué${hidden > 1 ? 's' : ''} (matériel, niveau, zones à ménager ou exclus)`;
@@ -392,15 +393,13 @@ document.getElementById('libList').addEventListener('click', (e) => {
 });
 
 function renderExercise(ex, issues, fact, note) {
-  const d = el('details', 'ex' + (issues.length ? ' ex-off' : ''));
+  const d = el('details', 'ex lib-ex' + (issues.length ? ' ex-off' : ''));
   const sum = el('summary');
   const cat = CATEGORIES.find(([k]) => k === ex.cat);
-  sum.append(el('span', 'ex-name', ex.name));
-  const equip = ex.equip.length
-    ? ex.equip.map((g) => g.map((i) => labelFor('equipment', i)).join(' ou ')).join(' + ')
-    : 'Poids du corps';
-  sum.append(iconEl('span', 'ex-meta', cat[2], `${cat[1]} · ${equip} · ${ex.mode === 'time' ? 'durée' : 'répétitions'}`));
-  for (const i of issues) sum.append(el('span', 'ex-issue', issueText(i)));
+  const txt = el('span', 'lib-txt');
+  txt.append(el('span', 'ex-name', ex.name), el('span', 'ex-meta', `${cat[1]} · ${equipText(ex)}`));
+  for (const i of issues) txt.append(el('span', 'ex-issue', issueText(i)));
+  sum.append(miniPerso(ex.id), txt);
   d.append(sum);
 
   const body = el('div', 'ex-body');
@@ -628,7 +627,7 @@ function renderQuickButtons() {
   for (const [id, gen, text] of QUICK_SESSIONS) {
     const btn = document.getElementById(id);
     btn.hidden = !settings.configured || !!wo;
-    if (!btn.hidden) setIconText(btn, 'mobilite', `${text} (≈ ${gen(settings, new Date()).minutes} min)`);
+    if (!btn.hidden) setIconText(btn, 'mobilite', `${text} (≈ ${gen(settings, new Date()).minutes}\u00a0min)`);
   }
 }
 for (const [id, gen] of QUICK_SESSIONS) {
@@ -815,7 +814,7 @@ function renderSessionItem(it) {
   const d = el('details', 'ex');
   const sum = el('summary');
   sum.append(miniPerso(it.ex.id), el('span', 'ex-name', it.ex.name));
-  sum.append(el('span', 'ex-dose', dosageText(it) + (it.ex.loaded ? ' · avec charge' : '')));
+  sum.append(el('span', 'ex-dose', dosageText(it)));
   d.append(sum);
   const body = el('div', 'ex-body');
   // Le mouvement s'anime à l'ouverture, comme dans la bibliothèque.
@@ -959,7 +958,7 @@ function toast(text) {
   el.textContent = text;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 1200);
+  toastTimer = setTimeout(() => el.classList.remove('show'), Math.max(1500, text.length * 55)); // le temps de lire
 }
 
 /* ---------- Démarrage ---------- */

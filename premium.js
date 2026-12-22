@@ -236,8 +236,8 @@ function renderPaywall() {
   restore.id = 'premiumRestore';
   const legal = el('p', 'muted small legal-links');
   legal.innerHTML = '<a href="cgv.html">Conditions de vente</a> · <a href="confidentialite.html">Politique de confidentialité</a>';
-  const nodes = [head, intro, list];
-  if (!isPremium()) nodes.push(plans, cta, terms, restore);
+  // Le prix se voit tout de suite, avant le tableau : rien ne le cache.
+  const nodes = isPremium() ? [head, intro, list] : [head, intro, plans, list, cta, terms, restore];
   nodes.push(legal);
   sheet.replaceChildren(...nodes);
 }

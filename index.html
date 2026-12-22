@@ -86,11 +86,11 @@
           <button class="btn btn-primary" type="button" data-goto="seance" id="homeGo"><span class="ico" data-icon="play"></span>Voir ma séance</button>
         </div>
         <button class="card review-card" id="reviewCard" data-goto="jjb" hidden><span class="ico" data-icon="kimono"></span><span><strong>À revoir au tatami aujourd'hui</strong><span class="review-list" id="reviewList"></span></span></button>
-        <button class="card reminder" id="backupReminder" data-goto="sauvegarde" hidden><span class="ico" data-icon="sauvegarde"></span><span class="reminder-text"></span> Pense à exporter une sauvegarde.</button>
+        <button class="card reminder" id="backupReminder" data-goto="sauvegarde" hidden><span class="ico" data-icon="sauvegarde"></span><span><span class="reminder-text"></span> Pense à exporter une sauvegarde.</span></button>
       </div>
       <div class="card" id="welcomeCard">
         <p class="big">Bienvenue dans <strong>BJJ Prep</strong>.</p>
-        <p class="muted">Ici apparaîtra ta séance du jour, adaptée à tes jours de BJJ et à ton matériel.</p>
+        <p class="muted">Ici apparaîtra ta séance du jour, adaptée à tes jours de JJB et à ton matériel.</p>
       </div>
       <button class="btn btn-primary" data-goto="reglages" id="gotoSettings">Commencer par mes réglages</button>
     </section>
@@ -155,6 +155,7 @@
     </section>
 
     <section class="view" id="view-bibliotheque" data-title="Exercices" data-parent="seance" hidden>
+      <input class="select lib-search" id="libSearch" type="search" placeholder="Chercher un exercice" aria-label="Chercher un exercice" autocomplete="off">
       <div class="chips chips-filter" id="libCats"></div>
       <button type="button" class="chip chip-toggle" id="libMine" aria-pressed="true">Seulement ceux qui me conviennent</button>
       <p class="muted small" id="libCount"></p>
@@ -214,6 +215,7 @@
         <input class="select hist-search" id="histSearch" type="search" placeholder="Chercher (technique, date…)" aria-label="Chercher dans mes séances" autocomplete="off">
         <p class="muted" id="histSearchEmpty" hidden>Aucune séance ne correspond.</p>
         <div class="exlist" id="histList"></div>
+        <button class="btn btn-small" id="histMore" type="button" hidden></button>
       </div>
     </section>
 
@@ -258,6 +260,16 @@
           <span class="bw-unit">min</span>
         </div>
       </div>
+      <div class="card">
+        <h2>Quel type ?</h2>
+        <div class="chips chips-stack" data-mat="type"></div>
+      </div>
+      <div class="card" id="matResult" hidden>
+        <h2>Résultat</h2>
+        <div class="steppers" id="matResultCounters"></div>
+        <p class="stepper-label">Médaille</p>
+        <div class="chips chips-medal" data-mat="medal"></div>
+      </div>
       <details class="card mat-details" id="matDetails">
         <summary><span class="mat-details-title">Détails</span> <span class="muted" id="matDetailsHint">facultatif</span></summary>
         <div class="steppers" id="matCounters"></div>
@@ -269,16 +281,6 @@
           <div class="chips" id="matReview"></div>
         </div>
       </details>
-      <div class="card">
-        <h2>Quel type ?</h2>
-        <div class="chips chips-stack" data-mat="type"></div>
-      </div>
-      <div class="card" id="matResult" hidden>
-        <h2>Résultat</h2>
-        <div class="steppers" id="matResultCounters"></div>
-        <p class="stepper-label">Médaille</p>
-        <div class="chips chips-medal" data-mat="medal"></div>
-      </div>
       <button class="btn btn-primary btn-big" id="matSave"><span class="ico" data-icon="check"></span><span id="matSaveText">Enregistrer</span></button>
     </section>
 
@@ -287,7 +289,8 @@
         <div class="card">
           <h2>Durée d'un round</h2>
           <div class="chips" data-rounds="roundSec"></div>
-          <p class="stepper-label rounds-presets-title">Comme en compét <span class="muted small">— durée d'un combat adulte (IBJJF)</span></p>
+          <p class="stepper-label rounds-presets-title">Comme en compét</p>
+          <p class="muted small rounds-presets-note">Durée d'un combat adulte (IBJJF).</p>
           <div class="chips chips-belts" id="roundsPresets"></div>
         </div>
         <div class="card">
@@ -339,7 +342,7 @@
     </section>
 
     <section class="view" id="view-techniques" data-title="Mes cartes" data-parent="profil" hidden>
-      <p class="muted small">Chaque technique notée dans tes entraînements devient une carte. Plus tu la travailles, plus elle monte : Rare à 3, Épique à 6, Légendaire à 10. Marque « À revoir » ce que tu veux retravailler.</p>
+      <p class="muted small">Chaque technique notée dans tes entraînements devient une carte. Plus tu la travailles, plus elle monte : Rare à 3, Épique à 6, Légendaire à 10. Marque « À revoir » ce que tu veux retravailler.</p>
       <p class="tech-collection" id="techCollection" hidden></p>
       <p class="muted" id="techEmpty" hidden>Pas encore de technique notée. Écris-les dans les détails d'un entraînement de JJB.</p>
       <div class="exlist" id="techList"></div>
@@ -378,7 +381,7 @@
 
       <h2 class="section-h set-h">Mon planning</h2>
       <details class="card set-item">
-        <summary><span class="set-name">Mes jours de BJJ</span><span class="set-val"></span></summary>
+        <summary><span class="set-name">Mes jours de JJB</span><span class="set-val"></span></summary>
         <div class="set-body">
         <p class="muted small">Les jours où tu vas au tatami. La prépa se placera autour.</p>
         <div class="chips chips-days" data-setting="bjjDays" data-multi></div>

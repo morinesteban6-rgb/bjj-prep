@@ -35,7 +35,7 @@ const SESSION_TYPES = {
     label: 'Séance légère',
     blocks: [
       ['Mobilité', ['mobilite', 'mobilite', 'mobilite']],
-      ['Gainage et mouvements BJJ', ['gainage', 'cardio']],
+      ['Gainage et mouvements JJB', ['gainage', 'cardio']],
     ],
   },
 };
@@ -97,7 +97,7 @@ function sessionTypeFor(settings, date, force = false) {
   if (bjj.includes(today)) {
     return {
       type: 'legere',
-      reason: 'BJJ aujourd\'hui : juste de quoi bouger, avant ou après l\'entraînement. Le repos est aussi une bonne option.',
+      reason: 'JJB aujourd\'hui : juste de quoi bouger, avant ou après l\'entraînement. Le repos est aussi une bonne option.',
     };
   }
   if (!force && !(settings.prepDays || []).length && !trainDays(settings).includes(today)) {
@@ -110,14 +110,14 @@ function sessionTypeFor(settings, date, force = false) {
   if (bjj.includes(tomorrow)) {
     return {
       type: 'moderee',
-      reason: 'BJJ demain : séance modérée, sans grip ni puissance, pour arriver frais au tatami.',
+      reason: 'JJB demain : séance modérée, sans grip ni puissance, pour arriver frais au tatami.',
     };
   }
   return {
     type: 'complete',
     reason: bjj.length
-      ? 'Pas de BJJ aujourd\'hui ni demain : c\'est le bon jour pour une vraie séance.'
-      : 'Aucun jour de BJJ choisi : séance complète.',
+      ? 'Pas de JJB aujourd\'hui ni demain : c\'est le bon jour pour une vraie séance.'
+      : 'Aucun jour de JJB choisi : séance complète.',
   };
 }
 

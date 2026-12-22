@@ -30,7 +30,7 @@ const CATEGORIES = [
   ['grip', 'Grip', 'grip'],
   ['puissance', 'Puissance', 'puissance'],
   ['bras', 'Bras', 'force'],
-  ['cardio', 'Cardio / BJJ', 'cardio'],
+  ['cardio', 'Cardio / JJB', 'cardio'],
 ];
 
 const LEVEL_ORDER = ['debutant', 'intermediaire', 'avance'];
@@ -205,7 +205,7 @@ const EXERCISES = [
     id: 'face_pull', name: 'Tirage élastique au visage', cat: 'tirage',
     equip: [['elastiques']], zones: [], level: 'debutant', mode: 'reps',
     cues: ['Élastique accroché à hauteur des yeux', 'Tire vers le front, coudes hauts', 'Serre les omoplates'],
-    bjj: 'Protège les épaules, très sollicitées au BJJ.',
+    bjj: 'Protège les épaules, très sollicitées au JJB.',
   },
   {
     id: 'rowing_inverse', name: 'Rowing inversé', cat: 'tirage',

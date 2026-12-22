@@ -1,6 +1,6 @@
 // Garde une copie de l'appli dans le téléphone pour qu'elle marche sans internet.
 // À chaque nouvelle version de l'appli, changer CACHE pour forcer la mise à jour.
-const CACHE = 'bjj-prep-v0.140.1';
+const CACHE = 'bjj-prep-v0.141.0';
 
 // Les planches du perso 3D ne changent presque jamais : gardées à part, elles survivent aux mises à jour.
 // Changer ce nom seulement si on refait les images (tools/blender).
@@ -94,12 +94,18 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   // Le serveur des comptes (Supabase) n'est jamais mis en cache : toujours la donnée du moment.
   if (new URL(event.request.url).origin !== self.location.origin) return;
-  if (/\/assets\/(perso3d|mascotte)\//.test(new URL(event.request.url).pathname)) {
-    event.respondWith(caches.open(CACHE_3D).then((c) => c.match(event.request)
-      .then((r) => r || fetch(event.request).then((res) => {
-        if (res.ok) c.put(event.request, res.clone());
-        return res;
-      }))));
+  const { pathname } = new URL(event.request.url);
+  if (/\/assets\/(perso3d|mascotte)\//.test(pathname)) {
+    // Rangées sous leur adresse simple (sans « ?essai= »). Téléphone plein : on affiche quand même, sans garder.
+    const get = async () => {
+      const c = await caches.open(CACHE_3D).catch(() => null);
+      const kept = c && await c.match(pathname).catch(() => null);
+      if (kept) return kept;
+      const res = await fetch(event.request);
+      if (res.ok && c) c.put(pathname, res.clone()).catch(() => {});
+      return res;
+    };
+    event.respondWith(get());
     return;
   }
   event.respondWith(
