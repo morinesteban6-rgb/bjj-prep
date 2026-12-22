@@ -535,7 +535,7 @@ function renderCoach(now) {
   const done = dayStreak(loadHistory(), loadMats(), settings, now).todayDone;
   const box = document.getElementById('coachFigure');
   box.classList.toggle('happy', done);
-  box.innerHTML = myMascot(done ? 'victoire' : 'garde');
+  box.innerHTML = myMascot(done ? 'victoire' : 'garde', 'Ton personnage', 'buste');
 }
 
 // Défi du jour : un coffre à la clé. Pas de défi les jours de repos prévus.

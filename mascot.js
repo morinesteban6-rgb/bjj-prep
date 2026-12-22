@@ -61,7 +61,7 @@ function sanitizeAvatar(v, owned = null) {
 /* ---------- Couches 3D ----------
    Une couche = une image neutre (gris clair) + un masque par zone à teinter, empilés dans un second fichier.
    On compose une image « corps » et une image « tête », gardées en mémoire et partagées entre tous les écrans. */
-const MASCOT_VIEW = { corps: '0 0 168 262', buste: '43 11 82 82' };
+const MASCOT_VIEW = { corps: '0 0 168 262', buste: '49 18 70 70' };
 const MASCOT_U = 262 / 2.12; // unités du dessin par mètre
 // Placement d'une couche : centre (x, z) et taille en mètres → rectangle dans le dessin.
 const mascotRect = (x, z, w, h) => [84 + (x - w / 2) * MASCOT_U, (2.06 - z - h / 2) * MASCOT_U, w * MASCOT_U, h * MASCOT_U];

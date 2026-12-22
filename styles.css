@@ -750,13 +750,13 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
 .comp-card .ico, .reminder .ico, .review-card .ico { color: var(--ring); }
 .comp-card { font-size: 1.35rem; }
 .coach { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 14px; margin: 12px 0 4px; }
-.coach-figure { border-radius: 50%; background: var(--spot); aspect-ratio: 1; display: grid; place-items: end center; overflow: hidden; }
+.coach-figure { border-radius: 50%; background: var(--halo); aspect-ratio: 1; display: grid; place-items: end center; overflow: hidden; }
 .coach-figure .figure { display: block; width: 100%; height: auto; }
 .coach #sessionReason { margin: 0; }
 
 /* Le personnage : un projecteur doux derrière lui pour qu'il ressorte de la nuit */
-:root { --spot: radial-gradient(closest-side, #e9e6ff 0%, #c7c0ff 55%, rgba(157, 134, 255, 0) 100%); }
-.wo-figure { margin: -4px 0 12px; border-radius: var(--radius-s); background: var(--spot) center / 70% 100% no-repeat; }
+:root { --halo: radial-gradient(closest-side, #aaa3dd 0%, #7a72b4 55%, rgba(122, 114, 180, 0) 100%); --spot: radial-gradient(closest-side, #e9e6ff 0%, #c7c0ff 55%, rgba(157, 134, 255, 0) 100%); }
+.wo-figure { margin: -4px 0 12px; border-radius: var(--radius-s); background: var(--halo) center / 70% 100% no-repeat; }
 .wo-figure .figure { display: block; margin: 0 auto; width: auto; max-width: 100%; height: 25vh; min-height: 130px; max-height: 220px; }
 .wo-figure.has-3d:not([data-bg]) { background: radial-gradient(ellipse at 50% 55%, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 68%); }
 .wo-figure .perso3d { display: block; margin: 0 auto; width: auto; height: auto; max-width: 100%; max-height: min(38vh, 320px); }
@@ -829,7 +829,7 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
 .celebrate-ico { width: 76px; height: 76px; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--ring); font-size: 2.4rem; }
 .celebrate-title { font-size: 2.1rem; }
 .celebrate-text { color: var(--muted); }
-.celebrate-figure { margin: 0 auto 14px; width: fit-content; border-radius: 50%; background: var(--spot); padding: 6px 22px 0; }
+.celebrate-figure { margin: 0 auto 14px; width: fit-content; border-radius: 50%; background: var(--halo); padding: 6px 22px 0; }
 .celebrate-figure .figure { display: block; height: min(150px, 18vh); width: auto; }
 .toast { background: var(--surface-2); color: var(--text); border-radius: 999px; font-family: var(--font-text); font-size: 1rem; font-weight: 600; box-shadow: var(--pop); }
 @media (max-height: 620px) {
@@ -921,7 +921,7 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
 .chest-body p { margin: 0; }
 .chest-title { font-family: var(--font-display); font-weight: 800; font-size: 1.45rem; line-height: 1.05; margin-bottom: 4px !important; }
 .chest-btn { grid-column: 1 / -1; width: 100%; white-space: nowrap; gap: 10px; }
-.outfit-figure { margin: 4px auto 10px; width: fit-content; border-radius: var(--radius); background: var(--spot); padding: 4px 22px; }
+.outfit-figure { margin: 4px auto 10px; width: fit-content; border-radius: var(--radius); background: var(--halo); padding: 4px 22px; }
 .outfit-figure .figure { display: block; height: 170px; width: auto; }
 .outfit-card .chips { margin-bottom: 10px; }
 
@@ -1208,7 +1208,7 @@ body.onboarding { overflow: hidden; }
 }
 .friend-sheet[open] { animation: sheet-up .45s var(--ease); }
 .friend-sheet::backdrop { background: rgba(8, 9, 22, .72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.friend-figure { margin: 0 auto 6px; width: fit-content; border-radius: 50%; background: var(--spot); padding: 4px 22px 0; }
+.friend-figure { margin: 0 auto 6px; width: fit-content; border-radius: 50%; background: var(--halo); padding: 4px 22px 0; }
 .friend-figure .figure { display: block; height: min(130px, 16vh); width: auto; }
 .friend-name { margin: 0; text-align: center; font-size: 1.7rem; overflow-wrap: anywhere; }
 .friend-note { text-align: center; margin: 4px 0 0; }
@@ -1263,7 +1263,7 @@ body.onboarding { overflow: hidden; }
 .request-actions .btn { flex: 1 1 0; }
 
 /* ---------- Mascotte ---------- */
-.coach-figure .mascot { width: auto; height: 96%; }
+.coach-figure .mascot { width: 100%; height: 100%; }
 .mascot image { transition: opacity .25s; }
 .mascot image[data-m] { opacity: 0; }
 .mascot .m-head { transform-box: fill-box; transform-origin: 48% 78%; animation: m-bob 4.2s ease-in-out infinite; }
@@ -1272,7 +1272,7 @@ body.onboarding { overflow: hidden; }
 @keyframes m-jump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .mascot .m-head, .mascot[data-pose="victoire"] { animation: none; } }
 .avatar-maker { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
-.avatar-preview { align-self: center; border-radius: 50%; background: var(--spot); padding: 6px 26px 0; }
+.avatar-preview { align-self: center; border-radius: 50%; background: var(--halo); padding: 6px 26px 0; }
 .avatar-preview .mascot { display: block; height: min(190px, 24vh); width: auto; }
 .avatar-label { margin: 0 0 6px; color: var(--muted); font-weight: 700; font-size: .9rem; }
 .avatar-swatches { display: grid; grid-template-columns: repeat(7, minmax(0, 44px)); gap: 6px; }
@@ -1296,8 +1296,8 @@ body.onboarding { overflow: hidden; }
 .shop-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .shop-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px; border-radius: 18px; background: var(--surface-2); }
 .shop-item.is-worn { box-shadow: inset 0 0 0 2px var(--gold); }
-.shop-figure { width: 100%; display: grid; place-items: center; border-radius: 14px; background: var(--spot); }
-.shop-figure .mascot { display: block; height: 128px; width: auto; }
+.shop-figure { width: 100%; display: grid; place-items: center; border-radius: 14px; background: var(--halo); }
+.shop-figure .mascot { display: block; height: 146px; width: auto; }
 .shop-item .shop-name { margin: 0; text-align: center; font-weight: 700; font-size: .9rem; line-height: 1.2; min-height: 2.4em; display: flex; align-items: center; }
 .shop-buy { width: 100%; white-space: nowrap; padding-left: 6px; padding-right: 6px; font-size: .9rem; }
 .shop-buy:disabled { opacity: .5; }
@@ -1372,11 +1372,11 @@ body.onboarding { overflow: hidden; }
 .hero-actions .btn { margin: 0; }
 
 /* ---------- Étape 84 : raretés (lumière derrière l'objet) ---------- */
-[data-rarity="commun"] { --spot: radial-gradient(closest-side, #ffffff 0%, #d9dbea 55%, rgba(217, 219, 234, 0) 100%); --rarity: #f4f4fa; }
-[data-rarity="rare"] { --spot: radial-gradient(closest-side, #e3edff 0%, #78a8ff 55%, rgba(77, 141, 255, 0) 100%); --rarity: #4d8dff; }
-[data-rarity="epique"] { --spot: radial-gradient(closest-side, #f1e6ff 0%, #b88bff 55%, rgba(164, 107, 255, 0) 100%); --rarity: #a46bff; }
-[data-rarity="legendaire"] { --spot: radial-gradient(closest-side, #fff6d9 0%, #f3cf7c 55%, rgba(240, 196, 108, 0) 100%); --rarity: #f0c46c; }
-.hero-figure { background: var(--spot, none) center / 100% 100% no-repeat, var(--surface-2); }
+[data-rarity="commun"] { --halo: radial-gradient(closest-side, #b4b8ce 0%, #7f84a0 55%, rgba(127, 132, 160, 0) 100%); --spot: radial-gradient(closest-side, #ffffff 0%, #d9dbea 55%, rgba(217, 219, 234, 0) 100%); --rarity: #f4f4fa; }
+[data-rarity="rare"] { --halo: radial-gradient(closest-side, #9dc0ff 0%, #4a76c4 55%, rgba(74, 118, 196, 0) 100%); --spot: radial-gradient(closest-side, #e3edff 0%, #78a8ff 55%, rgba(77, 141, 255, 0) 100%); --rarity: #4d8dff; }
+[data-rarity="epique"] { --halo: radial-gradient(closest-side, #c8a9ff 0%, #7a55bd 55%, rgba(122, 85, 189, 0) 100%); --spot: radial-gradient(closest-side, #f1e6ff 0%, #b88bff 55%, rgba(164, 107, 255, 0) 100%); --rarity: #a46bff; }
+[data-rarity="legendaire"] { --halo: radial-gradient(closest-side, #f5d98f 0%, #b48b3a 55%, rgba(180, 139, 58, 0) 100%); --spot: radial-gradient(closest-side, #fff6d9 0%, #f3cf7c 55%, rgba(240, 196, 108, 0) 100%); --rarity: #f0c46c; }
+.hero-figure { background: var(--halo, none) center / 100% 100% no-repeat, var(--surface-2); }
 .hero-figure[data-bg] { background-size: auto; }
 .shop-item[data-rarity] { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--rarity) 45%, transparent); }
 .shop-item[data-rarity="legendaire"] { box-shadow: inset 0 0 0 2px var(--rarity), 0 0 18px color-mix(in srgb, var(--rarity) 30%, transparent); }
@@ -1392,7 +1392,7 @@ body.onboarding { overflow: hidden; }
 .chest-odds { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 6px 0 0; }
 .chest-odds .rarity-tag { margin: 0; font-size: .72rem; }
 .chest-art[data-rarity] .chest-svg { filter: drop-shadow(0 0 18px var(--rarity)) drop-shadow(0 0 6px var(--rarity)); }
-.celebrate-figure[data-rarity] { background: var(--spot); }
+.celebrate-figure[data-rarity] { background: var(--halo); }
 .celebrate-figure[data-rarity="legendaire"] { box-shadow: 0 0 0 3px var(--rarity), 0 0 40px color-mix(in srgb, var(--rarity) 55%, transparent); }
 .profile-tab { position: relative; }
 .tab-dot { position: absolute; top: 8px; right: 12%; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
@@ -1456,7 +1456,7 @@ body.on-home main { padding-top: calc(12px + env(safe-area-inset-top)); }
 .home-me { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 96px; }
 .home-avatar { position: relative; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: manipulation; }
 .avatar-pic { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
-  background: var(--spot, none) center / 140% 140% no-repeat, var(--surface-2); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rarity, var(--ring)) 70%, transparent); }
+  background: var(--halo, none) center / 140% 140% no-repeat, var(--surface-2); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rarity, var(--ring)) 70%, transparent); }
 .avatar-pic .mascot { width: 100%; height: 100%; display: block; }
 .home-avatar:active { transform: scale(.96); }
 .home-xp { width: 100%; }
@@ -2411,7 +2411,7 @@ dialog.preview-dlg {
 }
 dialog.preview-dlg[open] { display: flex; flex-direction: column; gap: 14px; animation: grow-in .3s cubic-bezier(.2, 1.1, .35, 1); }
 dialog.preview-dlg::backdrop { background: rgba(5, 5, 15, .6); }
-.preview-figure { display: grid; place-items: center; min-height: 260px; border-radius: 18px; background: var(--spot); }
+.preview-figure { display: grid; place-items: center; min-height: 260px; border-radius: 18px; background: var(--halo); }
 .preview-figure .mascot { display: block; height: 260px; width: auto; }
 .preview-figure.is-banner { min-height: 0; height: 150px; overflow: hidden; }
 .preview-figure.is-banner > .banner-svg { height: 100%; }

@@ -1,13 +1,13 @@
 """Range les couches rendues (sq/mascotte/final-*.npz) en images légères : assets/mascotte/<couche>.webp et <couche>-masque.webp.
 Masque : étages empilés (un par zone à teinter), la valeur est dans la transparence."""
-import glob, os
+import glob, os, sys
 import numpy as np
 from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__))
 S = D + '/../../assets/mascotte'
 os.makedirs(S, exist_ok=True)
 L = {}
-for f in sorted(glob.glob(D + '/sq/mascotte/final-*.npz'), key=os.path.getmtime):
+for f in sorted(glob.glob(D + '/sq/mascotte/' + (sys.argv[1] if len(sys.argv) > 1 else 'final') + '-*.npz'), key=os.path.getmtime):
     z = np.load(f)
     for k in z.files:
         n, x = k.split('|')
