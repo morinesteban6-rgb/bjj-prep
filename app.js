@@ -224,13 +224,13 @@ function renderCompCard(now) {
   document.getElementById('compText').textContent = days === 0 ? 'Compétition aujourd\'hui. Bon courage !' : `Compétition ${countdownText(days)}`;
 }
 
-const WEEK_TEXT = { complete: 'Prépa complète', moderee: 'Prépa modérée', legere: 'Mobilité' };
+const WEEK_TEXT = { complete: 'Prépa complète', moderee: 'Prépa modérée', legere: 'Récup · mobilité si tu veux' };
 
 // Les 7 prochains jours, avec une coche sur aujourd'hui si quelque chose est déjà fait.
-function renderWeek(now) {
+function renderWeek(now, force = false) {
   const today = dateKey(now);
   const doneToday = loadHistory().some((h) => h.date === today) || loadMats().some((m) => m.date === today);
-  document.getElementById('weekList').replaceChildren(...weekPlan(settings, now).map((d) => {
+  document.getElementById('weekList').replaceChildren(...weekPlan(settings, now, force).map((d) => {
     const li = el('li', d.date === today ? 'week-today' : null);
     const date = parseDay(d.date);
     const name = d.date === today ? 'Auj.' : `${OPTIONS.bjjDays.find(([k]) => k === d.day)[1]} ${date.getDate()}`;
@@ -451,13 +451,14 @@ const TIME_CHOICES = [['0', 'Normal'], ['30', '30 min'], ['20', '20 min']];
 
 // Choix du jour : numéro de tirage (« Autre séance »), temps disponible, fatigue. Repart à zéro chaque jour.
 function todayState(dateStr) {
-  const out = { shuffle: 0, time: 0, tired: false, swaps: {}, added: [] };
+  const out = { shuffle: 0, time: 0, tired: false, force: false, swaps: {}, added: [] };
   try {
     const t = JSON.parse(localStorage.getItem(TODAY_KEY));
     if (t && t.date === dateStr) {
       if (Number.isInteger(t.shuffle)) out.shuffle = t.shuffle;
       if (TIME_CHOICES.some(([v]) => Number(v) === t.time)) out.time = t.time;
       out.tired = t.tired === true;
+      out.force = t.force === true;
       if (Array.isArray(t.added)) out.added = t.added.filter((id) => typeof id === 'string').slice(0, 20);
       if (t.swaps && typeof t.swaps === 'object') {
         for (const [id, n] of Object.entries(t.swaps)) if (Number.isInteger(n) && n > 0) out.swaps[id] = n;
@@ -646,12 +647,15 @@ function renderSession() {
   if (!settings.configured) { box.hidden = true; document.getElementById('homeBox').hidden = true; return; }
   const now = new Date();
   const choice = todayState(dateKey(now));
-  let session = generateSession(settings, now, choice.shuffle);
+  // Toute première séance : une vraie, même si le jour tombe sur une récup.
+  const force = choice.force || !loadHistory().length;
+  let session = generateSession(settings, now, choice.shuffle, force);
   for (const [id, n] of Object.entries(choice.swaps)) session = swapItem(session, settings, id, n);
   const timeBox = document.getElementById('timeChips');
   const tired = document.getElementById('tiredChip');
   timeBox.hidden = session.type === 'legere';
   tired.hidden = session.type === 'legere';
+  document.getElementById('forceBtn').hidden = !session.recup;
   tired.setAttribute('aria-pressed', choice.tired && session.type !== 'legere');
   if (choice.tired && session.type !== 'legere') {
     session = easeSession(session);
@@ -696,7 +700,7 @@ function renderSession() {
   document.getElementById('sessionReason').textContent = session.reason;
   renderCoach(now);
   renderCompCard(now);
-  renderWeek(now);
+  renderWeek(now, force);
 
   const blocks = session.blocks.map((b) => {
     const wrap = el('div', 'block');
@@ -744,7 +748,7 @@ function renderHomeTop() {
     av.classList.remove('has-frame');
     hydrateAvatars(av);
   } else {
-    av.innerHTML = framedAvatar(myMascot('idle', 'Mon profil'), loadChests().frame, { color: BELT_COLORS[b.belt] || BELT_COLORS.blanche, stripes: b.stripes });
+    av.innerHTML = framedAvatar(myMascot('idle', 'Mon profil', 'buste'), loadChests().frame, { color: BELT_COLORS[b.belt] || BELT_COLORS.blanche, stripes: b.stripes });
     av.classList.toggle('has-frame', !!loadChests().frame);
   }
   av.dataset.rarity = bestRarity(loadChests(), myAvatar());
@@ -924,6 +928,10 @@ document.getElementById('keepTodayBtn').addEventListener('click', () => {
   keepAsTemplate(`${currentSession.label} du ${shortDate(currentSession.date)}`, (name) => templateFromSession(currentSession, name));
 });
 
+document.getElementById('forceBtn').addEventListener('click', () => {
+  saveToday(dateKey(new Date()), { force: true, shuffle: 0 });
+  renderSession();
+});
 document.getElementById('tiredChip').addEventListener('click', () => {
   if (wo) return;
   const date = dateKey(new Date());

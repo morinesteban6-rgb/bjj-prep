@@ -1264,14 +1264,13 @@ body.onboarding { overflow: hidden; }
 
 /* ---------- Mascotte ---------- */
 .coach-figure .mascot { width: auto; height: 96%; }
-.mascot .m-head, .mascot .m-eyes { transform-box: fill-box; }
-.mascot .m-head { transform-origin: 50% 100%; animation: m-bob 2.6s ease-in-out infinite; }
-.mascot .m-eyes { transform-origin: center; animation: m-blink 5s infinite; }
+.mascot image { transition: opacity .25s; }
+.mascot image[data-m] { opacity: 0; }
+.mascot .m-head { transform-box: fill-box; transform-origin: 48% 78%; animation: m-bob 4.2s ease-in-out infinite; }
 .mascot[data-pose="victoire"] { animation: m-jump 1s ease-in-out infinite; }
-@keyframes m-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(1.5px) rotate(-1.5deg); } }
-@keyframes m-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes m-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(.7px) rotate(-.5deg); } }
 @keyframes m-jump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .mascot .m-head, .mascot .m-eyes, .mascot[data-pose="victoire"] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mascot .m-head, .mascot[data-pose="victoire"] { animation: none; } }
 .avatar-maker { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .avatar-preview { align-self: center; border-radius: 50%; background: var(--spot); padding: 6px 26px 0; }
 .avatar-preview .mascot { display: block; height: min(190px, 24vh); width: auto; }
@@ -1458,7 +1457,7 @@ body.on-home main { padding-top: calc(12px + env(safe-area-inset-top)); }
 .home-avatar { position: relative; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: manipulation; }
 .avatar-pic { display: block; width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
   background: var(--spot, none) center / 140% 140% no-repeat, var(--surface-2); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--rarity, var(--ring)) 70%, transparent); }
-.avatar-pic .mascot { width: 150%; height: auto; margin: -2px 0 0 -25%; display: block; }
+.avatar-pic .mascot { width: 100%; height: 100%; display: block; }
 .home-avatar:active { transform: scale(.96); }
 .home-xp { width: 100%; }
 .home-bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.06); }

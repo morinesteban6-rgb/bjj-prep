@@ -66,3 +66,13 @@ test('fiche exercice : max estimé et charges en % pour les exercices chargés',
   assert.strictEqual(lb.value, 220);
   assert.deepStrictEqual(JSON.parse(JSON.stringify(lb.loads)), [[90, 200], [80, 175], [70, 155]]);
 });
+
+test('setsText : séries identiques regroupées, sinon le détail', () => {
+  const { setsText } = loadScripts(['settings.js', 'generator.js', 'mat.js', 'weight.js', 'summary.js', 'history.js'], ['setsText']);
+  const x4 = (l) => [l, l, l, l];
+  assert.strictEqual(setsText(x4({ reps: 8, weight: 22.5 }), 'kg'), '4 × 8 à 22,5 kg');
+  assert.strictEqual(setsText(x4({ seconds: 40 }), 'kg'), '4 × 40 s');
+  assert.strictEqual(setsText(x4({ reps: 10 }), 'kg'), '4 × 10');
+  assert.strictEqual(setsText([{ reps: 5, weight: 82.5 }, { reps: 4, weight: 82.5 }], 'kg'), '5×82,5 · 4×82,5 kg');
+  assert.strictEqual(setsText([{ seconds: 45 }], 'kg'), '45 s');
+});

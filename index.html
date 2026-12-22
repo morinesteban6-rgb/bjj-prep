@@ -106,6 +106,7 @@
           </div>
           <div class="chips chips-time" id="timeChips" aria-label="Temps disponible"></div>
           <button class="chip chip-tired" id="tiredChip" type="button" aria-pressed="false">Fatigué aujourd'hui</button>
+          <button class="chip chip-tired" id="forceBtn" type="button" hidden>Faire la force quand même</button>
         </div>
         <div class="card deload-card" id="deloadCard" hidden>
           <p id="deloadText"></p>
@@ -387,7 +388,7 @@
       <details class="card set-item">
         <summary><span class="set-name">Mes jours de prépa</span><span class="set-val"></span></summary>
         <div class="set-body">
-        <p class="muted small">Facultatif. Sans choix, une séance est proposée chaque jour sans BJJ ; sinon les autres jours sont des jours de repos.</p>
+        <p class="muted small">Facultatif. Sans choix, l'appli répartit 2 ou 3 séances de force dans la semaine, avec de la récup entre deux. Si tu choisis, les autres jours sont des jours de repos.</p>
         <div class="chips chips-days" data-setting="prepDays" data-multi></div>
         </div>
       </details>

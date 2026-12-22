@@ -5,7 +5,7 @@ const { loadScripts } = require('./helpers/load');
 const G = () => loadScripts(['settings.js', 'exercises.js', 'generator.js'],
   ['generateSession', 'sessionTypeFor', 'sanitizeSettings', 'competitionPhase', 'daysUntil']);
 
-const base = (extra = {}) => ({ bjjDays: ['lun', 'mer'], equipment: ['halteres', 'traction'], level: 'intermediaire', sensitiveZones: [], unit: 'kg', configured: true, ...extra });
+const base = (extra = {}) => ({ bjjDays: ['lun', 'mer'], prepDays: ['mar', 'jeu', 'ven', 'sam', 'dim'], equipment: ['halteres', 'traction'], level: 'intermediaire', sensitiveZones: [], unit: 'kg', configured: true, ...extra });
 const ven = new Date(2026, 11, 18, 10); // vendredi, pas de BJJ ni le lendemain : séance complète
 
 test('compDate : date valide gardée, le reste rejeté', () => {

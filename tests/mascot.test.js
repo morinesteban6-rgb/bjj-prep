@@ -41,3 +41,33 @@ test('le perso créé à l\'accueil part dans les réglages', () => {
   const s = finishOnboarding({}, { avatar: { skin: 'brun', style: 'long', hair: 'nimporte' } });
   assert.strictEqual([s.avatar.skin, s.avatar.style, s.avatar.hair].join(), 'brun,long,brun');
 });
+
+test('mascotte 3D : chaque coiffure, accessoire et pose a son image, le tout léger', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { AVATAR_STYLES, MASCOT_POSES, MASCOT_VICTORY, mascotBodyRecipe, mascotHeadRecipe, SHOP_ITEMS } = loadScripts(['settings.js', 'figure.js', 'chests.js', 'mascot.js'],
+    ['AVATAR_STYLES', 'MASCOT_POSES', 'MASCOT_VICTORY', 'mascotBodyRecipe', 'mascotHeadRecipe', 'SHOP_ITEMS']);
+  const dir = path.join(__dirname, '..', 'assets', 'mascotte');
+  const need = new Set();
+  const add = (list) => { for (const r of list) { need.add(`${r.file}.webp`); if (r.masked) need.add(`${r.file}-masque.webp`); } };
+  for (const pose of [...Object.values(MASCOT_POSES), ...Object.values(MASCOT_VICTORY)]) for (const nogi of [true, false]) add(mascotBodyRecipe({ pose, nogi, chain: true }));
+  const accs = [null, ...SHOP_ITEMS.filter((i) => i.kind === 'acc').map((i) => i.id)];
+  for (const { id } of AVATAR_STYLES) for (const acc of accs) add(mascotHeadRecipe({ style: id, beard: 'courte', band: '#e4002b', acc }));
+  let total = 0;
+  for (const f of need) total += fs.statSync(path.join(dir, f)).size;
+  assert.ok(total < 3 * 1024 * 1024, Math.round(total / 1024) + ' Ko');
+  // Chaque accessoire de la boutique se voit.
+  for (const acc of accs.filter(Boolean)) {
+    const files = [...mascotHeadRecipe({ style: 'court', acc }), ...mascotBodyRecipe({ pose: 'idle', chain: acc === 'chaine' })].map((r) => r.file);
+    assert.ok(files.includes(acc), acc);
+  }
+});
+
+test('mascotte : barbe au choix, visage de près pour la photo', () => {
+  const { sanitizeAvatar, mascotSvg } = M();
+  assert.strictEqual(sanitizeAvatar({ style: 'court' }).beard, 'courte');
+  assert.strictEqual(sanitizeAvatar({ style: 'long' }).beard, 'sans', 'anciens persos aux cheveux longs');
+  assert.strictEqual(sanitizeAvatar({ style: 'long', beard: 'courte' }).beard, 'courte');
+  assert.notStrictEqual(mascotSvg(null, 'blanche', null, 'idle', 'x', 'buste').match(/viewBox="[^"]+"/)[0], mascotSvg(null, 'blanche', null).match(/viewBox="[^"]+"/)[0]);
+  assert.ok(!mascotSvg(null, 'blanche', { gi: { front: '"><script>' } }).includes('<script'));
+});

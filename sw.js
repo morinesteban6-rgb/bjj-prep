@@ -94,7 +94,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   // Le serveur des comptes (Supabase) n'est jamais mis en cache : toujours la donnée du moment.
   if (new URL(event.request.url).origin !== self.location.origin) return;
-  if (new URL(event.request.url).pathname.includes('/assets/perso3d/')) {
+  if (/\/assets\/(perso3d|mascotte)\//.test(new URL(event.request.url).pathname)) {
     event.respondWith(caches.open(CACHE_3D).then((c) => c.match(event.request)
       .then((r) => r || fetch(event.request).then((res) => {
         if (res.ok) c.put(event.request, res.clone());

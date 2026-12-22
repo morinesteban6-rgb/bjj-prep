@@ -96,9 +96,13 @@ function newRecords(items, unit) {
 }
 
 // Mes records : meilleure performance de chaque exercice (même unité que la dernière fois), triés par nom.
-// Texte des séries d'un exercice : « 5×82,5 · 4×82,5 kg », « 6 · 6 · 5 » ou « 45 s ».
+// Texte des séries d'un exercice : « 4 × 8 à 20 kg » si toutes pareilles, sinon « 5×82,5 · 4×82,5 kg », « 6 · 6 · 5 » ou « 45 s ».
 function setsText(log, unit) {
   const n = (v) => String(v).replace('.', ',');
+  const a = log[0];
+  if (log.length > 1 && log.every((l) => l.reps === a.reps && l.seconds === a.seconds && l.weight === a.weight)) {
+    return `${log.length} × ${a.seconds ? `${a.seconds} s` : a.reps}${a.weight ? ` à ${n(a.weight)} ${unit}` : ''}`;
+  }
   const txt = log.map((l) => (l.seconds ? `${l.seconds} s` : (l.weight ? `${l.reps}×${n(l.weight)}` : `${l.reps}`))).join(' · ');
   return txt + (log.some((l) => l.weight) ? ' ' + unit : '');
 }
@@ -601,8 +605,7 @@ function renderSessionList(history, mats = []) {
     const body = el('div', 'ex-body');
     const ul = el('ul');
     for (const ex of h.exercises || []) {
-      const txt = ex.log.map((l) => l.seconds ? `${l.seconds} s` : (l.weight ? `${l.reps}×${l.weight}` : `${l.reps}`)).join(' · ');
-      ul.append(el('li', null, `${ex.name} : ${txt}${ex.log.some((l) => l.weight) ? ' ' + h.unit : ''}`));
+      ul.append(el('li', null, `${ex.name} : ${setsText(ex.log, h.unit)}`));
     }
     body.append(ul);
     if (h.note) body.append(el('p', 'mat-notes-text', h.note));

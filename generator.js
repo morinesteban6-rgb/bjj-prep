@@ -69,8 +69,28 @@ function dateKey(date) {
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
 }
 
-// Choisit le type de séance selon les jours de BJJ.
-function sessionTypeFor(settings, date) {
+// Jours de force de la semaine. Choisis par le joueur, sinon trouvés par l'appli : 3 au plus (2 avec
+// beaucoup de JJB), jamais deux de suite, et si possible pas la veille d'un JJB.
+const WEEK_DAYS = [...DAY_KEYS.slice(1), 'dim'];
+function trainDays(settings) {
+  const { bjjDays: bjj, prepDays: prep = [] } = settings;
+  const free = WEEK_DAYS.filter((d) => !bjj.includes(d));
+  if (prep.length) return free.filter((d) => prep.includes(d));
+  const next = (d) => WEEK_DAYS[(WEEK_DAYS.indexOf(d) + 1) % 7];
+  const max = bjj.length >= 4 ? 2 : 3;
+  let best = [];
+  let top = 0;
+  for (let mask = 1; mask < 1 << free.length; mask++) {
+    const days = free.filter((d, i) => mask & (1 << i));
+    if (days.length > max || days.some((d) => days.includes(next(d)))) continue;
+    const score = days.length * 10 + days.filter((d) => !bjj.includes(next(d))).length;
+    if (score > top) { top = score; best = days; }
+  }
+  return best;
+}
+
+// Choisit le type de séance selon les jours de BJJ. force : le joueur veut sa séance de force un jour de récup.
+function sessionTypeFor(settings, date, force = false) {
   const today = DAY_KEYS[date.getDay()];
   const tomorrow = DAY_KEYS[(date.getDay() + 1) % 7];
   const bjj = settings.bjjDays;
@@ -78,6 +98,13 @@ function sessionTypeFor(settings, date) {
     return {
       type: 'legere',
       reason: 'BJJ aujourd\'hui : juste de quoi bouger, avant ou après l\'entraînement. Le repos est aussi une bonne option.',
+    };
+  }
+  if (!force && !(settings.prepDays || []).length && !trainDays(settings).includes(today)) {
+    return {
+      type: 'legere',
+      recup: true,
+      reason: 'Jour de récup : tes muscles se renforcent entre deux séances de force. Un peu de mobilité, ou repos.',
     };
   }
   if (bjj.includes(tomorrow)) {
@@ -206,10 +233,10 @@ function programFor(settings, date) {
   // Numéro de la semaine (le lundi 5 janvier 1970 commence la semaine 0).
   const day = Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
   const wk = Math.floor((day - 4) / 7);
-  const week = DAY_KEYS.slice(1).concat('dim');
-  const prep = settings.prepDays || [];
-  const train = week.filter((d) => !settings.bjjDays.includes(d) && (!prep.length || prep.includes(d)));
-  const rank = Math.max(0, train.indexOf(DAY_KEYS[date.getDay()]));
+  const train = trainDays(settings);
+  // Un jour sans force prévue : on prend la prochaine séance de la semaine.
+  const today = WEEK_DAYS.indexOf(DAY_KEYS[date.getDay()]);
+  const rank = Math.max(0, train.findIndex((d) => WEEK_DAYS.indexOf(d) >= today));
   // Nombre impair de séances par semaine : on décale d'une semaine à l'autre pour que A et B s'équilibrent.
   const k = (rank + (train.length % 2 ? wk : 0)) % 2;
   return { letter: 'AB'[k], pattern: k, week: (wk % PROGRAM_WEEKS) + 1, weeks: PROGRAM_WEEKS, block: Math.floor(wk / PROGRAM_WEEKS) };
@@ -225,9 +252,9 @@ function programChoices(choices, cat, pattern, level) {
   return list;
 }
 
-function generateSession(settings, date, shuffle = 0) {
+function generateSession(settings, date, shuffle = 0, force = false) {
   const comp = competitionPhase(settings, date);
-  const { type, reason } = withCompetition(sessionTypeFor(settings, date), comp);
+  const { type, reason, recup = false } = withCompetition(sessionTypeFor(settings, date, force), comp);
   const rand = seededRandom(dateKey(date) + '#' + shuffle);
   const pool = suggestable(settings);
   const used = new Set();
@@ -256,8 +283,9 @@ function generateSession(settings, date, shuffle = 0) {
     date: dateKey(date),
     dayName: DAY_NAMES[date.getDay()],
     type,
-    label: SESSION_TYPES[type].label,
+    label: recup ? 'Récup et mobilité' : SESSION_TYPES[type].label,
     reason,
+    recup,
     blocks,
     minutes: estimateMinutes(blocks),
     program: shuffle ? null : program,
@@ -272,12 +300,12 @@ function isRestDay(settings, date) {
 }
 
 // Les 7 jours à venir (aujourd'hui compris) : JJB prévu, type de prépa conseillé, compétition.
-function weekPlan(settings, from) {
+function weekPlan(settings, from, force = false) {
   const days = [];
   for (let i = 0; i < 7; i++) {
     const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i, 12);
     const day = DAY_KEYS[d.getDay()];
-    const { type } = withCompetition(sessionTypeFor(settings, d), competitionPhase(settings, d));
+    const { type } = withCompetition(sessionTypeFor(settings, d, force && i === 0), competitionPhase(settings, d));
     days.push({ date: dateKey(d), day, bjj: settings.bjjDays.includes(day), type, comp: settings.compDate === dateKey(d), rest: isRestDay(settings, d) });
   }
   return days;

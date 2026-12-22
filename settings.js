@@ -56,7 +56,7 @@ const NUMERIC = ['weeklyGoal'];
 
 const DEFAULT_SETTINGS = {
   bjjDays: [],
-  prepDays: [],        // jours de prépa choisis (vide : tous les jours sans JJB)
+  prepDays: [],        // jours de prépa choisis (vide : l'appli répartit la force sur la semaine)
   equipment: [],
   level: 'debutant',
   sensitiveZones: [],

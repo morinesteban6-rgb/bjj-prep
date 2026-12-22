@@ -904,8 +904,7 @@ function renderWorkout() {
     const list = el('ul', 'wo-recap');
     for (const x of wo.items) {
       if (!x.log.length) continue;
-      const sets = x.log.map((l) => l.seconds ? `${l.seconds} s` : (l.weight ? `${l.reps}×${l.weight}` : `${l.reps}`)).join(' · ');
-      list.append(el('li', null, `${x.name} : ${sets}`));
+      list.append(el('li', null, `${x.name} : ${setsText(x.log, settings.unit)}`));
     }
     card.append(list);
     card.append(el('p', 'stepper-label wo-feel-title', 'Ressenti ?'));

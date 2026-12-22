@@ -618,14 +618,14 @@ function shopTabItems(tab) {
 function shopPreview(item) {
   const base = figureOutfit();
   if (item.kind === 'gi') return mascotSvg(myAvatar(), figureBelt(), { ...base, gi: { front: item.front, back: item.back, nogi: !!item.nogi, shorts: item.shorts || null } }, 'idle', item.name);
-  if (item.kind === 'acc') return mascotSvg(myAvatar(), figureBelt(), { ...base, acc: item.id }, 'idle', item.name);
-  if (item.kind === 'band') return mascotSvg(myAvatar(), figureBelt(), { ...base, band: item.color }, 'idle', item.name);
+  if (item.kind === 'acc') return mascotSvg(myAvatar(), figureBelt(), { ...base, acc: item.id }, 'idle', item.name, 'buste');
+  if (item.kind === 'band') return mascotSvg(myAvatar(), figureBelt(), { ...base, band: item.color }, 'idle', item.name, 'buste');
   if (item.kind === 'bg') return mascotSvg(myAvatar(), figureBelt(), base, 'idle', item.name);
   if (item.kind === 'banner') return bannerSvg(item.id, item.name);
-  if (item.kind === 'frame') return `<div class="frame-preview" role="img" aria-label="${item.name}">${framedAvatar(myMascot('idle', item.name), item.id, myFrameBelt())}</div>`;
+  if (item.kind === 'frame') return `<div class="frame-preview" role="img" aria-label="${item.name}">${framedAvatar(myMascot('idle', item.name, 'buste'), item.id, myFrameBelt())}</div>`;
   if (item.kind === 'theme') return themeSwatch(item.id, item.name);
   if (item.kind === 'victory') return mascotSvg(myAvatar(), figureBelt(), { ...base, victory: item.id }, 'victoire', item.name);
-  return mascotSvg({ ...myAvatar(), [item.kind]: item.id }, figureBelt(), base, 'idle', item.name);
+  return mascotSvg({ ...myAvatar(), [item.kind]: item.id }, figureBelt(), base, 'idle', item.name, 'buste');
 }
 
 // Objet possédé : est-il porté (ou appliqué, pour une couleur) ?

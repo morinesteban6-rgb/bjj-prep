@@ -118,16 +118,16 @@ function avatarPicker() {
   const wrap = el('div', 'avatar-maker');
   const prev = el('div', 'avatar-preview');
   prev.id = 'avatarPreview';
-  prev.innerHTML = mascotSvg(a, figureBelt(), figureOutfit(), 'idle', 'Ton personnage');
+  prev.innerHTML = mascotSvg(a, figureBelt(), figureOutfit(), 'idle', 'Ton personnage', 'buste');
   wrap.append(prev);
   const owned = ownedItems(loadChests());
-  const rows = [['skin', 'Peau', avatarChoices('skin')], ['hair', 'Couleur des cheveux', avatarChoices('hair')], ['style', 'Coiffure', AVATAR_STYLES], ['eyes', 'Yeux', avatarChoices('eyes')]];
+  const rows = [['skin', 'Peau', avatarChoices('skin')], ['hair', 'Couleur des cheveux', avatarChoices('hair')], ['style', 'Coiffure', AVATAR_STYLES], ['beard', 'Barbe', AVATAR_BEARDS], ['eyes', 'Yeux', avatarChoices('eyes')]];
   for (const [part, label, list] of rows) {
     const g = el('div', 'avatar-row');
     g.setAttribute('role', 'group');
     g.setAttribute('aria-label', label);
     g.append(el('p', 'avatar-label', label));
-    const opts = el('div', part === 'style' ? 'avatar-chips' : 'avatar-swatches');
+    const opts = el('div', list[0].color ? 'avatar-swatches' : 'avatar-chips');
     for (const o of list) {
       const b = el('button', o.color ? 'swatch' : 'chip', o.color ? '' : o.name);
       b.type = 'button';
@@ -147,7 +147,7 @@ function avatarPicker() {
 function setAvatarPart(part, id) {
   const a = { ...avatarDraft(), [part]: id };
   if (onboard.from === 'profile') onboard.avatar = a; else onboard.answers.avatar = a;
-  document.getElementById('avatarPreview').innerHTML = mascotSvg(a, figureBelt(), figureOutfit(), 'victoire', 'Ton personnage');
+  document.getElementById('avatarPreview').innerHTML = mascotSvg(a, figureBelt(), figureOutfit(), 'idle', 'Ton personnage', 'buste');
   document.querySelectorAll(`[data-avatar-part="${part}"]`).forEach((b) => b.setAttribute('aria-pressed', b.dataset.avatarId === id));
   if (typeof playSfx === 'function') playSfx('click');
 }

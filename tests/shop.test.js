@@ -65,7 +65,7 @@ test('tenue : kimono acheté, accessoire et victoire passés au dessin', () => {
   assert.strictEqual(o.acc, acc.id);
   assert.strictEqual(o.victory, vic.id);
   const svg = mascotSvg(null, 'blanche', o, 'victoire');
-  assert.ok(svg.includes(`m-acc-${acc.id}`));
+  assert.match(svg, new RegExp('acc(&quot;)?:&quot;' + acc.id + '|chain&quot;:true'));
   assert.ok(svg.includes(`data-victory="${vic.id}"`));
 });
 

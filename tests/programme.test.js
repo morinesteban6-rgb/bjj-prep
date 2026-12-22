@@ -95,3 +95,40 @@ test('ordre logique : l\'explosif avant la force, le grip après les tirages', (
   assert.ok(cats.indexOf('puissance') < cats.indexOf('jambes'), cats.join());
   assert.ok(cats.indexOf('grip') > cats.indexOf('tirage'), cats.join());
 });
+
+test('jours de force automatiques : jamais deux jours de suite, 3 par semaine au plus, loin du JJB', () => {
+  const { trainDays, weekPlan } = loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['trainDays', 'weekPlan']);
+  const W = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
+  for (let m = 0; m < 128; m++) {
+    const bjjDays = W.filter((d, i) => m & (1 << i));
+    const t = trainDays({ bjjDays, prepDays: [] });
+    assert.ok(t.length <= (bjjDays.length >= 4 ? 2 : 3), t.join());
+    assert.ok(t.length >= Math.min(1, 7 - bjjDays.length));
+    for (const d of t) {
+      assert.ok(!bjjDays.includes(d));
+      assert.ok(!t.includes(W[(W.indexOf(d) + 1) % 7]), `${bjjDays} : ${t}`);
+    }
+  }
+  assert.strictEqual(trainDays({ bjjDays: [], prepDays: [] }).length, 3);
+  assert.deepStrictEqual([...trainDays({ bjjDays: ['lun', 'mer'], prepDays: [] })], ['mar', 'jeu', 'sam']);
+  assert.deepStrictEqual([...trainDays({ bjjDays: ['lun'], prepDays: ['lun', 'mar', 'mer'] })], ['mar', 'mer'], 'jours choisis : respectés');
+  const types = weekPlan(base({ prepDays: [] }), jour(2026, 12, 7)).map((d) => d.type);
+  assert.strictEqual(types.filter((t) => t === 'complete').length, 3);
+  assert.strictEqual(types.filter((t) => t === 'legere').length, 4);
+});
+
+test('jour de récup : on peut quand même demander la force, et c\'est la prochaine séance du programme', () => {
+  const { generateSession, programFor, trainDays, weekPlan } = loadScripts(['settings.js', 'exercises.js', 'generator.js'], ['generateSession', 'programFor', 'trainDays', 'weekPlan']);
+  const st = base({ prepDays: [] });
+  const W = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
+  const i = W.findIndex((d) => !trainDays(st).includes(d));
+  const off = jour(2026, 12, 7 + i);
+  const s = generateSession(st, off);
+  assert.strictEqual(s.type, 'legere');
+  assert.strictEqual(s.recup, true);
+  const f = generateSession(st, off, 0, true);
+  assert.strictEqual(f.type, 'complete');
+  assert.strictEqual(f.program.letter, programFor(st, jour(2026, 12, 8 + i)).letter, 'même séance que demain');
+  assert.strictEqual(weekPlan(st, off, true)[0].type, 'complete');
+  assert.strictEqual(generateSession(base({ prepDays: [], bjjDays: ['lun'] }), jour(2026, 12, 7), 0, true).type, 'legere', 'jour de JJB : toujours léger');
+});
