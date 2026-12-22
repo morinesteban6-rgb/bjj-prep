@@ -52,11 +52,12 @@ function showExDemo(box, id, fallback) {
   return stop;
 }
 
-// Montre l'exercice : vrai dessin s'il existe, sinon le personnage animé.
+// Montre l'exercice : perso 3D s'il est animé, sinon vrai dessin, sinon le personnage dessiné.
 function showExercise(box, id, belt, outfit) {
   let stop = () => {};
   const figure = () => { stop = animateFigure(box, id, belt, outfit); };
-  if (hasExDemo(id)) stop = showExDemo(box, id, figure);
+  if (hasPerso3d(id, outfit)) stop = showPerso3d(box, id, belt, outfit, figure);
+  else if (hasExDemo(id)) stop = showExDemo(box, id, figure);
   else figure();
   return () => stop();
 }

@@ -758,6 +758,10 @@ h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: .005em; line-height: 
 :root { --spot: radial-gradient(closest-side, #e9e6ff 0%, #c7c0ff 55%, rgba(157, 134, 255, 0) 100%); }
 .wo-figure { margin: -4px 0 12px; border-radius: var(--radius-s); background: var(--spot) center / 70% 100% no-repeat; }
 .wo-figure .figure { display: block; margin: 0 auto; width: auto; max-width: 100%; height: 25vh; min-height: 130px; max-height: 220px; }
+.wo-figure.has-3d:not([data-bg]) { background: radial-gradient(ellipse at 50% 55%, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 68%); }
+.wo-figure .perso3d { display: block; margin: 0 auto; width: auto; max-width: 100%; height: 34vh; min-height: 170px; max-height: 300px; object-fit: contain; }
+.wo-figure-small .perso3d { height: 22vh; min-height: 130px; }
+.wo-figure-next .perso3d { height: 18vh; min-height: 110px; }
 .wo-figure-small .figure { height: 18vh; min-height: 110px; }
 .wo-figure-next { margin: 12px auto 0; width: fit-content; max-width: 100%; }
 .wo-figure-next .figure { height: 14vh; min-height: 90px; }

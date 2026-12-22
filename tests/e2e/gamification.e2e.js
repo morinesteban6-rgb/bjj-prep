@@ -566,6 +566,8 @@ async function waitForServer(url) {
     // Étape 135 : aperçu des cosmétiques (fiche pour les tenues, essai en vrai pour les fonds d'écran).
     assert.deepStrictEqual(await page.evaluate(() => [previewMode(shopItem('theme_cosmos')), previewMode(shopItem('gi_or')), !!document.getElementById('previewDlg'), !!document.getElementById('previewBar')]), ['app', 'sheet', true, true]);
     assert.strictEqual(await page.evaluate(() => previewCanBuy(shopItem('gi_or'), [], 500, { price: 480 })), 'buy');
+    // Étape 137 : perso 3D animé sur le squat, aux couleurs du joueur.
+    assert.deepStrictEqual(await page.evaluate(() => [hasPerso3d('squat_pdc', null), hasPerso3d('tractions', null), perso3dColors('blanche', null).gi]), [true, false, '#2f66d8']);
     // Étape 126 : quitter en pleine séance avec confirmation.
     assert.deepStrictEqual(await page.evaluate(() => [quitChoices({ items: [{ log: [] }] }).actions.length, !!document.getElementById('quitDlg')]), [2, true]);
     assert.deepStrictEqual(errors, []);

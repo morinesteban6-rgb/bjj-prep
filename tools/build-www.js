@@ -17,8 +17,8 @@ function listWebFiles(root) {
   const block = sw.match(/const FILES = \[([\s\S]*?)\];/);
   if (!block) throw new Error('liste FILES introuvable dans sw.js');
   const files = [...block[1].matchAll(/'([^']+)'/g)].map((m) => m[1]).filter((f) => f !== './');
-  // Les vrais dessins d'exercices ne sont pas mis en cache d'avance (le service worker les garde au premier affichage) mais vont dans l'appli native.
-  return [...new Set([...files, 'sw.js', ...walk(root, 'vendor'), ...walk(root, 'assets/exdemo')])];
+  // Les vrais dessins et les planches du perso 3D ne sont pas mis en cache d'avance (le service worker les garde au premier affichage) mais vont dans l'appli native.
+  return [...new Set([...files, 'sw.js', ...walk(root, 'vendor'), ...walk(root, 'assets/exdemo'), ...walk(root, 'assets/perso3d')])];
 }
 
 function buildWww(root, out) {
