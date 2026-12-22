@@ -1,0 +1,16 @@
+# Vérifie l'appli en ligne avec le moteur de Safari, puis dans le Safari d'un iPhone simulé.
+name: Safari en ligne
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/safari/**', '.github/workflows/safari.yml']
+
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i playwright && npx playwright install --with-deps webkit
+      - run: cp tools/safari/live.js /tmp/pw/ && cd /tmp/pw && node live.js
