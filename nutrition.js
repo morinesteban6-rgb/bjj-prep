@@ -415,7 +415,7 @@ function waterCard(goals, count) {
 }
 
 function mealCard(meal, label, entries) {
-  const card = el('div', 'card nutri-meal');
+  const card = el('div', 'nutri-meal');
   card.dataset.meal = meal;
   const head = el('div', 'nutri-meal-head');
   const t = dayTotals(entries);
@@ -543,7 +543,9 @@ function renderNutrition() {
   next.disabled = date >= dateKey(new Date());
   bar.append(prev, el('p', null, dayLabel(date)), next);
   const meals = MEALS.map(([k, label]) => mealCard(k, label, entries.filter((e) => e.meal === k)));
-  nutri.replaceChildren(nutriTabs(), bar, nutriSummaryCard(goals, dayTotals(entries), input), nutriDetailButton(), ...meals, waterCard(goals, s.water[date] || 0));
+  const mealsCard = el('div', 'card nutri-meals');
+  mealsCard.append(...meals);
+  nutri.replaceChildren(nutriTabs(), bar, nutriSummaryCard(goals, dayTotals(entries), input), nutriDetailButton(), mealsCard, waterCard(goals, s.water[date] || 0));
 }
 
 /* ----- Ajout d'un aliment ----- */

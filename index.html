@@ -380,7 +380,8 @@
       </details>
 
       <h2 class="section-h set-h">Mon planning</h2>
-      <details class="card set-item">
+      <div class="card set-group">
+      <details class="set-item">
         <summary><span class="set-name">Mes jours de JJB</span><span class="set-val"></span></summary>
         <div class="set-body">
         <p class="muted small">Les jours où tu vas au tatami. La prépa se placera autour.</p>
@@ -388,7 +389,7 @@
         </div>
       </details>
 
-      <details class="card set-item">
+      <details class="set-item">
         <summary><span class="set-name">Mes jours de prépa</span><span class="set-val"></span></summary>
         <div class="set-body">
         <p class="muted small">Facultatif. Sans choix, l'appli répartit 2 ou 3 séances de force dans la semaine, avec de la récup entre deux. Si tu choisis, les autres jours sont des jours de repos.</p>
@@ -396,7 +397,7 @@
         </div>
       </details>
 
-      <details class="card set-item">
+      <details class="set-item">
         <summary><span class="set-name">Objectif par semaine</span><span class="set-val"></span></summary>
         <div class="set-body">
         <p class="muted small">Séances de prépa + entraînements de JJB. Atteins-le chaque semaine pour faire grimper ta série.</p>
@@ -404,7 +405,7 @@
         </div>
       </details>
 
-      <details class="card set-item">
+      <details class="set-item">
         <summary><span class="set-name">Ma prochaine compétition</span><span class="set-val"></span></summary>
         <div class="set-body">
         <p class="muted small">La prépa s'adapte : plus de cardio les 6 dernières semaines, puis on s'affûte avant le jour J.</p>
@@ -415,9 +416,11 @@
         </div>
         </div>
       </details>
+      </div>
 
       <h2 class="section-h set-h">Mes séances</h2>
-      <details class="card set-item">
+      <div class="card set-group">
+      <details class="set-item">
         <summary><span class="set-name">Mon matériel</span><span class="set-val"></span></summary>
         <div class="set-body">
         <p class="muted small">Le poids du corps est toujours disponible.</p>
@@ -425,14 +428,14 @@
         </div>
       </details>
 
-      <details class="card set-item">
+      <details class="set-item">
         <summary><span class="set-name">Mon niveau en muscu</span><span class="set-val"></span></summary>
         <div class="set-body">
         <div class="chips chips-stack" data-setting="level"></div>
         </div>
       </details>
 
-      <details class="card set-item">
+      <details class="set-item">
         <summary><span class="set-name">Zones à ménager</span><span class="set-val"></span></summary>
         <div class="set-body">
         <p class="muted small">Blessures ou douleurs : les exercices qui les sollicitent seront évités.</p>
@@ -440,7 +443,7 @@
         </div>
       </details>
 
-      <details class="card set-item">
+      <details class="set-item">
         <summary><span class="set-name">Repos entre les séries</span><span class="set-val"></span></summary>
         <div class="set-body">
         <p class="muted small">Court : séance plus rapide et plus cardio. Long : plus de récup pour pousser lourd.</p>
@@ -448,16 +451,18 @@
         </div>
       </details>
 
-      <details class="card set-item">
+      <details class="set-item">
         <summary><span class="set-name">Sons</span><span class="set-val"></span></summary>
         <div class="set-body">
         <p class="muted small">Petits sons des boutons, des séries validées et des récompenses. Les bips du minuteur restent toujours actifs.</p>
         <div class="chips chips-2" data-setting="sound"></div>
         </div>
       </details>
+      </div>
 
       <h2 class="section-h set-h">Mon profil</h2>
-      <details class="card set-item">
+      <div class="card set-group">
+      <details class="set-item">
         <summary><span class="set-name">Mon JJB</span><span class="set-val"></span></summary>
         <div class="set-body">
         <p class="muted small">Depuis combien de temps tu pratiques.</p>
@@ -465,7 +470,7 @@
         </div>
       </details>
 
-      <details class="card set-item">
+      <details class="set-item">
         <summary><span class="set-name">Âge et taille</span><span class="set-val"></span></summary>
         <div class="set-body">
         <div class="chips" data-setting="ageGroup"></div>
@@ -477,7 +482,7 @@
         </div>
       </details>
 
-      <details class="card set-item">
+      <details class="set-item">
         <summary><span class="set-name">Mon poids de corps</span><span class="set-val"></span></summary>
         <div class="set-body">
         <p class="muted small">Sert à calculer tes niveaux de force avec charge. Chaque pesée est gardée : ton évolution apparaît dans Profil.</p>
@@ -493,7 +498,7 @@
         </div>
       </details>
 
-      <details class="card set-item">
+      <details class="set-item">
         <summary><span class="set-name">Langue</span><span class="set-val"></span></summary>
         <div class="set-body">
         <p class="muted small">Langue de l'appli. Le changement est immédiat.</p>
@@ -501,20 +506,21 @@
         </div>
       </details>
 
-      <details class="card set-item">
+      <details class="set-item">
         <summary><span class="set-name">Unité de poids</span><span class="set-val"></span></summary>
         <div class="set-body">
         <div class="chips chips-2" data-setting="unit"></div>
         </div>
       </details>
 
-      <details class="card set-item">
+      <details class="set-item">
         <summary><span class="set-name">Barème de force</span><span class="set-val"></span></summary>
         <div class="set-body">
         <p class="muted small">Sert seulement à calculer tes niveaux de force.</p>
         <div class="chips chips-2" data-setting="standard"></div>
         </div>
       </details>
+      </div>
 
       <button class="btn" id="gotoBackup" data-goto="sauvegarde"><span class="ico" data-icon="sauvegarde"></span>Sauvegarde et données</button>
       <p class="muted small legal-links"><a href="confidentialite.html">Politique de confidentialité</a></p>
