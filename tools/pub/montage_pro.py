@@ -4,11 +4,11 @@ from PIL import Image, ImageFilter
 from multiprocessing import Pool
 IM, TX, SON, OUT = sys.argv[1:5]
 W, H = (int(v) for v in os.environ.get('TAILLE', '1080x1920').split('x'))
-IPS, N = 24, 480
-COUPES = (60, 120, 192, 240, 288, 336, 384)
+IPS, N = 24, 528
+COUPES = (60, 120, 180, 228, 288, 336, 384, 432)
 # titre, première ligne, deuxième ligne, sortie (en images)
-TITRES = [('chrono', 0, 24, 47), ('seance', 72, 78, 118), ('serie', 124, 130, 190), ('agenda', 196, 202, 239), ('records', 244, 250, 287), ('nutrition', 292, 298, 335), ('ceinture', 340, 346, 383)]
-FIN = (420, 432, 444)
+TITRES = [('chrono', 0, 24, 47), ('seance', 72, 78, 119), ('serie', 124, 130, 179), ('compet', 184, 190, 227), ('jjb', 232, 238, 287), ('cartes', 292, 298, 335), ('nutrition', 340, 346, 383), ('ceinture', 388, 394, 431)]
+FIN = (468, 480, 492)
 y, x = np.mgrid[-1:1:H * 1j, -1:1:W * 1j]
 VIG = (1 - .30 * np.clip(x * x * .8 + y * y - .45, 0, 1))[..., None].astype(np.float32)
 HAUT = (np.clip(1 - (y + 1) / .85, 0, 1) ** 1.2)[..., None].astype(np.float32)          # assombrit derrière le titre
@@ -35,7 +35,7 @@ def titre(n):
 
 def image(n):
     m = Image.open(f'{IM}/{n:04d}.png').convert('RGB').resize((W, H), 1)
-    a = arr(m.filter(ImageFilter.UnsharpMask(W / 700, 45, 2)))
+    a = arr(m.filter(ImageFilter.UnsharpMask(W / 1000, 30, 2)))
     f = arr(img(np.clip(a - .62, 0, 1)).resize((W // 4, H // 4)).filter(ImageFilter.GaussianBlur(W / 130)).resize((W, H), 2))
     a = (1 - (1 - a) * (1 - .55 * f)) * VIG
     for c in COUPES:
@@ -44,7 +44,7 @@ def image(n):
             a = file_(a, (.05, .14, .10, .03)[d + 2])
     t = titre(n)
     if t:
-        a = a * (1 - .62 * HAUT) if n < FIN[0] else a * (1 - .66 * min(1, (n - FIN[0] + 1) / 4))
+        a = a * (1 - .68 * HAUT) if n < FIN[0] else a * (1 - .66 * min(1, (n - FIN[0] + 1) / 4))
         q = Image.open(f'{TX}/{t[0]}.png').resize((W, H), 1)
         if n >= FIN[0] and n - FIN[0] < 4:                     # le nom claque, comme un tampon
             z = 1 + (.10, .04, .012, 0)[n - FIN[0]]
@@ -52,7 +52,7 @@ def image(n):
         q = arr(q)
         a = a * (1 - q[..., 3:]) + q[..., :3] * q[..., 3:]
     a = a * min(1, (N - 1 - n) / 8)
-    a += np.random.default_rng(n).normal(0, .011, (H, W, 1)).astype(np.float32)
+    a += np.random.default_rng(n).normal(0, .006, (H, W, 1)).astype(np.float32)
     return (np.clip(a, 0, 1) * 255 + .5).astype('uint8')
 
 
@@ -62,7 +62,7 @@ if __name__ == '__main__':
             Image.fromarray(image(n)).save(f'{OUT}-{n:04d}.png')
         sys.exit()
     ff = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(IPS), '-i', '-', '-i', SON, '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p',
-                           '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709', '-c:a', 'aac', '-b:a', '192k', '-af', 'loudnorm=I=-14:TP=-1.2:LRA=11,aresample=44100', '-t', '20', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
+                           '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-vf', 'scale=out_color_matrix=bt709', '-c:a', 'aac', '-b:a', '192k', '-af', 'loudnorm=I=-14:TP=-1.2:LRA=11,aresample=44100', '-t', '22', '-movflags', '+faststart', OUT], stdin=subprocess.PIPE)
     with Pool(int(os.environ.get('FILS', 4))) as p:
         for a in p.imap(image, range(N), 2):
             ff.stdin.write(a.tobytes())

@@ -1,12 +1,12 @@
-"""Pub sport pro : pro.py <dossier> <première> <dernière> [pas]   (24 images/s, 20 s). Décor de salle, l'appli filmée en marche."""
-import bpy, bmesh, math, os, sys, time, numpy as np
+"""Pub sport pro : pro.py <dossier> <première> <dernière> [pas]   (24 images/s, 22 s). Décor de tatami et de salle, l'appli filmée en marche."""
+import bpy, bmesh, math, os, sys, time, numpy as np, cv2
 from mathutils import Vector, Matrix, noise
 dossier, D0, D1 = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 PAS = int(sys.argv[4]) if len(sys.argv) > 4 else 1
 W, ECH = int(os.environ.get('LARG', 360)), int(os.environ.get('ECH', 8))
 T = os.environ['PRISES']                      # images de l'appli
 IPS = 24
-PLANS = (('chrono', 0, 60), ('seance', 60, 120), ('serie', 120, 192), ('agenda', 192, 240), ('records', 240, 288), ('nutrition', 288, 336), ('ceinture', 336, 384), ('mur', 384, 480))
+PLANS = (('chrono', 0, 60), ('seance', 60, 120), ('serie', 120, 180), ('compet', 180, 228), ('jjb', 228, 288), ('cartes', 288, 336), ('nutrition', 336, 384), ('ceinture', 384, 432), ('mur', 432, 528))
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.world = bpy.data.worlds.new('w')
@@ -19,7 +19,7 @@ sc.render.threads_mode, sc.render.threads = 'FIXED', int(os.environ.get('FILS', 
 sc.render.resolution_x, sc.render.resolution_y, sc.render.use_persistent_data = W, W * 16 // 9, True
 sc.render.use_motion_blur, sc.render.motion_blur_shutter = True, .5
 sc.view_settings.view_transform, sc.view_settings.look = 'AgX', 'AgX - Medium High Contrast'
-sc.view_settings.exposure = .75
+sc.view_settings.exposure = float(os.environ.get('EXPO', .45))
 sc.world.color = (0, 0, 0)
 sc.world.use_nodes = True
 bg = sc.world.node_tree.nodes['Background'].inputs
@@ -150,7 +150,111 @@ def kettlebell(M, m):
     sc.collection.objects.link(o)
 
 
-def ceinture(M, coul='#0b0b0d', tours=5.5, bout=True):
+def tatami(gris=(.36, .37, .39), bleu=(.012, .05, .22), dx=.0, dy=.0, inverse=False):
+    """dalles de tatami : vinyle gaufré, joints, une rangée d'une autre couleur"""
+    def m(c, nom):
+        x = mat(nom, c, .5, 0, Specular_IOR_Level=.35)
+        N, L = x.node_tree.nodes, x.node_tree.links
+        tc, mp, v, bu, no, b2 = (N.new('ShaderNode' + q) for q in ('TexCoord', 'Mapping', 'TexVoronoi', 'Bump', 'TexNoise', 'Bump'))
+        mp.inputs['Scale'].default_value = (125, 420, 1)
+        v.voronoi_dimensions, v.feature, v.inputs['Scale'].default_value, v.inputs['Randomness'].default_value = '2D', 'F1', 1, .35
+        L.new(tc.outputs['Object'], mp.inputs[0]); L.new(mp.outputs[0], v.inputs['Vector']); L.new(v.outputs['Distance'], bu.inputs['Height'])
+        bu.invert, bu.inputs['Strength'].default_value, bu.inputs['Distance'].default_value = True, .55, .0009
+        no.inputs['Scale'].default_value = 9
+        L.new(tc.outputs['Object'], no.inputs['Vector']); L.new(no.outputs[0], b2.inputs['Height'])
+        b2.inputs['Strength'].default_value, b2.inputs['Distance'].default_value = .25, .01
+        L.new(b2.outputs['Normal'], bu.inputs['Normal']); L.new(bu.outputs['Normal'], N['Principled BSDF'].inputs['Normal'])
+        return x
+    A, B = m(gris, 'tatami gris'), m(bleu, 'tatami bleu')
+    for i in (-1, 0, 1):
+        for j in (-1, 0, 1):
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(i + dx, j + dy, -.02)); o = bpy.context.object
+            o.scale = (.9985, .9985, .04); bpy.ops.object.transform_apply(location=False, scale=True)
+            o.data.materials.append(B if (j > 0) != inverse else A)
+            q = o.modifiers.new('b', 'BEVEL'); q.width, q.segments = .0035, 4
+            for f in o.data.polygons:
+                f.use_smooth = True
+            o.modifiers.new('n', 'WEIGHTED_NORMAL')
+
+
+def tissu(nom, c, grain=430, force=.7, coutures=0):
+    """coton de kimono : grain de riz, et coutures dans la longueur pour le col"""
+    m = mat(nom, c, .95, 0, Sheen_Weight=.25)
+    N, L = m.node_tree.nodes, m.node_tree.links
+    tc, v, bu = N.new('ShaderNodeTexCoord'), N.new('ShaderNodeTexVoronoi'), N.new('ShaderNodeBump')
+    v.inputs['Scale'].default_value, v.inputs['Randomness'].default_value = grain, .3
+    L.new(tc.outputs['Object'], v.inputs['Vector']); L.new(v.outputs['Distance'], bu.inputs['Height'])
+    bu.invert, bu.inputs['Strength'].default_value, bu.inputs['Distance'].default_value = True, force, .0012
+    s_ = bu
+    if coutures:
+        w, b2 = N.new('ShaderNodeTexWave'), N.new('ShaderNodeBump')
+        w.bands_direction, w.wave_profile, w.inputs['Scale'].default_value = 'X', 'SIN', coutures
+        L.new(tc.outputs['Object'], w.inputs['Vector']); L.new(w.outputs[1], b2.inputs['Height'])
+        b2.inputs['Strength'].default_value, b2.inputs['Distance'].default_value = .8, .0022
+        L.new(bu.outputs['Normal'], b2.inputs['Normal']); s_ = b2
+    L.new(s_.outputs['Normal'], N['Principled BSDF'].inputs['Normal'])
+    return m
+
+
+def coussin(w, d, z0, z1, m, M, r=None, plis=.0016, g=1.0, n=70):
+    """épaisseur de tissu plié : boîte aux bords ronds, avec des plis"""
+    h = (z1 - z0) / 2
+    r = min(r or h, h)
+    bm = bmesh.new()
+    nx, ny, nz = n, max(8, int(n * d / w)), 6
+    from itertools import product
+    pts = {}
+    def som(i, j, k):
+        if (i, j, k) not in pts:
+            p = np.array([(i / nx - .5) * w, (j / ny - .5) * d, (k / nz - .5) * 2 * h])
+            c = np.clip(p, [-w / 2 + r, -d / 2 + r, -h + r], [w / 2 - r, d / 2 - r, h - r])
+            q = p - c; l = np.linalg.norm(q)
+            p = c + q * (r / l) if l > 1e-9 else p
+            v = Vector(p) + Vector((0, 0, (z0 + z1) / 2))
+            f = noise.fractal(Vector((v.x * 17 * g, v.y * 11 * g, z0 * 90)), 1, 2, 3) + .5 * noise.noise(Vector((v.x * 60, v.y * 22, z0 * 50)))
+            v.z += plis * f; v.x += plis * .6 * noise.noise(v * 30); v.y += plis * noise.noise(Vector((v.x * 25, 3, z0 * 80)))
+            pts[i, j, k] = bm.verts.new(v)
+        return pts[i, j, k]
+    for i, j in product(range(nx), range(ny)):
+        for k in (0, nz):
+            bm.faces.new((som(i, j, k), som(i + 1, j, k), som(i + 1, j + 1, k), som(i, j + 1, k)))
+    for i, k in product(range(nx), range(nz)):
+        for j in (0, ny):
+            bm.faces.new((som(i, j, k), som(i + 1, j, k), som(i + 1, j, k + 1), som(i, j, k + 1)))
+    for j, k in product(range(ny), range(nz)):
+        for i in (0, nx):
+            bm.faces.new((som(i, j, k), som(i, j + 1, k), som(i, j + 1, k + 1), som(i, j, k + 1)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f in bm.faces:
+        f.smooth = True
+    me = bpy.data.meshes.new('coussin'); bm.to_mesh(me); bm.free()
+    return objet('coussin', me, m, M)
+
+
+def kimono(M, coul=(.74, .74, .72), ceint='#0b0b0d', barre='#a80f16', barrettes=3):
+    """kimono plié et serré dans sa ceinture"""
+    t, col = tissu('kimono', coul), tissu('col', coul, 620, .4, 44)
+    for i, (w, d, a, b) in enumerate(((.310, .235, 0, .019), (.300, .228, .017, .036), (.306, .232, .034, .053), (.298, .226, .051, .070))):
+        coussin(w, d, a, b, t, M @ MT((.003 * (-1) ** i, .002 * i, 0)) @ rot(.8 * (-1) ** i, 'Z'))
+    for s_, z in ((1, .0690), (-1, .0735)):
+        coussin(.046, .225, z, z + .0062, col, M @ MT((s_ * .020, .004, 0)) @ rot(s_ * 21, 'Z'), plis=.0008, n=16)
+    c = tissu('ceinture', lin(ceint), 900, .4, 110)
+    c2 = lambda k: tissu('barre', lin(k), 900, .4)
+    X = M @ MT((0, -.030, 0)) @ rot(90, 'Z')
+    coussin(.040, .322, -.0005, .0835, c, X, r=.012, plis=.0003, n=20)
+    K = M @ MT((0, -.030, .0835))
+    coussin(.040, .052, .0, .013, c, K @ rot(38, 'Z'), plis=.0006, n=14)
+    coussin(.040, .046, .009, .020, c, K @ rot(-40, 'Z'), plis=.0006, n=14)
+    for s_ in (1, -1):                       # les deux pans, avec la barre et les barrettes
+        P = K @ MT((s_ * .016, -.008, .0045)) @ rot(s_ * 32, 'Z') @ rot(4, 'X')
+        coussin(.039, .105, -.0025, .0025, c, P @ MT((0, -.052, 0)), plis=0, n=14)
+        if s_ > 0:
+            coussin(.0396, .050, -.0028, .0029, c2(barre), P @ MT((0, -.066, 0)), plis=0, n=14)
+            for i in range(barrettes):
+                coussin(.0402, .0058, -.0030, .0033, c2('#f2f2ee'), P @ MT((0, -.050 - i * .0115, 0)), plis=0, n=12)
+
+
+def ceinture(M, coul='#0b0b0d', tours=5.5, bout=.24, barre=None, barrettes=0):
     """vraie ceinture de JJB en coton, enroulée, un pan déroulé au sol"""
     m = mat('coton', lin(coul), .92, 0, Sheen_Weight=.35)
     N, L = m.node_tree.nodes, m.node_tree.links
@@ -166,12 +270,28 @@ def ceinture(M, coul='#0b0b0d', tours=5.5, bout=True):
     r = .012 + e * 1.06 * a / (2 * math.pi)
     P = np.c_[r * np.cos(a), r * np.sin(a)]
     d = P[-1] - P[-2]; d /= np.linalg.norm(d)
-    g = np.linspace(.002, .24, 90)[:, None]
+    g = np.linspace(.002, bout, 90)[:, None]
     n_ = np.array([-d[1], d[0]])
-    P = np.r_[P, P[-1] + d * g + n_ * (.030 * (g / .24) ** 2)]
+    P = np.r_[P, P[-1] + d * g + n_ * (.030 * (g / .24) ** 2) + n_ * .006 * np.sin(g * 40) * (g / bout)]
     tg = np.gradient(P, axis=0); tg /= np.linalg.norm(tg, axis=1)[:, None]
     no = np.c_[-tg[:, 1], tg[:, 0]]
     l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    if barre:                                # la barre au bout, avec ses barrettes blanches
+        se, di, ra = N.new('ShaderNodeSeparateXYZ'), N.new('ShaderNodeMath'), N.new('ShaderNodeValToRGB')
+        di.operation, di.inputs[1].default_value = 'DIVIDE', l[-1] * 100
+        L.new(uvn.outputs[0], se.inputs[0]); L.new(se.outputs[0], di.inputs[0]); L.new(di.outputs[0], ra.inputs[0])
+        T_ = l[-1]; e_ = ra.color_ramp; e_.interpolation = 'CONSTANT'
+        Q = [(0, coul), (1 - .115 / T_, barre)]
+        for i in range(barrettes):
+            Q += [(1 - (.104 - i * .017) / T_, '#f2f2ee'), (1 - (.095 - i * .017) / T_, barre)]
+        Q.append((1 - .022 / T_, coul))
+        while len(e_.elements) < len(Q):
+            e_.elements.new(.5)
+        for q, (x_, k) in zip(e_.elements, Q):
+            q.position = x_
+        for q, (x_, k) in zip(e_.elements, Q):
+            q.color = (*lin(k), 1)
+        L.new(ra.outputs[0], N['Principled BSDF'].inputs['Base Color'])
     bm = bmesh.new(); uv = bm.loops.layers.uv.new('uv')
     pr = [(-1, 0), (-1, .94), (-.7, 1), (.7, 1), (1, .94), (1, 0)]
     S = [[bm.verts.new((*(P[i] + no[i] * u * e / 2 * .92), v * h + .0004)) for u, v in pr] for i in range(len(P))]
@@ -207,13 +327,15 @@ def dalle(nom, w, h, r, z0, z1, m, biseau=0, centre=(0, 0)):
     return o
 
 
-def plan_image(nom, w, h, r, z, m):
+def plan_image(nom, w, h, r, z, m, lum):
     bm = bmesh.new(); uv = bm.loops.layers.uv.new('uv')
     f = bm.faces.new([bm.verts.new(q) for q in arrondi(w, h, r, z)])
     for l in f.loops:
         l[uv].uv = (l.vert.co.x / w + .5, l.vert.co.y / h + .5)
     me = bpy.data.meshes.new(nom); bm.to_mesh(me); bm.free()
-    return objet(nom, me, m)
+    o = objet(nom, me, m)
+    o['lum'], o['dim'] = lum, (w, h, r, z)
+    return o
 
 
 def ecran_mat(img, lum):
@@ -222,7 +344,11 @@ def ecran_mat(img, lum):
     t.image, t.extension = img, 'EXTEND'
     b = x.node_tree.nodes['Principled BSDF'].inputs
     x.node_tree.links.new(t.outputs['Color'], b['Emission Color'])
-    b['Emission Strength'].default_value = lum
+    N, L = x.node_tree.nodes, x.node_tree.links
+    lp, so, mu = N.new('ShaderNodeLightPath'), N.new('ShaderNodeMath'), N.new('ShaderNodeMath')      # l'écran éclaire le décor ; ce qu'on voit de lui est ajouté par ecrans()
+    so.operation, so.inputs[0].default_value, mu.operation, mu.inputs[1].default_value = 'SUBTRACT', 1, 'MULTIPLY', lum
+    L.new(lp.outputs['Is Camera Ray'], so.inputs[1]); L.new(so.outputs[0], mu.inputs[0]); L.new(mu.outputs[0], b['Emission Strength'])
+    t.name = 'ecran_img'
     return x, t
 
 
@@ -245,7 +371,7 @@ def telephone(img, lum=1.15):
         bpy.ops.mesh.primitive_cube_add(size=1); b = bpy.context.object
         b.scale = (.00025, .0011, e * .80); b.location = (x, y, e / 2); b.data.materials.append(fi); L.append(b)
     m, t = ecran_mat(img, lum)
-    L.append(plan_image('ecran', w - .0050, h - .0050, r - .0025, e + .00003, m))
+    L.append(plan_image('ecran', w - .0050, h - .0050, r - .0025, e + .00003, m, lum))
     for o in L:
         o.parent = p
     return p, t
@@ -291,11 +417,105 @@ def main(t, amp=.0009):
     return Vector((f(1), f(2), f(3))) * amp, f(4) * .35
 
 
+TEX = {}
+
+
+def texture(img, w, h, r, lum, large):
+    """image d'écran en lumière linéaire, coins ronds, réduite à peu près à sa taille à l'image"""
+    c = (img.filepath, large)
+    if c not in TEX:
+        if len(TEX) > 60:
+            TEX.clear()
+        a = cv2.imread(bpy.path.abspath(img.filepath))[..., ::-1]
+        H_, W_ = a.shape[:2]
+        k = min(1, large / W_)
+        if k < 1:
+            a = cv2.resize(a, (round(W_ * k), round(H_ * k)), interpolation=cv2.INTER_AREA)
+        a = a.astype(np.float32) / 255
+        a = np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4).astype(np.float32)
+        H_, W_ = a.shape[:2]
+        y, x = np.mgrid[0:H_, 0:W_].astype(np.float32)
+        px = W_ / w
+        dx = np.maximum(np.abs(x + .5 - W_ / 2) - (W_ / 2 - r * px), 0); dy = np.maximum(np.abs(y + .5 - H_ / 2) - (H_ / 2 - r * h / h * px), 0)
+        m = np.clip(r * px - np.hypot(dx, dy), 0, 1)
+        m[0], m[-1], m[:, 0], m[:, -1] = 0, 0, 0, 0
+        TEX[c] = np.dstack([a * m[..., None], m]).astype(np.float32)
+    return TEX[c], lum
+
+
+def ecrans(N, H):
+    """les écrans, projetés à la main : flou d'objectif et de mouvement exacts, sans grain ni débruitage"""
+    L = sorted((o for o in bpy.data.objects if 'lum' in o), key=lambda o: o.name == 'face')
+    s = np.zeros((H, W, 3), np.float32)
+    TA, vus = 6, 0
+    rng = np.random.default_rng(1)
+    for i in range(N):
+        t = (i % TA + .5) / TA * .5 - .25
+        if i % TA == 0 or True:
+            sc.frame_set(1 if t >= 0 else 0, subframe=t % 1)
+        V = CAM.matrix_world.inverted()
+        f, F_, ap = CAM.data.lens / 36, CAM.data.dof.focus_distance, CAM.data.lens / 1000 / CAM.data.dof.aperture_fstop / 2
+        ra, an = math.sqrt((i + .5) / N) * ap, i * 2.39996
+        u, v = ra * math.cos(an), ra * math.sin(an)
+        jx, jy = rng.normal(0, .38, 2)
+        im = None
+        for o in L:
+            w, h, r_, z = o['dim']
+            X = V @ o.matrix_world
+            # point (a, b) de l'écran -> repère caméra : X0 + a.A + b.B
+            A, B, O = np.array(X.col[0][:3]), np.array(X.col[1][:3]), np.array((X @ Vector((0, 0, z, 1)))[:3])
+            P = np.stack([A, B, O], 1)                                   # lignes x, y, z
+            d = -P[2]
+            K = f * H / F_
+            U, V_ = (P[0] - u * np.array([0, 0, 1])) * F_ + u * d, (P[1] - v * np.array([0, 0, 1])) * F_ + v * d
+            M = np.stack([U * K + (W / 2 + jx) * d, -V_ * K + (H / 2 + jy) * d, d])      # (a, b, 1) -> pixels
+            q = M @ np.array([[-w/2, w/2, w/2, -w/2], [-h/2, -h/2, h/2, h/2], [1, 1, 1, 1]])
+            n_ = X.to_3x3() @ Vector((0, 0, 1))
+            face = n_.dot(Vector(O)) < 0
+            devant = q[2] > .004
+            if devant.all():
+                qx, qy = q[0] / q[2], q[1] / q[2]
+                x0, x1, y0, y1 = int(max(qx.min() - 2, 0)), int(min(qx.max() + 2, W)), int(max(qy.min() - 2, 0)), int(min(qy.max() + 2, H))
+                if x1 - x0 < 2 or y1 - y0 < 2:
+                    continue
+                large = max(np.hypot(qx[1] - qx[0], qy[1] - qy[0]), np.hypot(qx[2] - qx[3], qy[2] - qy[3]))
+            else:
+                x0, x1, y0, y1, large = 0, W, 0, H, 4000
+            pas_ = next((p for p in (300, 450, 700, 1000) if p >= large * 1.05), 4000)
+            tx, lum = texture(o.data.materials[0].node_tree.nodes['ecran_img'].image, w, h, r_, o['lum'], pas_)
+            hT, wT = tx.shape[:2]
+            G_ = np.array([[w / wT, 0, -w / 2], [0, -h / hT, h / 2], [0, 0, 1]])           # pixels de texture -> (a, b, 1)
+            Q = np.array([[1, 0, -x0], [0, 1, -y0], [0, 0, 1]]) @ M @ G_
+            e = cv2.warpPerspective(tx, Q, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+            if not devant.all():                                          # ce qui est derrière la caméra ne se voit pas
+                I = np.linalg.inv(Q)
+                yy, xx = np.mgrid[y0:y1, x0:x1]
+                e *= ((I[2, 0] * (xx - x0) + I[2, 1] * (yy - y0) + I[2, 2]) * np.sign(np.linalg.det(Q)) * np.sign(np.linalg.det(Q)) > 0)[..., None]
+            if im is None:
+                im = np.zeros((H, W, 3), np.float32)
+            c = im[y0:y1, x0:x1]
+            c *= 1 - e[..., 3:]
+            if face:
+                c += e[..., :3] * lum
+        if im is not None:
+            s += im
+    sc.frame_set(1)
+    return s / N
+
+
+def lire(f, taille):
+    from PIL import Image
+    i = bpy.data.images.load(f); w, h = i.size
+    a = np.empty(w * h * 4, np.float32); i.pixels.foreach_get(a); bpy.data.images.remove(i)
+    a = a.reshape(h, w, 4)[..., :3]
+    return a if (w, h) == taille else np.stack([np.asarray(Image.fromarray(a[..., k]).resize(taille, 3)) for k in range(3)], -1)
+
+
 def sol():
     bpy.ops.mesh.primitive_plane_add(size=6)
     bpy.context.object.data.materials.append(caoutchouc())
     bpy.ops.mesh.primitive_plane_add(size=6, location=(0, 1.6, 0), rotation=(math.pi / 2, 0, 0))
-    bpy.context.object.data.materials.append(mat('mur', (.010, .010, .012), .7))
+    bpy.context.object.data.materials.append(mat('mur', (.05, .055, .065), .8))
     bpy.context.object.visible_shadow = False
 
 
@@ -304,132 +524,138 @@ G = {}
 prise = lambda n, i, imax: charger(f'{T}/{n}_{min(max(int(i), 0), imax):03d}.jpg')
 
 
-def base(img, **k):
-    sol()
+def base(img, decor=sol, **k):
+    decor()
     G['tel'], G['tex'] = telephone(img, **k)
 
 
 def chrono0():
-    base(prise('chrono', 0, 71), lum=1.5)
-    soleil(150, 24, 1.6, dec=.02)
+    base(prise('chrono', 0, 71), tatami, lum=1.35)
+    soleil(165, 34, 2.4, dec=.02)
     surface((-.42, .30, .20), (0, .02, 0), .10, .5, .5, (.75, .85, 1))
+    ceinture(MT((-.062, .125, 0)) @ rot(-46, 'Z'), tours=5, bout=.15, barre='#a80f16', barrettes=3)
 
 
-def chrono(s):
+def f_chrono(s):
     k = s / 2.5
     choc = math.exp(-max(s - 2, 0) * 14) * (s >= 2)
-    pos = mel((.060, -.036, .050), (.030, -.040, .062), k)
     v = (0, .0225, .008)
-    return viser(pos, mel((.004, .020, .008), (0, .0215, .008), k), 16 - 12 * k + 2.5 * choc), 40 - 3 * choc, v, 9, {'tel': Matrix()}
+    return viser(mel((.066, -.066, .096), (.030, -.078, .122), k), mel((.000, .034, .008), (-.004, .038, .008), k), 16 - 12 * k + 2.5 * choc), 38 - 3 * choc, v, 14, {'tel': Matrix()}
 
 
 def seance0():
-    base(prise('seance', 0, 71))
-    m = fonte()
-    kettlebell(MT((.125, .150, 0)) @ rot(28, 'Z'), m)
-    disque(MT((-.225, .270, .030)) @ rot(-18, 'Z'), m)
-    soleil(128, 34, 4.2)
+    base(prise('seance', 0, 71), tatami)
+    kimono(MT((-.035, .235, 0)) @ rot(14, 'Z'))
+    soleil(118, 38, 2.6)
     surface((.5, -.3, .8), (0, 0, 0), .5, .5, 3, (.72, .84, 1))
 
 
-def seance(s):
-    # le téléphone tombe sur le sol, rebondit à peine, puis la caméra s'approche
+def f_seance(s):
+    # le téléphone tombe sur le tatami, rebondit à peine, puis la caméra s'approche
     g = min(s / .20, 1)
     z = .30 * (1 - g * g) if s < .20 else .010 * max(0, math.sin((s - .20) / .11 * math.pi)) * (s < .31)
     a = 26 * (1 - g) if s < .20 else 5 * max(0, math.sin((s - .20) / .11 * math.pi)) * (s < .31)
     M = MT((0, 0, z)) @ rot(-9 - 14 * (1 - g), 'Z') @ MT((0, -.0748, 0)) @ rot(a, 'X') @ MT((0, .0748, 0))
     sec = .006 * math.exp(-(s - .2) * 16) * math.sin((s - .2) * 90) * (s > .2)
     k = sortir(s / 2.7, 2)
-    return viser(mel((.05, -.285, .31), (.012, -.175, .245), k) + np.array([0, 0, sec]), mel((.0, .035, .01), (0, .004, .01), k), -7 + 5 * k), 42, (0, 0, .008), 9, {'tel': M}
+    return viser(mel((.04, -.29, .30), (.010, -.195, .235), k) + np.array([0, 0, sec]), mel((.0, .062, .01), (0, .036, .01), k), -6 + 4 * k), 40, (0, .01, .008), 13, {'tel': M}
 
 
 def serie0():
-    base(prise('serie', 0, 83), lum=1.25)
-    m = fonte()
-    disque(MT((.15, .345, .030)) @ rot(30, 'Z'), m)
-    soleil(200, 26, 3.4, dec=.03)
-    surface((.55, .25, .30), (0, 0, 0), .15, .5, 1.6, (.75, .86, 1))
+    base(prise('serie', 0, 83), lum=1.2)
+    disque(MT((.15, .345, .030)) @ rot(30, 'Z'), fonte())
+    soleil(200, 26, 4.2, dec=.03)
+    surface((.55, .25, .30), (0, 0, 0), .15, .5, 2, (.75, .86, 1))
 
 
-def serie(s):
-    # gros plan sur la charge et le bouton ; au toucher, on remonte vers le repos
-    k, m = sortir(s / 1.6, 2), doux((s - 1.62) / .75)
-    pos = mel(mel((-.052, -.128, .040), (-.030, -.122, .062), k), (.034, -.095, .215), m)
-    v = mel(mel((-.006, -.036, .008), (.0, -.050, .008), k), (0, .034 - .004 * (s - 2), .008), m)
-    return viser(pos, v, mel((-14,), (5,), m)[0] + 3 * k * (1 - m)), 38, v, 8 if m < .5 else 9, {'tel': rot(0, 'Z')}
+def f_serie(s):
+    # gros plan sur le bouton ; au toucher, on remonte vers le repos
+    k, m = sortir(s / 1.2, 2), doux((s - 1.10) / .70)
+    pos = mel(mel((-.052, -.128, .046), (-.030, -.122, .070), k), (.034, -.095, .215), m)
+    v = mel(mel((-.006, -.034, .008), (.0, -.046, .008), k), (0, .034 - .004 * (s - 2), .008), m)
+    return viser(pos, v, mel((-14,), (5,), m)[0] + 3 * k * (1 - m)), 38, v, 13, {'tel': Matrix()}
 
 
-def agenda0():
-    base(prise('agenda', 0, 59))
-    m = fonte()
-    kettlebell(MT((.012, .112, 0)) @ rot(8, 'Z'), m)
-    disque(MT((-.30, .42, .030)), m)
-    soleil(215, 30, 3.8, dec=.02)
-    surface((.6, -.1, .5), (0, 0, .08), .3, .6, 3, (.74, .85, 1))
-    surface((-.3, .7, .35), (0, .1, .1), .2, .6, 5, (1, .86, .7))
+def compet0():
+    base(prise('compet', 0, 53), lambda: tatami(inverse=True, dy=-.40))
+    for x, y, a, c, b in ((-.062, .122, 40, '#d9d9d4', '#0b0b0d'), (-.004, .134, 95, '#1238b8', '#0b0b0d'), (.054, .124, 150, '#4b1c86', '#0b0b0d'), (.080, .068, 200, '#4a2412', '#0b0b0d'), (.082, .008, 230, '#0b0b0d', '#a80f16')):
+        ceinture(MT((x, y, 0)) @ rot(a, 'Z'), c, 2.9, .012)
+    soleil(140, 40, 2.6, dec=.05)
+    surface((-.5, -.2, .6), (0, 0, 0), .3, .6, 2.4, (.74, .85, 1))
 
 
-APPUI = MT((0, -.018, .0005)) @ rot(68, 'X') @ MT((0, .0748, 0))       # adossé à la kettlebell
+def f_compet(s):
+    k = .6 * sortir(s / 2, 2) + .4 * s / 2
+    return viser(mel((-.05, -.135, .285), (.030, -.120, .245), k), mel((.012, .048, .01), (.014, .044, .01), k), mel((9,), (-3,), k)[0]), 42, (.01, .02, .01), 12, {'tel': rot(3, 'Z')}
 
 
-def agenda(s):
-    k = .55 * sortir(s / 2, 2) + .45 * s / 2
-    return viser(mel((-.23, -.39, .055), (.09, -.385, .115), k), mel((-.02, .0, .096), (.006, .0, .096), k), mel((-5,), (1.5,), k)[0]), 50, (0, 0, .075), 5.6, {'tel': APPUI}
+APPUI = MT((0, -.052, .0005)) @ rot(30, 'X') @ MT((0, .0748, 0))       # posé contre le kimono
 
 
-def records0():
-    base(prise('records', 0, 47))
-    m = fonte()
-    disque(MT((-.20, .285, .030)) @ rot(12, 'Z'), m)
-    soleil(140, 28, 3.6, dec=.05)
+def jjb0():
+    base(prise('jjb', 0, 65), tatami)
+    kimono(MT((.010, .163, 0)) @ rot(-3, 'Z'))
+    soleil(205, 34, 2.6, dec=.02)
+    surface((.6, -.1, .5), (0, 0, .05), .3, .6, 3, (.74, .85, 1))
+
+
+def f_jjb(s):
+    k = .55 * sortir(s / 2.5, 2) + .45 * s / 2.5
+    return viser(mel((-.13, -.27, .185), (.045, -.225, .215), k), mel((-.004, .052, .045), (.004, .040, .045), k), mel((-7,), (2,), k)[0]), 41, (0, 0, .035), 12, {'tel': APPUI}
+
+
+def cartes0():
+    base(prise('cartes', 0, 53), tatami)
+    ceinture(MT((-.085, .135, 0)) @ rot(-50, 'Z'), tours=5, bout=.22, barre='#a80f16', barrettes=4)
+    soleil(140, 32, 2.5, dec=.05)
     surface((.35, .15, .4), (0, 0, 0), .2, .5, 2, (.74, .85, 1))
     im = charger(f'{T}/carte.png')
-    x, _ = ecran_mat(im, 1.35)
-    l = .098
+    x, _ = ecran_mat(im, 1.2)
+    l = .066
     h = l * im.size[1] / im.size[0]
     p = bpy.data.objects.new('carte', None); sc.collection.objects.link(p)
-    for o in (dalle('tranche', l, h, .0052, -.0022, -.0002, mat('bord', (.05, .04, .12), .3, .6), .0004), plan_image('face', l, h, .0052, 0, x)):
+    for o in (dalle('tranche', l, h, .0052, -.0022, -.0002, mat('or', (.62, .36, .09), .3, 1), .0004), plan_image('face', l, h, .0052, 0, x, 1.2)):
         o.parent = p
     G['carte'] = p
 
 
-def records(s):
+def f_cartes(s):
     k = .6 * sortir(s / 2, 2) + .4 * s / 2
-    c = sortir((s - .5) / .45, 4)
-    C = MT(mel((0, .012, .006), (.0, -.010, .062), c)) @ rot(38 * c, 'X') @ rot(-10 * c + 5 * c * (s - 1), 'Y') @ Matrix.Scale(.55 + .45 * c, 4) if c > 0 else MT((0, 0, -.2))
-    v = mel((0, .012, .012), (0, -.004, .046), c)
-    return viser(mel((.085, -.150, .070), (.022, -.240, .190), k), mel((0, .02, .01), (0, .0, .034), k), 10 - 9 * k), 42, v, 8, {'tel': rot(-4, 'Z'), 'carte': C}
+    c = sortir((s - .45) / .5, 4)
+    C = MT(mel((.016, .012, .006), (.004, -.004, .070), c)) @ rot(360 * (1 - c), 'Y') @ rot(40 * c, 'X') @ rot(-12 * c + 7 * c * (s - 1), 'Y') @ Matrix.Scale(.45 + .55 * c, 4) if c > 0 else MT((0, 0, -.2))
+    v = mel((0, .012, .012), (0, -.002, .055), c)
+    return viser(mel((.085, -.165, .100), (.020, -.225, .215), k), mel((0, .034, .01), (0, .026, .034), k), 10 - 9 * k), 42, v, 12, {'tel': rot(-4, 'Z'), 'carte': C}
 
 
 def nutrition0():
     base(prise('nutrition', 0, 59))
-    soleil(50, 38, 3.6)
-    surface((-.5, -.2, .6), (0, 0, 0), .3, .6, 2.4, (.74, .85, 1))
-    ceinture(MT((-.092, .085, 0)) @ rot(-60, 'Z'))
+    kettlebell(MT((-.120, .170, 0)) @ rot(20, 'Z'), fonte())
+    soleil(50, 38, 4.4)
+    surface((-.5, -.2, .6), (0, 0, 0), .3, .6, 3, (.74, .85, 1))
 
 
-def nutrition(s):
+def f_nutrition(s):
     k = .55 * sortir(s / 2, 2) + .45 * s / 2
-    return viser(mel((-.020, -.060, .315), (.010, -.052, .262), k), mel((-.012, .030, .008), (0, .034, .008), k), mel((-24,), (-5,), k)[0]), 42, (0, .02, .008), 9, {'tel': rot(-3, 'Z')}
+    return viser(mel((-.020, -.070, .315), (.010, -.062, .258), k), mel((-.012, .034, .008), (0, .036, .008), k), mel((-20,), (-4,), k)[0]), 42, (0, .02, .008), 13, {'tel': rot(-3, 'Z')}
 
 
-def ceinture_0():
-    base(prise('ceinture', 0, 59), lum=1.25)
-    soleil(205, 24, 3.6, dec=.045)
+def ceinture0():
+    base(prise('ceinture', 0, 59), tatami, lum=1.2)
+    soleil(205, 28, 2.5, dec=.045)
     surface((.55, .30, .35), (0, 0, 0), .15, .6, 2.2, (.74, .85, 1))
-    ceinture(MT((.092, .100, 0)) @ rot(200, 'Z'), '#1238b8')
+    ceinture(MT((.070, .150, 0)) @ rot(38, 'Z'), '#1238b8', 5, .22, '#0b0b0d', 1)
 
 
-def ceinture_(s):
+def f_ceinture(s):
     k = .6 * sortir(s / 2, 2) + .4 * s / 2
-    return viser(mel((-.075, -.105, .055), (-.030, -.170, .165), k), mel((0, .042, .008), (.004, .012, .008), k), mel((-13,), (-3,), k)[0]), 40, mel((0, .045, .008), (0, .03, .008), k), 8, {'tel': rot(4, 'Z')}
+    return viser(mel((-.075, -.120, .080), (-.028, -.180, .200), k), mel((0, .052, .008), (.004, .036, .008), k), mel((-12,), (-3,), k)[0]), 40, mel((0, .045, .008), (0, .03, .008), k), 12, {'tel': rot(4, 'Z')}
 
 
-MUR = ('chrono_060', 'mur_seance480', 'mur_historique820', 'mur_profil330', 'serie_030', 'mur_ceinture0', 'mur_accueil0', 'nutrition_058', 'mur_records200', 'mur_rounds0', 'mur_historique0', 'serie_070', 'mur_jjb0', 'mur_profil1050', 'agenda_059')
+MUR = ('chrono_060', 'seance_003', 'cartes_000', 'mur_profil330', 'serie_030', 'mur_ceinture0', 'mur_accueil0', 'nutrition_058', 'mur_records200', 'compet_030', 'mur_historique0', 'jjb_062', 'mur_historique820', 'serie_070', 'cartes_053')
 
 
 def mur0():
-    sol()
+    tatami(dx=.21, dy=-.30)
     dx, dy = .094, .178
     ordre = [7, 6, 5, 8, 9, 10, 4, 3, 2, 11, 12, 13, 1, 0, 14]
     n = 0
@@ -438,25 +664,18 @@ def mur0():
             p, _ = telephone(charger(f'{T}/' + MUR[(ordre + ordre)[n % 15] if (c or l) else 6] + '.jpg'), 1.1)
             p.matrix_world = MT((c * dx, l * dy + (.089 if c % 2 else 0), 0))
             n += 1
-    soleil(130, 32, 3.6, pas=.16, plein=.07)
+    soleil(130, 34, 2.2, pas=.16, plein=.07)
     surface((.6, -.6, 1.2), (0, 0, 0), .8, .8, 6, (.74, .85, 1))
 
 
-def mur(s):
+def f_mur(s):
     k = .85 * sortir(s / 1.7, 3) + .15 * s / 4
-    return viser(mel((.03, -.12, .13), (.0, -.10, .98), k), mel((0, 0, .008), (0, -.005, .008), k), mel((-28,), (-10,), k)[0] + 0), 42, (0, 0, .008), 11, {}
+    return viser(mel((.03, -.12, .13), (.0, -.10, .98), k), mel((0, 0, .008), (0, -.005, .008), k), mel((-28,), (-10,), k)[0]), 42, (0, 0, .008), 14, {}
 
 
-F = {'chrono': (chrono0, chrono), 'seance': (seance0, seance), 'serie': (serie0, serie), 'agenda': (agenda0, agenda), 'records': (records0, records), 'nutrition': (nutrition0, nutrition), 'ceinture': (ceinture_0, ceinture_), 'mur': (mur0, mur)}
-LIM = {'chrono': 71, 'seance': 71, 'serie': 83, 'agenda': 59, 'records': 47, 'nutrition': 59, 'ceinture': 59}
-DEC = {'seance': 11, 'agenda': 6, 'nutrition': 2, 'ceinture': 2}
-
-
-def poser(o, M, f):
-    o.matrix_world = M
-    o.keyframe_insert('location', frame=f)
-    o.keyframe_insert('rotation_quaternion' if o.rotation_mode == 'QUATERNION' else 'rotation_euler', frame=f)
-    o.keyframe_insert('scale', frame=f)
+F = {k: (globals()[k + '0'], globals()['f_' + k]) for k, _, _ in PLANS}
+LIM = {'chrono': 71, 'seance': 71, 'serie': 83, 'compet': 53, 'jjb': 65, 'cartes': 53, 'nutrition': 59, 'ceinture': 59}
+DEC = {'seance': 8, 'jjb': 0, 'cartes': 6, 'nutrition': 2, 'ceinture': 2}
 
 
 cours = None
@@ -498,8 +717,21 @@ for n in range(D0, D1, PAS):
     sc.frame_set(1)
     t0 = time.time()
     im = sc.render.image_settings
-    im.media_type = 'IMAGE'; im.file_format, im.color_mode, im.color_depth = 'PNG', 'RGB', '16'
-    sc.render.filepath = f[:-4] + '.tmp.png'
+    im.media_type = 'IMAGE'
+    im.file_format, im.color_mode, im.color_depth = 'OPEN_EXR', 'RGB', '16'
+    H = W * 16 // 9
+    sc.render.resolution_percentage = int(os.environ.get('DECOR', 70))
+    sc.render.filepath = f[:-4] + '.exr'
     bpy.ops.render.render(write_still=True)
+    a_ = np.ones((H, W, 4), np.float32)
+    a_[..., :3] = np.maximum(lire(sc.render.filepath, (W, H)), 0)
+    os.remove(sc.render.filepath)
+    t1 = time.time()
+    a_[..., :3] += ecrans(int(os.environ.get('NET', 48)), H)[::-1]
+    t1 = time.time() - t1
+    i = bpy.data.images.new('somme', W, W * 16 // 9, float_buffer=True); i.colorspace_settings.name = 'Linear Rec.709'
+    i.pixels.foreach_set(a_.ravel()); i.update()
+    im.file_format, im.color_depth = 'PNG', '16'
+    i.save_render(f[:-4] + '.tmp.png', scene=sc); bpy.data.images.remove(i)
     os.rename(f[:-4] + '.tmp.png', f)
-    print('IMAGE', n, round(time.time() - t0, 1), flush=True)
+    print('IMAGE', n, round(time.time() - t0, 1), 'dont écran', round(t1, 1), flush=True)

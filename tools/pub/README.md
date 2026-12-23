@@ -20,8 +20,8 @@ Vidéo stylée (16 s, 1080 x 1920, 24 images par seconde, coupes sur la musique)
 `briques.py` contient les briques : `rubis` (la ceinture), `tel` (l'iPhone), `perso`, `tatami`, `fond`.
 La voix off est dans `voix/`.
 
-## Pub « sport pro » (20 s, sans personnage)
+## Pub « sport pro » (22 s, sans personnage, tatami et kimono)
 
-1. `node prises.js <prises> chrono|seance|serie|agenda|records|nutrition|ceinture|murs` : l'appli filmée en marche (serveur local sur 8765), puis `python barres.py <prises>` pour la barre d'état iPhone.
-2. `PRISES=<prises> LARG=810 ECH=9 python pro.py <images> 0 480` : décor de salle et mouvements de caméra (Blender, vrai flou de mouvement).
+1. `node prises.js <prises> chrono|seance|serie|compet|jjb|cartes|nutrition|ceinture|murs` : l'appli filmée en marche (serveur local sur 8765), puis `python barres.py <prises>` pour la barre d'état iPhone.
+2. `PRISES=<prises> LARG=1080 DECOR=70 ECH=10 python pro.py <images> 0 528` : décor de salle et mouvements de caméra (Blender pour le décor ; les écrans sont projetés à part, sans débruitage, pour rester nets).
 3. `node titres_pro.js <titres>`, `python son_pro.py son.wav`, puis `python montage_pro.py <images> <titres> son.wav pub.mp4`.

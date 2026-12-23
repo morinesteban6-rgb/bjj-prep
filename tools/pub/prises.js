@@ -4,7 +4,7 @@ const [, , O, QUOI, PAS = 1] = process.argv; const T0 = Date.parse('2026-12-22T1
 const CACHE = '.coach{display:block!important}.coach-figure,.mini-perso{display:none!important}.ex summary{grid-template-columns:1fr!important}.wo-figure,.wo-figure-next,.wo-figure-small,.perso3d,.mascot,.home-avatar{display:none!important} .toast,.nav-dot,.xp-tip{display:none!important} *{caret-color:transparent!important;transition:none!important;animation:none!important} #doigt{position:fixed;z-index:99999;width:54px;height:54px;margin:-27px;border-radius:50%;background:rgba(255,255,255,.42);box-shadow:0 0 0 1.5px rgba(255,255,255,.55);pointer-events:none;opacity:0}';
 const doux = (x) => { x = Math.min(Math.max(x, 0), 1); return x * x * x * (x * (6 * x - 15) + 10); };
 (async () => { fs.mkdirSync(O, { recursive: true });
-  const { b, p, errs } = await open('rich', { viewport: { width: 402, height: 812 }, deviceScaleFactor: 2.5, jour: T0 });
+  const { b, p, errs } = await open('rich', { viewport: { width: 402, height: 812 }, deviceScaleFactor: 3, jour: T0 });
   await p.evaluate((c) => { const s = document.createElement('style'); s.textContent = c; document.head.append(s); const d = document.createElement('div'); d.id = 'doigt'; document.body.append(d); window.beep = () => {}; }, CACHE);
   const temps = (ms) => p.clock.setFixedTime(new Date(T0 + ms));
   const haut = (y) => p.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y);
@@ -19,11 +19,24 @@ const doux = (x) => { x = Math.min(Math.max(x, 0), 1); return x * x * x * (x * (
     const deb = await p.evaluate(() => (roundsRun.cfg.prepSec + 360) * 1000);
     await film(72, async (n, t) => { await temps(deb - 2000 + t + 1); await p.evaluate(() => renderRounds()); }); }
   if (QUOI === 'seance') { await vue('seance');
-    await film(72, async (n) => { await haut(560 * doux((n - 8) / 34) - 560 * doux((n - 42) / 16)); await doigt('#startBtn', appui(n, 64)); }); }
+    await film(72, async (n) => { await haut(470 * doux((n - 20) / 26) - 470 * doux((n - 46) / 12)); await doigt('#startBtn', appui(n, 64)); }); }
   if (QUOI === 'serie') { await vue('seance'); await p.evaluate(() => document.getElementById('startBtn').click()); await p.waitForTimeout(600);
-    await p.evaluate(() => { const i = wo.items.findIndex((x) => x.loaded && x.id.startsWith('dev')); wo.pos = { i: i < 0 ? 3 : i, set: 0 }; wo.phase = 'work'; prepareDraft(); renderWorkout(); });
+    await p.evaluate(() => { const i = wo.items.findIndex((x) => x.id === 'tractions'); const e = EXERCISES.find((x) => x.id === 'tractions_serviette'); if (i >= 0) Object.assign(wo.items[i], { id: e.id, name: e.name, cat: e.cat, mode: e.mode, loaded: e.loaded }); wo.pos = { i: i < 0 ? 3 : i, set: 0 }; wo.phase = 'work'; prepareDraft(); renderWorkout(); });
     let fait = false; await film(84, async (n, t) => { await temps(t); if (n >= 40 && !fait) { fait = true; await p.evaluate(() => { [...document.querySelectorAll('#view-workout button')].find((x) => /Série faite/.test(x.textContent)).click(); }); }
       if (n < 40) { await p.evaluate(() => { const x = [...document.querySelectorAll('#view-workout button')].find((x) => /Série faite/.test(x.textContent)); x.id = 'fait'; }); await doigt('#fait', appui(n, 37)); } else { await doigt('', 0); await p.evaluate(() => tick && tick()).catch(() => {}); } }); }
+  if (QUOI === 'compet') { await vue('rounds'); await haut(70);                         // durée d'un combat, ceinture par ceinture
+    const B = ['Blanche', 'Bleue', 'Violette', 'Marron', 'Noire']; const C = [4, 13, 22, 31, 40]; let fait = -1;
+    await p.evaluate(() => { [...document.querySelectorAll('#view-rounds button')].forEach((b) => { const m = /^(Blanche|Bleue|Violette|Marron|Noire)/.exec(b.textContent.trim()); if (m) b.id = 'b' + m[1]; }); });
+    await film(54, async (n) => { const i = C.findIndex((c) => Math.abs(n - c) < 5); const k = C.filter((c) => n >= c).length - 1; if (k > fait) { fait = k; await p.evaluate((x) => { document.getElementById('b' + x).click(); [...document.querySelectorAll('#view-rounds button')].forEach((b) => { const m = /^(Blanche|Bleue|Violette|Marron|Noire)/.exec(b.textContent.trim()); if (m) b.id = 'b' + m[1]; }); }, B[k]); }
+      await p.evaluate(() => document.querySelectorAll('[id^=b]').forEach((b) => { b.style.transform = b.style.filter = ''; })); await doigt(i < 0 ? '' : '#b' + B[i], i < 0 ? 0 : appui(n, C[i])); }); }
+  if (QUOI === 'jjb') { await vue('jjb'); await p.evaluate(() => { document.getElementById('matDetails').open = true; }); await p.waitForTimeout(200);     // carnet : rounds et soumissions
+    const y = await p.evaluate(() => document.querySelector('[data-counter=rounds]').getBoundingClientRect().top + scrollY - 270); const pas = [['rounds', 14], ['rounds', 18], ['rounds', 22], ['rounds', 26], ['rounds', 30], ['subsFor', 38], ['subsFor', 43], ['subsFor', 48]]; let q = 0;
+    await film(66, async (n) => { await haut(y * doux(n / 14)); while (q < pas.length && n >= pas[q][1]) { await p.evaluate((k) => document.querySelector(`[data-counter=${k}] [data-step="1"]`).click(), pas[q][0]); q++; }
+      await p.evaluate(() => document.querySelectorAll('[data-step]').forEach((b) => { b.style.transform = b.style.filter = ''; })); const z = pas.find((x) => Math.abs(n - x[1]) < 3); await doigt(z ? `[data-counter=${z[0]}] [data-step="1"]` : '', z ? 1 - Math.abs(n - z[1]) / 5 : 0); }); }
+  if (QUOI === 'cartes') { await p.evaluate(() => { const L = ['Passage en demi-garde', 'Triangle', 'Kimura', 'Berimbolo', 'Armbar', 'Raspagem', 'De la Riva', 'Étranglement arrière', 'Guillotine', 'Knee cut'], N = [18, 11, 7, 4, 6, 3, 3, 10, 2, 1]; const m = loadMats(); m.forEach((x, i) => { x.notes = L.filter((_, j) => i < N[j]).join(', '); }); saveMats(m); });
+    await vue('techniques'); const max = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+    await film(54, async (n) => { await haut(Math.min(max, 520) * doux((n - 16) / 34)); }); await haut(0);
+    await p.locator('#view-techniques *').filter({ hasText: /^Triangle/ }).last().evaluate((e) => { let q = e; while (q.getBoundingClientRect().height < 110) q = q.parentElement; q.id = 'carte0'; document.querySelectorAll('nav, .tabbar').forEach((x) => { x.style.display = 'none'; }); }); await p.locator('#carte0').screenshot({ path: `${O}/carte.png` }); }
   if (QUOI === 'agenda') { await vue('historique'); await film(60, async (n) => { await haut(1180 * doux((n - 14) / 44)); }); }
   if (QUOI === 'records') { await vue('records'); await film(48, async (n) => { await haut(1500 * doux(n / 46)); });
     await haut(0); const l = p.locator('#view-records .card, #view-records li, #view-records .record').filter({ hasText: 'Développé couché' }).first(); await l.screenshot({ path: `${O}/carte.png`, omitBackground: true }).catch((e) => console.log('carte', e.message.split('\n')[0])); }
