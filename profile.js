@@ -529,7 +529,7 @@ function chestCard() {
     ? `Un coffre gratuit chaque jour, plus un par défi, tournoi ou mission réussi. ${ownedItems(s).length} / ${COSMETICS.length} objets.`
     : `Reviens demain pour le suivant. ${ownedItems(s).length} / ${COSMETICS.length} objets.`));
   const left = pityLeft(s);
-  const pity = el('p', 'chest-pity', `Légendaire garanti dans ${left.legendaire} coffre${left.legendaire > 1 ? 's' : ''}`);
+  const pity = el('p', 'chest-pity', `Légendaire garanti dans ${left.legendaire} objet${left.legendaire > 1 ? 's' : ''}`);
   pity.dataset.rarity = 'legendaire';
   body.append(pity);
   card.append(body);
@@ -556,6 +556,8 @@ function oddsPanel(s) {
   panel.id = 'oddsPanel';
   panel.hidden = true;
   panel.append(el('p', 'odds-title', 'Raretés des coffres'));
+  panel.append(el('p', 'muted small', `Un coffre donne des pièces, et parfois un objet : ${CHEST_ITEM_ODDS.won} % de chances pour un coffre gagné, ${CHEST_ITEM_ODDS.daily} % pour celui du jour. Tes ${FIRST_ITEMS} premiers objets sont garantis.`));
+  panel.append(el('p', 'small', 'Quand un objet sort :'));
   const mine = ownedItems(s);
   const list = el('ul', 'odds-list');
   for (const r of [...RARITIES].reverse()) {
@@ -567,7 +569,7 @@ function oddsPanel(s) {
   }
   panel.append(list);
   const left = pityLeft(s);
-  panel.append(el('p', 'muted small', `Garantie : un épique ou mieux dans ${left.epique} coffre${left.epique > 1 ? 's' : ''} au plus tard, un légendaire dans ${left.legendaire}. Jamais un objet que tu as déjà : sinon, des pièces.`));
+  panel.append(el('p', 'muted small', `Garantie : un épique ou mieux dans ${left.epique} objet${left.epique > 1 ? 's' : ''} au plus tard, un légendaire dans ${left.legendaire}. Jamais un objet que tu as déjà : sinon, des pièces.`));
   return panel;
 }
 
@@ -651,7 +653,7 @@ function shopCard() {
   plus.setAttribute('aria-label', 'Acheter des pièces');
   purse.append(iconEl('p', 'shop-coins', 'coffre', fmtCoins(coins)), plus);
   head.append(el('h2', null, 'Boutique'), purse);
-  card.append(head, el('p', 'muted small', '1 pièce pour 50 XP. Les coffres en donnent aussi, et un doublon te rend la moitié de son prix.'));
+  card.append(head, el('p', 'muted small', '1 pièce pour 50 XP. Les coffres en donnent aussi.'));
   const tabs = el('div', 'shop-tabs');
   tabs.setAttribute('role', 'tablist');
   for (const [id, label] of SHOP_TABS) {
@@ -1081,16 +1083,16 @@ function openChest() {
   const svg = document.querySelector('.chest-card .chest-svg');
   if (svg) svg.classList.add('opening');
   playSfx('drum');
-  spinWheel(opened.result.rarity, () => {
+  spinWheel(opened.result, () => {
     chestOpening = false;
     revealChest(opened);
   });
 }
 
 // La roulette : les cases de rareté défilent sous le repère, ralentissent avec un tic à chaque case,
-// et s'arrêtent sur la rareté déjà tirée (parfois au ras d'une case dorée).
+// et s'arrêtent sur la rareté déjà tirée ou sur les pièces (parfois au ras d'une case dorée).
 const WHEEL_MS = 4200;
-function spinWheel(rarity, done) {
+function spinWheel({ rarity, coins }, done) {
   const w = wheelStrip(rarity);
   const box = el('div', 'loot');
   box.id = 'loot';
@@ -1101,7 +1103,7 @@ function spinWheel(rarity, done) {
   const win = el('div', 'loot-window');
   const strip = el('div', 'loot-strip');
   w.tiles.forEach((r, i) => {
-    const t = el('div', 'loot-tile', rarityInfo(r).name);
+    const t = el('div', 'loot-tile', r === 'pieces' ? 'Pièces' : rarityInfo(r).name);
     t.dataset.rarity = r;
     if (i === w.stop) t.id = 'lootHit';
     strip.append(t);
@@ -1127,7 +1129,7 @@ function spinWheel(rarity, done) {
     if (idx !== last) { last = idx; playSfx('tick'); }
     if (k < 1) { requestAnimationFrame(frame); return; }
     strip.children[w.stop].classList.add('is-hit');
-    if (w.nearMiss) { note.textContent = 'Juste à côté du légendaire !'; playSfx('miss'); } else note.textContent = `${rarityInfo(rarity).name} !`;
+    if (w.nearMiss) { note.textContent = 'Juste à côté du légendaire !'; playSfx('miss'); } else note.textContent = rarity === 'pieces' ? `+${fmtCoins(coins)} !` : `${rarityInfo(rarity).name} !`;
     box.dataset.rarity = rarity;
     setTimeout(() => { box.remove(); done(); }, w.nearMiss ? 1300 : 900);
   };
@@ -1136,6 +1138,15 @@ function spinWheel(rarity, done) {
 
 function revealChest({ state, result }) {
   saveChests(sanitizeChests(state));
+  if (result.rarity === 'pieces') {
+    celebrateQueue.push({ kind: 'coins', title: `+${fmtCoins(result.coins)} !`, text: 'Elles sont dans ta bourse.' });
+    showNextCelebration();
+    playSfx('coin');
+    renderProfile();
+    renderChestDot();
+    if (typeof renderCoach === 'function') renderCoach(new Date());
+    return;
+  }
   const r = rarityInfo(result.rarity);
   const item = result.item && shopItem(result.item);
   // une couleur rare sortie du coffre s'applique tout de suite au perso

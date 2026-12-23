@@ -53,3 +53,13 @@ test('garantie : un épique au moins tous les 10 coffres, un légendaire tous le
   assert.deepStrictEqual({ ...pityLeft(sanitizeChests({ sinceEpic: 7, sinceLegend: 12 })) }, { epique: 3, legendaire: 38 });
   assert.strictEqual(sanitizeChests({ sinceEpic: -2, sinceLegend: 'x' }).sinceEpic, 0);
 });
+
+test('roulette : un coffre de pièces s\'arrête sur les pièces, sans faux « presque »', () => {
+  const { wheelStrip } = W();
+  const rng = lcg(5);
+  for (let i = 0; i < 300; i++) {
+    const w = wheelStrip('pieces', rng);
+    assert.strictEqual(w.tiles[w.stop], 'pieces');
+    assert.strictEqual(w.nearMiss, 0);
+  }
+});

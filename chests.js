@@ -289,10 +289,16 @@ function ownedItems(s, premium = typeof premiumActive === 'function' && premiumA
 
 /* ---------- Tirage des coffres ---------- */
 
-// Chances de chaque rareté, en %. Un objet déjà possédé ne ressort jamais : si toute la rareté tirée
-// est déjà là, le coffre donne la moitié de son prix en pièces.
+// Un coffre donne surtout des pièces, et parfois un objet (chances en %, coffre du jour ou coffre gagné).
+// Les 5 premiers objets sont garantis : un nouveau joueur a vite de quoi habiller son perso.
+const CHEST_ITEM_ODDS = { daily: 5, won: 15 };
+const CHEST_COINS = { daily: 2, won: 4 };
+const FIRST_ITEMS = 5;
+// Rareté complète : le coffre rend cette part du prix en pièces (équilibre vérifié dans economy.test.js).
+const DUPLICATE_SHARE = 0.1;
+// Quand un objet sort : chances de chaque rareté, en %. Un objet déjà possédé ne ressort jamais.
 const CHEST_ODDS = { commun: 60, rare: 28, epique: 10, legendaire: 2 };
-// Garantie : au plus tard au 10e coffre un épique (ou mieux), au 50e un légendaire.
+// Garantie : au plus tard au 10e objet sorti un épique (ou mieux), au 50e un légendaire.
 const PITY = { epique: 10, legendaire: 50 };
 const pityLeft = (s) => ({ epique: PITY.epique - (s.sinceEpic || 0), legendaire: PITY.legendaire - (s.sinceLegend || 0) });
 const rollRarity = (rng) => { let x = rng() * 100; return RARITIES.map((r) => r.id).find((id) => (x -= CHEST_ODDS[id]) < 0) || 'legendaire'; };
@@ -303,22 +309,22 @@ function rollChest(s, rng = Math.random) {
   else if ((s.sinceEpic || 0) >= PITY.epique - 1 && (rarity === 'commun' || rarity === 'rare')) rarity = 'epique';
   const owned = ownedItems(s);
   const pool = COSMETICS.filter((i) => i.rarity === rarity && !owned.includes(i.id));
-  if (!pool.length) return { rarity, item: null, coins: rarityInfo(rarity).price / 2 };
+  if (!pool.length) return { rarity, item: null, coins: Math.round(rarityInfo(rarity).price * DUPLICATE_SHARE) };
   return { rarity, item: pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))].id, coins: 0 };
 }
 
 // Roulette d'ouverture : une bande de cases de rareté qui défile et s'arrête sur le résultat déjà tiré.
 // Elle ne change rien au tirage. Pour un résultat pas légendaire, une fois sur trois elle s'arrête au bord,
-// juste à côté d'une case dorée (nearMiss : -1 à gauche, 1 à droite). offset : position dans la case (-0.5 à 0.5).
+// juste à côté d'une case dorée (nearMiss : -1 à gauche, 1 à droite) ; jamais quand le coffre donne des pièces. offset : position dans la case (-0.5 à 0.5).
 function wheelStrip(result, rng = Math.random, { length = 36, stop = 31 } = {}) {
-  const tiles = Array.from({ length }, () => rollRarity(rng));
+  const tiles = Array.from({ length }, () => (rng() * 100 < CHEST_ITEM_ODDS.won ? rollRarity(rng) : 'pieces'));
   // quelques légendaires défilent avant l'arrêt
   const seg = Math.floor((stop - 9) / 3);
   for (let k = 0; k < 3; k++) tiles[6 + k * seg + Math.floor(rng() * seg)] = 'legendaire';
   tiles[stop] = result;
   let nearMiss = 0;
   let offset = (rng() - 0.5) * 0.5;
-  if (result !== 'legendaire' && rng() < 1 / 3) {
+  if (result !== 'legendaire' && result !== 'pieces' && rng() < 1 / 3) {
     nearMiss = rng() < 0.5 ? -1 : 1;
     tiles[stop + nearMiss] = 'legendaire';
     offset = nearMiss * (0.36 + rng() * 0.08);
@@ -331,10 +337,13 @@ const dailyChestReady = (s, today = new Date()) => s.daily !== dateKey(today);
 
 // Ouvre un coffre (celui du jour ou un coffre gagné). L'objet est porté tout de suite.
 function openChestState(s, { daily = false, today = new Date(), rng = Math.random } = {}) {
-  const result = rollChest(s, rng);
+  const type = daily ? 'daily' : 'won';
+  const withItem = s.items.length < FIRST_ITEMS || rng() * 100 < CHEST_ITEM_ODDS[type];
+  const result = withItem ? rollChest(s, rng) : { rarity: 'pieces', item: null, coins: CHEST_COINS[type] };
   const state = { ...s, items: [...s.items], coins: s.coins + result.coins };
   if (daily) state.daily = dateKey(today);
   else state.opened = s.opened + 1;
+  if (!withItem) return { state, result }; // la garantie compte les objets sortis
   const top = result.rarity === 'legendaire';
   state.sinceLegend = top ? 0 : (s.sinceLegend || 0) + 1;
   state.sinceEpic = top || result.rarity === 'epique' ? 0 : (s.sinceEpic || 0) + 1;
@@ -408,7 +417,7 @@ const TITLES = [
   { id: 'legende', name: 'Légende du club', price: 250 },
 ];
 
-// Économie : 1 pièce pour 50 XP (une semaine type ≈ 9 pièces : un commun en ~1 mois sans payer ; les packs font gagner du temps), plus les doublons des coffres,
+// Économie : 1 pièce pour 50 XP plus les pièces des coffres (une semaine type ≈ 40 pièces en tout : un commun en ~1 semaine, un légendaire en ~5 mois ; les packs font gagner du temps),
 // plus les pièces achetées en vrai argent (bought, gardées sur le serveur), moins les achats.
 const XP_PER_COIN = 50;
 // « 8 000 pièces » : espace fine insécable entre les milliers.

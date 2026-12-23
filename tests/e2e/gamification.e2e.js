@@ -450,7 +450,7 @@ async function waitForServer(url) {
     // Étape 86 : raretés derrière le « ! », garantie affichée, roulette prête.
     await page.click('#oddsInfo');
     assert.strictEqual(await page.locator('#oddsPanel:not([hidden]) .odds-list li').count(), 4);
-    assert.match(await page.textContent('.chest-card .chest-pity'), /Légendaire garanti dans \d+ coffres?/);
+    assert.match(await page.textContent('.chest-card .chest-pity'), /Légendaire garanti dans \d+ objets?/);
     assert.ok(await page.evaluate(() => typeof spinWheel === 'function' && wheelStrip('rare').tiles.length > 30));
     // Étapes 87-88 : économie à 50 XP par pièce (étape 128), onglet Pièces (paiement pas encore branché).
     assert.strictEqual(await page.evaluate(() => [XP_PER_COIN, rarityInfo('legendaire').price, COIN_PACKS.length, PAY_ENABLED].join()), '50,800,5,false');
