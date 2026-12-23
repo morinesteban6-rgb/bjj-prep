@@ -47,7 +47,7 @@ const EXERCISES = [
     id: 'hanches_90_90', name: 'Hanches 90/90', cat: 'mobilite',
     equip: [], zones: ['hanches'], level: 'debutant', mode: 'time',
     cues: ['Assis, les deux genoux pliés à 90°', 'Bascule les genoux d\'un côté à l\'autre', 'Garde le buste droit'],
-    bjj: 'Hanches mobiles = garde plus difficile à passer.',
+    bjj: 'Des hanches mobiles rendent ta garde plus dure à passer.',
   },
   {
     id: 'ouverture_thoracique', name: 'Ouverture thoracique au sol', cat: 'mobilite',
@@ -123,7 +123,7 @@ const EXERCISES = [
     id: 'pont_fessier', name: 'Pont fessier', cat: 'jambes',
     equip: [], zones: [], level: 'debutant', mode: 'reps',
     cues: ['Couché sur le dos, pieds à plat', 'Monte les hanches en serrant les fessiers', 'Ne cambre pas le bas du dos'],
-    bjj: 'Le moteur du upa et des sorties de montée.',
+    bjj: 'Force des hanches pour le upa et les sorties de montée.',
   },
   {
     id: 'squat_bulgare', name: 'Squat bulgare', cat: 'jambes',
@@ -223,7 +223,7 @@ const EXERCISES = [
     id: 'tractions', name: 'Tractions', cat: 'tirage',
     equip: [['traction']], zones: ['epaules', 'coudes'], level: 'intermediaire', mode: 'reps', reps: 6,
     cues: ['Part bras tendus', 'Menton au-dessus de la barre', 'Pas d\'élan'],
-    bjj: 'Le roi du tirage : back control, prises de dos.',
+    bjj: 'Tirage lourd, pour prendre le dos et le garder.',
   },
   {
     id: 'rowing_barre', name: 'Rowing à la barre', cat: 'tirage',
@@ -434,7 +434,7 @@ const EXERCISES = [
     id: 'hip_thrust', name: 'Hip thrust à la barre', cat: 'jambes', catalog: true,
     equip: [['salle']], zones: ['dos'], level: 'debutant', mode: 'reps', loaded: true,
     cues: ['Haut du dos sur le banc, barre sur les hanches', 'Pousse le bassin vers le plafond', 'Serre les fessiers 1 s en haut'],
-    bjj: 'Le pont (upa) devient bien plus puissant.',
+    bjj: 'Un pont (upa) plus puissant.',
   },
   {
     id: 'fentes_halteres', name: 'Fentes marchées aux haltères', cat: 'jambes', catalog: true,

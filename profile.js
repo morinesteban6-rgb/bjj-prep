@@ -59,7 +59,7 @@ async function profileChange(e) {
   if (!/^image\//.test(file.type)) { toast('Choisis une image'); return; }
   const pick = document.getElementById('heroPhotoPick');
   if (pick) pick.classList.add('is-busy');
-  try { await socialSetPhoto(file); toast('Photo enregistrée'); } catch (ex) { toast(ex.info ? 'Envoi impossible : le stockage des photos n\'est pas prêt (SQL à coller dans Supabase ?)' : 'Pas de connexion : réessaie plus tard'); }
+  try { await socialSetPhoto(file); toast('Photo enregistrée'); } catch (ex) { toast(ex.info ? 'La photo n\'est pas partie. Réessaie plus tard.' : 'Pas de connexion : réessaie plus tard'); }
   renderProfile();
 }
 
@@ -511,7 +511,7 @@ function chestSvg() {
     + '<rect x="10" y="60" width="76" height="12" rx="4" fill="#d9a548"/>'
     + '<path d="M28 8 V72 M68 8 V72" stroke="#c48f2e" stroke-width="5"/>'
     + '<rect x="40" y="28" width="16" height="20" rx="4" fill="#ffffff"/>'
-    + '<circle cx="48" cy="37" r="3" fill="#0f1022"/><rect x="47" y="38" width="2" height="5" fill="#0f1022"/></svg>';
+    + '<circle cx="48" cy="37" r="3" fill="#10131a"/><rect x="47" y="38" width="2" height="5" fill="#10131a"/></svg>';
 }
 
 function chestCard() {
@@ -809,9 +809,9 @@ function offerBlocks(s, coins) {
 // Gourde dessinée (x2 violette, x3 dorée).
 function boostSvg(mult) {
   const c = mult === 3 ? '#f0c46c' : '#5b8def';
-  return `<svg viewBox="0 0 80 100" class="boost-svg" aria-hidden="true"><rect x="31" y="6" width="18" height="12" rx="3" fill="#2b2550" stroke="#0f1022" stroke-width="3"/>`
-    + `<path d="M26 22h28l6 14v50a8 8 0 0 1-8 8H28a8 8 0 0 1-8-8V36z" fill="${c}" stroke="#0f1022" stroke-width="4" stroke-linejoin="round"/>`
-    + `<rect x="24" y="44" width="32" height="26" rx="5" fill="#0f1022" opacity=".85"/>`
+  return `<svg viewBox="0 0 80 100" class="boost-svg" aria-hidden="true"><rect x="31" y="6" width="18" height="12" rx="3" fill="#2b2550" stroke="#10131a" stroke-width="3"/>`
+    + `<path d="M26 22h28l6 14v50a8 8 0 0 1-8 8H28a8 8 0 0 1-8-8V36z" fill="${c}" stroke="#10131a" stroke-width="4" stroke-linejoin="round"/>`
+    + `<rect x="24" y="44" width="32" height="26" rx="5" fill="#10131a" opacity=".85"/>`
     + `<text x="40" y="63" text-anchor="middle" font-family="Barlow Condensed, sans-serif" font-weight="800" font-size="20" fill="${c}">×${mult}</text></svg>`;
 }
 

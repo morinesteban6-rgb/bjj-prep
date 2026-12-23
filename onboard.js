@@ -12,7 +12,7 @@ const ONBOARD_STEPS = [
   { key: 'height', type: 'number', title: 'Quelle est ta taille ?', unit: 'cm', min: 100, max: 250, placeholder: '175' },
   { key: 'bodyweight', type: 'weight', title: 'Combien tu pèses ?', note: 'Pour tes niveaux de force et ton suivi de poids.', min: 20, max: 400, placeholder: '75' },
   { key: 'bjjDays', type: 'multi', title: 'Quels jours tu fais du JJB ?', note: 'Ta prépa se cale autour, avec des jours de repos.', options: OPTIONS.bjjDays },
-  { key: 'equipment', type: 'multi', title: 'Quel matériel as-tu ?', note: 'Rien ? Pas de souci : il y a plein d\'exercices au poids du corps.', options: OPTIONS.equipment },
+  { key: 'equipment', type: 'multi', title: 'Quel matériel as-tu ?', note: 'Tu n\'as rien ? Il y a aussi des exercices au poids du corps.', options: OPTIONS.equipment },
   { key: 'sensitiveZones', type: 'multi', title: 'Une zone à ménager ?', note: 'On évite les exercices qui la chargent.', options: OPTIONS.sensitiveZones },
 ];
 
@@ -218,7 +218,7 @@ function renderOnboarding() {
     const p = el('div', 'onboard-hero');
     p.append(onboardLogo('onboard-logo-small'), el('h2', 'onboard-title', 'Vérifie tes e-mails'),
       el('p', 'onboard-note', `On t'a envoyé un lien à ${onboard.email || 'ton adresse'}. Ouvre-le pour activer ton compte : ta progression sera alors sauvegardée.`),
-      el('p', 'onboard-note', 'Rien reçu ? Si tu as déjà activé un compte avec cet e-mail, connecte-toi simplement.'));
+      el('p', 'onboard-note', 'Rien reçu ? Si tu as déjà activé un compte avec cet e-mail, connecte-toi.'));
     body.replaceChildren(p);
     next.textContent = 'C\'est parti';
     skip.textContent = 'J\'ai déjà un compte : me connecter';

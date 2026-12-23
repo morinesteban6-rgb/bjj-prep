@@ -41,6 +41,7 @@ function renderPickerList() {
   document.getElementById('exPickCount').textContent = `${found.length} exercice${found.length > 1 ? 's' : ''}`;
   for (const c of document.querySelectorAll('#exPickCats .chip')) c.setAttribute('aria-pressed', String(c.dataset.cat === picker.cat));
   const done = document.getElementById('exPickDone');
+  done.classList.toggle('btn-primary', !picker.single);
   done.textContent = picker.single ? 'Annuler' : picker.added ? `Terminé · ${picker.added} ajouté${picker.added > 1 ? 's' : ''}` : 'Terminé';
 }
 

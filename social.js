@@ -1646,8 +1646,8 @@ async function composerClick(e) {
       composer.busy = false;
       if (typeof setBusy === 'function') setBusy(go, false);
       go.disabled = false;
-      toast(ex.info && ex.info.storage ? 'Envoi des photos impossible : le stockage n\'est pas prêt (SQL à coller dans Supabase ?)'
-        : ex.info ? 'Le serveur refuse ce post (script social.sql à relancer ?)' : 'Pas de connexion : réessaie quand tu as du réseau');
+      toast(ex.info && ex.info.storage ? 'Les photos ne sont pas parties. Réessaie plus tard.'
+        : ex.info ? 'Le post n\'est pas parti. Réessaie plus tard.' : 'Pas de connexion : réessaie quand tu as du réseau');
     }
   }
 }
@@ -1804,7 +1804,7 @@ function feedScreen(rows, profile) {
 // Pas encore d'amis : on donne envie d'en ajouter.
 function inviteCard() {
   const c = el('div', 'card social-invite-cta');
-  c.append(el('h2', null, 'À plusieurs, on progresse plus vite'), el('p', 'muted', 'Ajoute tes partenaires du club : vous verrez vos séances, vous vous encouragerez et vous vous lancerez des défis.'));
+  c.append(el('h2', null, 'Ajoute tes partenaires du club'), el('p', 'muted', 'Vous verrez vos séances, vous vous encouragerez et vous vous lancerez des défis.'));
   const b = iconEl('button', 'btn btn-primary btn-big', 'amis', 'Ajouter des amis');
   b.type = 'button';
   b.id = 'gotoFriends';
@@ -2470,7 +2470,7 @@ function initSocialUI() {
         renderSocial();
         refreshSocial();
       } catch (ex) {
-        err.textContent = ex.info ? 'Le serveur des amis n\'est pas prêt (script social.sql à lancer dans Supabase ?).' : 'Pas de connexion : réessaie quand tu as du réseau.';
+        err.textContent = ex.info ? 'Les amis ne sont pas disponibles pour l\'instant. Réessaie plus tard.' : 'Pas de connexion : réessaie quand tu as du réseau.';
       } finally {
         t.disabled = false;
         setBusy(t, false);
@@ -2688,7 +2688,7 @@ function initSocialUI() {
         social.reactPost = null;
         if (typeof playSfx === 'function') playSfx('coin');
         toast('Réaction envoyée !');
-      } catch (ex) { toast(ex.info && ex.info.storage ? 'Envoi impossible : le stockage des photos n\'est pas prêt (SQL à coller dans Supabase ?)' : ex.info ? 'Le serveur refuse la réaction (SQL à recoller dans Supabase ?)' : 'Pas de connexion : réessaie plus tard'); }
+      } catch (ex) { toast(ex.info && ex.info.storage ? 'La photo n\'est pas partie. Réessaie plus tard.' : ex.info ? 'Ta réaction n\'est pas partie. Réessaie plus tard.' : 'Pas de connexion : réessaie plus tard'); }
       renderSocial();
       return;
     }
@@ -2701,7 +2701,7 @@ function initSocialUI() {
       try {
         const n = await socialAddPostPhotos(id, files);
         toast(n > 1 ? `${n} photos ajoutées` : n ? 'Photo ajoutée' : '4 photos au plus par séance');
-      } catch (ex) { toast(ex.info ? 'Envoi impossible : le stockage des photos n\'est pas prêt (SQL à coller dans Supabase ?)' : 'Pas de connexion : réessaie plus tard'); }
+      } catch (ex) { toast(ex.info ? 'La photo n\'est pas partie. Réessaie plus tard.' : 'Pas de connexion : réessaie plus tard'); }
       renderSocial();
       return;
     }
@@ -2711,7 +2711,7 @@ function initSocialUI() {
     if (!/^image\//.test(file.type)) { toast('Choisis une image'); return; }
     const pick = document.getElementById('photoPick');
     if (pick && typeof setBusy === 'function') setBusy(pick, true);
-    try { await socialSetPhoto(file); toast('Photo enregistrée'); } catch (ex) { toast(ex.info ? 'Envoi impossible : le stockage des photos n\'est pas prêt (SQL à coller dans Supabase ?)' : 'Pas de connexion : réessaie plus tard'); }
+    try { await socialSetPhoto(file); toast('Photo enregistrée'); } catch (ex) { toast(ex.info ? 'La photo n\'est pas partie. Réessaie plus tard.' : 'Pas de connexion : réessaie plus tard'); }
     if (pick && typeof setBusy === 'function') setBusy(pick, false);
     renderSocial();
   });
@@ -2761,7 +2761,7 @@ async function sendComment(id) {
     renderSocial();
     const input = document.querySelector(`.comment-input[data-comment-for="${id}"]`);
     if (input) input.focus({ preventScroll: true });
-  } catch (ex) { toast(ex.info ? 'Le serveur refuse le commentaire (SQL à recoller dans Supabase ?)' : 'Pas de connexion : réessaie plus tard'); }
+  } catch (ex) { toast(ex.info ? 'Ton commentaire n\'est pas parti. Réessaie plus tard.' : 'Pas de connexion : réessaie plus tard'); }
   social.sending = false;
 }
 

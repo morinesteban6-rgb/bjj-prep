@@ -177,7 +177,7 @@ function beltChartCard(history, mats, now) {
   tip.hidden = true;
   box.append(tip);
   const gained = curve[curve.length - 1].xp - curve[0].xp;
-  card.append(chips, box, el('p', 'muted small', gained > 0 ? `+${fmtInt(gained)} XP sur la période` : 'Rien sur la période : la courbe n\'attend que toi.'));
+  card.append(chips, box, el('p', 'muted small', gained > 0 ? `+${fmtInt(gained)} XP sur la période` : 'Rien sur cette période. Fais une séance et la courbe démarre.'));
   return card;
 }
 

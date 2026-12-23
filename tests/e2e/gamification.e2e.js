@@ -373,7 +373,7 @@ async function waitForServer(url) {
     // Étape 67 : roulement de tambour et flamme
     assert.ok(await page.evaluate(() => sfxNotes('drum').length >= 8 && sfxNotes('flame').length >= 4 && typeof revealChest === 'function'));
     // Étape 68 : design sport premium (fond nuit)
-    assert.strictEqual(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()), '#0f1022');
+    assert.strictEqual(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()), '#10131a');
     // Étape 69 : anneaux de progression (semaine, ceinture)
     await page.click('.navbtn[data-view=accueil]');
     assert.ok(await page.isVisible('#flameRing svg.ring'));

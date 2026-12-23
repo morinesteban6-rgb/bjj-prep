@@ -190,7 +190,7 @@ function planRows(w) {
     const done = it.log.length;
     if (it.skipped && !done) return { i, name: it.name, id: it.id, state: 'skipped', text: 'Passé' };
     if (done >= it.sets || it.skipped) return { i, name: it.name, id: it.id, state: 'done', text: `${done} série${done > 1 ? 's' : ''} faite${done > 1 ? 's' : ''}` };
-    const text = done || i === w.pos.i ? `${done} / ${it.sets} séries` : `${it.sets} × ${targetText(it)}`;
+    const text = done || i === w.pos.i ? `${done} / ${it.sets} série${it.sets > 1 ? 's' : ''}` : `${it.sets} × ${targetText(it)}`;
     return { i, name: it.name, id: it.id, state: i === w.pos.i ? 'now' : 'todo', text };
   });
 }

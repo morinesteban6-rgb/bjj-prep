@@ -371,7 +371,7 @@ function initAccountUI() {
         await accountDelete();
       } catch (err) {
         b.disabled = false;
-        toast(err.info ? 'Le serveur n\'a pas pu supprimer le compte (script schema.sql à relancer ?)' : 'Pas de connexion : réessaie quand tu as du réseau');
+        toast(err.info ? 'Le compte n\'a pas pu être supprimé. Réessaie plus tard.' : 'Pas de connexion : réessaie quand tu as du réseau');
         return;
       }
       await accountSignOut();

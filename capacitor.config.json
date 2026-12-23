@@ -2,7 +2,7 @@
   "appId": "com.bjjprep.app",
   "appName": "BJJ Prep",
   "webDir": "www",
-  "backgroundColor": "#0f1022",
+  "backgroundColor": "#10131a",
   "android": {
     "allowMixedContent": false
   },

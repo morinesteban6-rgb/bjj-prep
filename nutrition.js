@@ -782,7 +782,7 @@ function openFoodSheet(meal) {
   const input = el('input', 'input food-search');
   input.id = 'foodSearch';
   input.type = 'search';
-  input.placeholder = 'Aliment ou code-barres';
+  input.placeholder = 'Aliment ou marque';
   input.autocomplete = 'off';
   input.setAttribute('aria-label', 'Chercher un aliment');
   const scan = el('button', 'btn food-scan-btn');

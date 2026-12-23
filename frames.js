@@ -16,8 +16,8 @@ const frPt = (a, r) => [(50 + Math.cos(a) * r).toFixed(1), (50 + Math.sin(a) * r
 const FRAME_ART = {
   cadre_ceinture: (u, belt) => {
     const c = belt.color || '#f4f4fa';
-    return frRing(40, '#0f1022', 9) + frRing(40, c, 6)
-      + Array.from({ length: belt.stripes || 0 }, (_, i) => { const a = -Math.PI / 2 + (i - ((belt.stripes || 1) - 1) / 2) * 0.32; const [x1, y1] = frPt(a, 36.5); const [x2, y2] = frPt(a, 43.5); return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#f4f4fa" stroke-width="4" stroke-linecap="round"/><path d="M${x1} ${y1}L${x2} ${y2}" stroke="#0f1022" stroke-width="1" stroke-linecap="round" opacity=".3"/>`; }).join('');
+    return frRing(40, '#10131a', 9) + frRing(40, c, 6)
+      + Array.from({ length: belt.stripes || 0 }, (_, i) => { const a = -Math.PI / 2 + (i - ((belt.stripes || 1) - 1) / 2) * 0.32; const [x1, y1] = frPt(a, 36.5); const [x2, y2] = frPt(a, 43.5); return `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#f4f4fa" stroke-width="4" stroke-linecap="round"/><path d="M${x1} ${y1}L${x2} ${y2}" stroke="#10131a" stroke-width="1" stroke-linecap="round" opacity=".3"/>`; }).join('');
   },
   cadre_eau: (u) => `<defs><linearGradient id="w${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfefff"/><stop offset="1" stop-color="#2f6fd6"/></linearGradient></defs>`
     + frRing(40, '#0b2456', 9) + frRing(40, `url(#w${u})`, 6)
@@ -38,7 +38,7 @@ const FRAME_ART = {
   cadre_etoiles: () => frRing(40, '#2a1a5e', 9) + frRing(40, '#3a2a7a', 6)
     + frAround(9, (a, i) => { const [x, y] = frPt(a, 42); const s = i % 3 ? 3 : 5; return `<path d="M${x} ${(y - s).toFixed(1)}L${(+x + s * 0.3).toFixed(1)} ${(y - s * 0.3).toFixed(1)}L${(+x + s).toFixed(1)} ${y}L${(+x + s * 0.3).toFixed(1)} ${(+y + s * 0.3).toFixed(1)}L${x} ${(+y + s).toFixed(1)}L${(x - s * 0.3).toFixed(1)} ${(+y + s * 0.3).toFixed(1)}L${(x - s).toFixed(1)} ${y}L${(x - s * 0.3).toFixed(1)} ${(y - s * 0.3).toFixed(1)}z" fill="#f0c46c"/>`; }),
   cadre_aurore: (u) => `<defs><linearGradient id="a${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3df5ff"/><stop offset=".35" stop-color="#7dff6f"/><stop offset=".7" stop-color="#ff4fa3"/><stop offset="1" stop-color="#f0c46c"/></linearGradient></defs>`
-    + frRing(41, '#0f1022', 11) + frRing(41, `url(#a${u})`, 8) + frRing(46, `url(#a${u})`, 1.5, 'opacity=".7"') + frRing(35.5, '#fff', 1, 'opacity=".5"'),
+    + frRing(41, '#10131a', 11) + frRing(41, `url(#a${u})`, 8) + frRing(46, `url(#a${u})`, 1.5, 'opacity=".7"') + frRing(35.5, '#fff', 1, 'opacity=".5"'),
 };
 
 // Le SVG d'un cadre (à poser par-dessus la photo ronde), ou '' si l'identifiant est inconnu.

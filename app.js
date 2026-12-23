@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.145.2';
+const APP_VERSION = '0.145.3';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -561,7 +561,7 @@ function renderCamp(now) {
   if (card.hidden) return;
   const phase = competitionPhase(settings, now);
   document.getElementById('campNote').textContent = phase && phase.phase !== 'prepa'
-    ? 'Dernière ligne droite : on récupère. Ce qui est fait est fait, garde tes forces pour le jour J.'
+    ? 'Récupère cette semaine et garde tes forces pour le jour J.'
     : `${c.done} / ${c.missions.length} missions · un coffre par mission réussie`;
   const list = document.getElementById('campList');
   list.replaceChildren(...c.missions.map((m) => {
@@ -603,7 +603,7 @@ function renderDeloadCard(now, active) {
   if (card.hidden) return;
   document.getElementById('deloadText').textContent = active
     ? 'Semaine légère en cours : une série de moins partout, mêmes exercices. Garde des charges confortables.'
-    : '5 semaines d\'affilée bien remplies ! Une semaine légère aide à récupérer et à repartir plus fort.';
+    : '5 semaines d\'affilée sans pause. Une semaine légère t\'aide à récupérer.';
   document.getElementById('deloadBtn').textContent = active ? 'Annuler la semaine légère' : 'Faire une semaine légère';
 }
 document.getElementById('deloadBtn').addEventListener('click', () => {
@@ -679,7 +679,7 @@ function renderSession() {
   if (advice) session.reason = FEEL_TEXT[advice] + session.reason;
   if (choice.time && session.type !== 'legere') {
     session = fitSession(session, choice.time);
-    session.reason = `Version ${choice.time} min : l'essentiel de la force, sans le superflu. ${session.reason}`;
+    session.reason = `Version ${choice.time} min : seulement les exercices de force principaux. ${session.reason}`;
   }
   session = addItems(session, settings, choice.added);
   for (const b of timeBox.children) b.setAttribute('aria-pressed', Number(b.dataset.value) === (session.type === 'legere' ? 0 : choice.time));

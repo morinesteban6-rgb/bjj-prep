@@ -55,7 +55,7 @@ function applyTheme(id) {
   if (THEMES[id]) root.dataset.theme = id;
   else delete root.dataset.theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', THEMES[id] ? THEMES[id].bg : '#0f1022');
+  if (meta) meta.setAttribute('content', THEMES[id] ? THEMES[id].bg : '#10131a');
 }
 
 // Aperçu dans la boutique : un mini écran avec le fond d'écran flou et une carte en verre.

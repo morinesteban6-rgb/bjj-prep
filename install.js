@@ -14,7 +14,7 @@ function installMode({ ua = '', standalone = false, prompt = false, touch = 0 })
 }
 
 const INSTALL_TEXT = {
-  ios: 'Dans Safari, touche le bouton Partager (le carré avec une flèche vers le haut), puis « Sur l\'écran d\'accueil ». L\'appli s\'ouvrira en plein écran, comme une vraie appli.',
+  ios: 'Dans Safari, touche le bouton Partager (le carré avec une flèche vers le haut), puis « Sur l\'écran d\'accueil ». L\'appli s\'ouvrira en plein écran.',
   other: 'Dans le menu du navigateur, choisis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».',
   prompt: 'Ajoute BJJ Prep à ton écran d\'accueil : elle s\'ouvrira en plein écran, même sans connexion.',
 };

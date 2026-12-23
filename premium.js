@@ -180,7 +180,7 @@ function renderPaywall() {
   close.id = 'premiumClose';
   close.setAttribute('aria-label', 'Fermer');
   head.append(title, close);
-  const intro = el('p', 'premium-intro', isPremium() ? 'Tu es membre Pro. Merci !' : 'Va plus loin dans ta prépa : nutrition complète et plein d\'avantages.');
+  const intro = el('p', 'premium-intro', isPremium() ? 'Tu es membre Pro. Merci !' : 'Toute la nutrition, 30 séances perso et des tenues réservées aux membres.');
   // Tableau Gratuit / Pro : la colonne Pro est encadrée, l'avantage demandé est surligné et expliqué.
   const list = el('div', 'premium-table');
   list.setAttribute('role', 'table');
@@ -259,7 +259,7 @@ function premiumStatusText(st = loadPremium(), now = new Date()) {
     const end = new Date(st.until).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
     return st.plan === 'trial' ? `Essai gratuit jusqu'au ${end}.` : `Pro actif jusqu'au ${end}.`;
   }
-  return 'Scan des codes-barres, vitamines et minéraux, conseils nutrition et bien plus.';
+  return 'Scan des codes-barres, vitamines et minéraux, conseils nutrition, 30 séances perso.';
 }
 
 function renderPremiumCard() {

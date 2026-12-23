@@ -25,9 +25,9 @@ const OPTIONS = {
     ['salle', 'Salle de sport (machines, poulies)'],
   ],
   level: [
-    ['debutant', 'Débutant — moins de 6 mois'],
-    ['intermediaire', 'Intermédiaire — 6 mois à 2 ans'],
-    ['avance', 'Avancé — plus de 2 ans'],
+    ['debutant', 'Débutant (moins de 6 mois)'],
+    ['intermediaire', 'Intermédiaire (6 mois à 2 ans)'],
+    ['avance', 'Avancé (plus de 2 ans)'],
   ],
   sensitiveZones: [
     ['cou', 'Cou'],
