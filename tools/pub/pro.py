@@ -12,9 +12,10 @@ sc = bpy.context.scene
 sc.world = bpy.data.worlds.new('w')
 sc.render.engine = 'CYCLES'
 cy = sc.cycles
-cy.samples, cy.use_denoising, cy.denoiser, cy.denoising_prefilter = ECH, True, 'OPENIMAGEDENOISE', 'ACCURATE'
-cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.sample_clamp_indirect, cy.sample_clamp_direct = 4, 2, 3, 3, 12
-cy.use_adaptive_sampling, cy.adaptive_threshold = True, .02
+cy.samples, cy.use_denoising, cy.denoiser, cy.denoising_prefilter = ECH, True, 'OPENIMAGEDENOISE', os.environ.get('NETTOYAGE', 'ACCURATE')
+cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.sample_clamp_indirect, cy.sample_clamp_direct = 3, 1, 2, 2, 12
+cy.caustics_reflective = cy.caustics_refractive = False
+cy.use_adaptive_sampling, cy.adaptive_threshold, cy.adaptive_min_samples = True, .03, 8
 sc.render.threads_mode, sc.render.threads = 'FIXED', int(os.environ.get('FILS', 1))
 sc.render.resolution_x, sc.render.resolution_y, sc.render.use_persistent_data = W, W * 16 // 9, True
 sc.render.use_motion_blur, sc.render.motion_blur_shutter = True, .5
@@ -150,20 +151,56 @@ def kettlebell(M, m):
     sc.collection.objects.link(o)
 
 
+def trame(nom):
+    """hauteur du motif, dessinée une fois : 'tatami' (nattes gaufrées), 'grain' (coton grain de riz), 'fil' (sergé fin)"""
+    i = bpy.data.images.get(nom)
+    if i:
+        return i
+    n = 1024
+    y, x = np.mgrid[0:n, 0:n] / n
+    g = np.random.default_rng(4)
+    if nom == 'tatami':                      # 16 côtes, chacune coupée en brins décalés d'un rang sur l'autre
+        k, b = 24, 5
+        l = np.floor(y * k); fy = y * k - l
+        u = x * b + (l % 2) * .5 + (l % 4 >= 2) * .25
+        fu = u - np.floor(u)
+        h = np.sin(np.pi * fy) ** .8 * (1 - .28 * np.exp(-(np.minimum(fu, 1 - fu) / .05) ** 2)) * (.93 + .07 * np.sin(2 * np.pi * (fu * 9)))
+    elif nom == 'grain':                     # grains ovales en quinconce
+        kx, ky = 16, 28
+        l = np.floor(y * ky); fy = y * ky - l
+        u = x * kx + (l % 2) * .5; c = np.floor(u) % kx; fu = u - np.floor(u)
+        j = g.uniform(.86, 1, (ky, kx))[l.astype(int) % ky, c.astype(int)]
+        h = np.clip(1 - (2 * fu - 1) ** 2 * 1.0 - (2 * fy - 1) ** 2 * .85, 0, 1) ** .5 * j
+    else:
+        k = 48
+        h = .5 + .5 * np.sin(2 * np.pi * (x * k + y * k)) * (.8 + .2 * np.sin(2 * np.pi * y * k * 2))
+    i = bpy.data.images.new(nom, n, n, float_buffer=True); i.colorspace_settings.name = 'Non-Color'
+    i.pixels.foreach_set(np.dstack([h, h, h, np.ones_like(h)]).astype(np.float32).ravel()); i.update(); i.pack()
+    return i
+
+
+def tisser(m, nom, taille, c, dist, creux=.55, boite=False, force=1):
+    """relief et couleur (creux plus sombres) venant de la trame ; rend le nœud de relief"""
+    N, L = m.node_tree.nodes, m.node_tree.links
+    tc, mp, t, bu, ra = (N.new('ShaderNode' + q) for q in ('TexCoord', 'Mapping', 'TexImage', 'Bump', 'ValToRGB'))
+    mp.inputs['Scale'].default_value = (1 / taille,) * 3
+    t.image, t.interpolation = trame(nom), 'Linear'
+    if boite:
+        t.projection, t.projection_blend = 'BOX', .25
+    L.new(tc.outputs['Object'], mp.inputs[0]); L.new(mp.outputs[0], t.inputs['Vector'])
+    ra.color_ramp.elements[0].color, ra.color_ramp.elements[1].color = (*[v * creux for v in c], 1), (*c, 1)
+    ra.color_ramp.elements[1].position = .8
+    L.new(t.outputs['Color'], ra.inputs[0]); L.new(ra.outputs[0], N['Principled BSDF'].inputs['Base Color'])
+    bu.inputs['Strength'].default_value, bu.inputs['Distance'].default_value = force, dist
+    L.new(t.outputs['Color'], bu.inputs['Height']); L.new(bu.outputs['Normal'], N['Principled BSDF'].inputs['Normal'])
+    return bu
+
+
 def tatami(gris=(.36, .37, .39), bleu=(.012, .05, .22), dx=.0, dy=.0, inverse=False):
     """dalles de tatami : vinyle gaufré, joints, une rangée d'une autre couleur"""
     def m(c, nom):
-        x = mat(nom, c, .5, 0, Specular_IOR_Level=.35)
-        N, L = x.node_tree.nodes, x.node_tree.links
-        tc, mp, v, bu, no, b2 = (N.new('ShaderNode' + q) for q in ('TexCoord', 'Mapping', 'TexVoronoi', 'Bump', 'TexNoise', 'Bump'))
-        mp.inputs['Scale'].default_value = (125, 420, 1)
-        v.voronoi_dimensions, v.feature, v.inputs['Scale'].default_value, v.inputs['Randomness'].default_value = '2D', 'F1', 1, .35
-        L.new(tc.outputs['Object'], mp.inputs[0]); L.new(mp.outputs[0], v.inputs['Vector']); L.new(v.outputs['Distance'], bu.inputs['Height'])
-        bu.invert, bu.inputs['Strength'].default_value, bu.inputs['Distance'].default_value = True, .55, .0009
-        no.inputs['Scale'].default_value = 9
-        L.new(tc.outputs['Object'], no.inputs['Vector']); L.new(no.outputs[0], b2.inputs['Height'])
-        b2.inputs['Strength'].default_value, b2.inputs['Distance'].default_value = .25, .01
-        L.new(b2.outputs['Normal'], bu.inputs['Normal']); L.new(bu.outputs['Normal'], N['Principled BSDF'].inputs['Normal'])
+        x = mat(nom, c, .52, 0, Specular_IOR_Level=.35)
+        tisser(x, 'tatami', .060, c, .0006, .80)
         return x
     A, B = m(gris, 'tatami gris'), m(bleu, 'tatami bleu')
     for i in (-1, 0, 1):
@@ -179,12 +216,10 @@ def tatami(gris=(.36, .37, .39), bleu=(.012, .05, .22), dx=.0, dy=.0, inverse=Fa
 
 def tissu(nom, c, grain=430, force=.7, coutures=0):
     """coton de kimono : grain de riz, et coutures dans la longueur pour le col"""
-    m = mat(nom, c, .95, 0, Sheen_Weight=.25)
+    m = mat(nom, c, .95, 0)
     N, L = m.node_tree.nodes, m.node_tree.links
-    tc, v, bu = N.new('ShaderNodeTexCoord'), N.new('ShaderNodeTexVoronoi'), N.new('ShaderNodeBump')
-    v.inputs['Scale'].default_value, v.inputs['Randomness'].default_value = grain, .3
-    L.new(tc.outputs['Object'], v.inputs['Vector']); L.new(v.outputs['Distance'], bu.inputs['Height'])
-    bu.invert, bu.inputs['Strength'].default_value, bu.inputs['Distance'].default_value = True, force, .0012
+    bu = tisser(m, 'fil' if grain > 600 else 'grain', .040 if grain > 600 else .030, c, (.0005 if grain > 600 else .0006) * force, .85 if grain > 600 else .74, True)
+    tc = N.new('ShaderNodeTexCoord')
     s_ = bu
     if coutures:
         w, b2 = N.new('ShaderNodeTexWave'), N.new('ShaderNodeBump')
@@ -443,17 +478,33 @@ def texture(img, w, h, r, lum, large):
     return TEX[c], lum
 
 
+def halton(i, b):
+    f, r = 1, 0
+    while i:
+        f /= b; r += f * (i % b); i //= b
+    return r
+
+
 def ecrans(N, H):
     """les écrans, projetés à la main : flou d'objectif et de mouvement exacts, sans grain ni débruitage"""
     L = sorted((o for o in bpy.data.objects if 'lum' in o), key=lambda o: o.name == 'face')
     s = np.zeros((H, W, 3), np.float32)
     rng = np.random.default_rng(1)
+    # plus ça bouge, plus il faut d'instants : un tous les 1,2 pixel
+    P_ = []
+    for t in (-.25, .25):
+        sc.frame_set(1 if t >= 0 else 0, subframe=t % 1)
+        V, f = CAM.matrix_world.inverted(), CAM.data.lens / 36
+        p = np.array([(V @ o.matrix_world @ Vector((a * o['dim'][0] / 2, b * o['dim'][1] / 2, o['dim'][3])))[:] for o in L for a in (-1, 1) for b in (-1, 1)])
+        P_.append(np.concatenate([p[:, :2] / np.minimum(p[:, 2:], -.004) * -f * H, p[:, 2:3]], 1))
+    vu = (P_[0][:, 2] < -.004) & (P_[1][:, 2] < -.004) & (np.minimum(abs(P_[0][:, :2]), abs(P_[1][:, :2])).max(1) < H)
+    N = int(np.clip(np.hypot(*(P_[1] - P_[0])[vu, :2].T).max(initial=0) / 1.2, N, 400))
     for i in range(N):
-        t = ((i * .7548777 + .5) % 1) * .5 - .25               # un instant différent à chaque fois : pas d'images dédoublées
+        t = (i + .5) / N * .5 - .25                             # instants réguliers ; instant et point d'objectif indépendants : pas d'images dédoublées
         sc.frame_set(1 if t >= 0 else 0, subframe=t % 1)
         V = CAM.matrix_world.inverted()
-        f, F_, ap = CAM.data.lens / 36, CAM.data.dof.focus_distance, CAM.data.lens / 1000 / CAM.data.dof.aperture_fstop / 2
-        ra, an = math.sqrt((i + .5) / N) * ap, i * 2.39996
+        f, F_, ap = CAM.data.lens / 36, CAM.data.dof.focus_distance, CAM.data.lens / 1000 / CAM.data.dof.aperture_fstop / 2 * .45      # écran plus net que le décor : il doit se lire
+        ra, an = min(math.sqrt(-math.log(1 - halton(i + 1, 2) * .98)) * .6, 1.2) * ap, halton(i + 1, 3) * 2 * math.pi     # flou à bords doux
         u, v = ra * math.cos(an), ra * math.sin(an)
         jx, jy = rng.normal(0, .38, 2)
         im = None
@@ -713,6 +764,7 @@ for n in range(D0, D1, PAS):
         if i == 1:
             CAM.data.lens, CAM.data.dof.use_dof, CAM.data.dof.focus_distance, CAM.data.dof.aperture_fstop = mm, True, (M.translation - Vector(net)).length, ouv
     sc.frame_set(1)
+    cy.seed = n
     t0 = time.time()
     im = sc.render.image_settings
     im.media_type = 'IMAGE'
