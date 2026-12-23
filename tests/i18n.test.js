@@ -23,6 +23,21 @@ test('en français, rien ne change', () => {
   assert.equal(fr.trad('Réglages'), 'Réglages');
 });
 
+test('phrases composées : bouts collés et plusieurs phrases à la suite', () => {
+  const cas = {
+    '7 fois · encore 3 pour Légendaire': '7 times · 3 more for Legendary',
+    'Séance complète · 47 min · 18 séries · ressenti facile': 'Full workout · 47 min · 18 sets · felt easy',
+    '4 cartes de techniques, dont 1 légendaire et 2 épiques': '4 technique cards, including 1 legendary and 2 epic',
+    'Ceinture violette, flamme 42 j': 'Purple belt, 42-day streak', 'Flamme de 4 jours (record 12)': '4-day streak (best 12)',
+    'Bandeau rouge débloqué. Ton perso le porte déjà.': 'Red headband unlocked. Your character is already wearing it.',
+    "Flamme : 5 jours d'affilée. Gourde : XP ×2 ! Tournoi de décembre gagné !": 'Streak: 5 days in a row. Bottle: ×2 XP! December tournament won!',
+    "17 séances enregistrées dans ce téléphone. Dernière sauvegarde : il y a 4 jours.": '17 workouts saved on this phone. Last backup: 4 days ago.',
+    'La dernière fois : 3 × 8 à 32,5 kg': 'Last time: 3 × 8 at 32.5 kg', '4,99 € par mois': '€4.99 per month',
+    'lea_bjj a fait 1 h 30 de JJB : 5 rounds, 2 soumissions placées': 'lea_bjj did 1 h 30 of BJJ: 5 rounds, 2 submissions landed',
+  };
+  for (const [fr, en] of Object.entries(cas)) assert.equal(trad(fr), en, fr);
+});
+
 test('textes simples, pluriels, morceaux, nombres', () => {
   const cas = {
     'Réglages': 'Settings', ' Réglages ': ' Settings ',

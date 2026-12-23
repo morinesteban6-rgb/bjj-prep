@@ -46,7 +46,14 @@ function makeTranslator(dict) {
   const exact = new Map(); const lower = new Map(); const patterns = [];
   const LETTER = /[A-Za-zÀ-ÿ]/;
   const flat = (s) => s.replace(/[\u00a0\u202f\s]+/g, ' ').trim();
-  for (const [frRaw, en] of Object.entries(dict)) {
+  // « · encore {0} pour {1} » s'affiche collé à un autre texte : on l'apprend aussi sans son séparateur.
+  const entries = Object.entries(dict);
+  for (const [fr, en] of [...entries]) {
+    const sep = fr.match(/^([·,.]) (?=.)/);
+    const bare = sep && fr.slice(2);
+    if (sep && !(bare in dict)) entries.push([bare, en.startsWith(sep[0]) ? en.slice(2) : en]);
+  }
+  for (const [frRaw, en] of entries) {
     const fr = flat(frRaw);
     if (!/\{\d+\}/.test(fr)) {
       exact.set(fr, en);
@@ -66,7 +73,7 @@ function makeTranslator(dict) {
     }
     re += fr.slice(last).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const literals = fr.split(/\{\d+\}/);
-    patterns.push({ re: new RegExp(`^${re}$`), en, key: literals.reduce((a, b) => (b.length > a.length ? b : a), ''), weight: literals.join('').length });
+    patterns.push({ re: new RegExp(`^${re}$`), en, key: literals.reduce((a, b) => (b.length > a.length ? b : a), ''), weight: literals.join('').length, multi: /[.!?] [A-ZÀ-Ü]/.test(fr) });
   }
   patterns.sort((a, b) => b.weight - a.weight);
 
@@ -78,6 +85,16 @@ function makeTranslator(dict) {
     return a !== a.toLowerCase() ? upperFirst(out) : out;
   };
   const cache = new Map();
+
+  // Plusieurs phrases à la suite : chacune est traduite à part, si toutes sont connues.
+  const SENTENCE = /(?<=[.!?]) (?=[A-ZÀ-Ü\d«])/;
+  function bySentence(s) {
+    if (patterns.some((p) => p.multi && p.re.test(s))) return null;
+    const parts = s.split(SENTENCE);
+    if (parts.length < 2) return null;
+    const out = parts.map(one);
+    return out.every((x, i) => x !== parts[i]) ? out.join(' ') : null;
+  }
 
   function byPattern(s, weak) {
     for (const p of patterns) {
@@ -107,6 +124,8 @@ function makeTranslator(dict) {
     const who = s.match(/^([\w.-]{3,20}) ((?:a|était|gagne|tient|remporte|passe) .+)$/); // « lea_bjj a fait 1 h de JJB »
     if (who) return `${who[1]} ${one(who[2])}`;
     if (lower.has(s.toLowerCase()) && s !== s.toUpperCase()) return sameCase(s, lower.get(s.toLowerCase()));
+    const lines = bySentence(s);
+    if (lines != null) return lines;
     const strong = byPattern(s, false);
     if (strong != null) return strong;
     // Rien d'exact : on traduit morceau par morceau (« 3 séries · 8 reps », « Poids, Force »).
