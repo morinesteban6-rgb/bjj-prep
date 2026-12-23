@@ -61,7 +61,7 @@ function drawShareImage(canvas, d) {
   c.fillStyle = v('--belt-' + d.beltKey) || v('--belt-blanche');
   c.fillRect(bx, by, bw, bh);
   const tipW = 260, tipX = bx + bw - tipW - 80;
-  c.fillStyle = d.beltKey === 'noire' ? v('--accent') : v('--belt-noire');
+  c.fillStyle = d.beltKey === 'noire' ? '#b0122f' : v('--belt-noire');
   c.fillRect(tipX, by, tipW, bh);
   c.strokeStyle = v('--line');
   c.lineWidth = 4;

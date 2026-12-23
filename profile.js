@@ -505,8 +505,8 @@ function outfitSvg(outfit, pose = 'idle') {
 }
 function chestSvg() {
   return '<svg viewBox="0 0 96 80" class="chest-svg" aria-hidden="true">'
-    + '<path d="M10 34 V26 C10 14 18 8 30 8 H66 C78 8 86 14 86 26 V34 Z" fill="#7b5cff"/>'
-    + '<path d="M10 34 V26 C10 14 18 8 30 8 H66 C78 8 86 14 86 26 V28 H10 Z" fill="#9d86ff" opacity=".5"/>'
+    + '<path d="M10 34 V26 C10 14 18 8 30 8 H66 C78 8 86 14 86 26 V34 Z" fill="#2457c5"/>'
+    + '<path d="M10 34 V26 C10 14 18 8 30 8 H66 C78 8 86 14 86 26 V28 H10 Z" fill="#6f97ea" opacity=".5"/>'
     + '<rect x="10" y="34" width="76" height="38" rx="4" fill="#f0c46c"/>'
     + '<rect x="10" y="60" width="76" height="12" rx="4" fill="#d9a548"/>'
     + '<path d="M28 8 V72 M68 8 V72" stroke="#c48f2e" stroke-width="5"/>'
@@ -808,7 +808,7 @@ function offerBlocks(s, coins) {
 
 // Gourde dessinée (x2 violette, x3 dorée).
 function boostSvg(mult) {
-  const c = mult === 3 ? '#f0c46c' : '#9d86ff';
+  const c = mult === 3 ? '#f0c46c' : '#5b8def';
   return `<svg viewBox="0 0 80 100" class="boost-svg" aria-hidden="true"><rect x="31" y="6" width="18" height="12" rx="3" fill="#2b2550" stroke="#0f1022" stroke-width="3"/>`
     + `<path d="M26 22h28l6 14v50a8 8 0 0 1-8 8H28a8 8 0 0 1-8-8V36z" fill="${c}" stroke="#0f1022" stroke-width="4" stroke-linejoin="round"/>`
     + `<rect x="24" y="44" width="32" height="26" rx="5" fill="#0f1022" opacity=".85"/>`
@@ -1270,7 +1270,7 @@ function confetti() {
   if (!ctx) return;
   const W = (cv.width = innerWidth);
   const H = (cv.height = innerHeight);
-  const colors = ['#9d86ff', '#f0c46c', '#4fd6a0', '#ffffff'];
+  const colors = ['#5b8def', '#f0c46c', '#4fd6a0', '#ffffff'];
   const bits = Array.from({ length: 90 }, (_, i) => ({
     x: W / 2, y: H * 0.35, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4,
     s: 6 + Math.random() * 6, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4, c: colors[i % colors.length],

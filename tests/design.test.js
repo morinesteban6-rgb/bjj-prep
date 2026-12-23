@@ -87,7 +87,7 @@ test('icônes de l\'appli aux bonnes tailles et couleurs', () => {
   assert.strictEqual(m.theme_color, bg);
   assert.ok(read('index.html').includes(`<meta name="theme-color" content="${bg}">`));
   const svg = read('icons/icon.svg');
-  assert.ok(svg.includes(bg) && svg.includes(cssVars().ring), 'logo : fond nuit et anneau violet');
+  assert.ok(svg.includes(bg) && svg.includes(cssVars().ring), 'logo : fond nuit et anneau blanc');
   assert.ok(!/<text/.test(svg), 'logo sans texte');
 });
 
@@ -101,7 +101,7 @@ test('le rouge ne sert pas pour du texte (contraste trop faible), seulement pour
   assert.deepStrictEqual(bad, []);
 });
 
-test('style sport premium : fond nuit, accent violet, sans police BD', () => {
+test('style sport premium : fond nuit, blanc kimono, sans police BD', () => {
   const v = cssVars();
   assert.ok(luminance(v.bg) < 0.02, 'fond sombre');
   assert.ok(luminance(v.surface) > luminance(v.bg), 'les cartes ressortent du fond');
@@ -152,4 +152,13 @@ test('verre : fond d\'écran gris par défaut, cartes en verre lisibles', () => 
   const bg = glassOver(v.w1);
   assert.ok(contrast(v.text, bg) >= 7, `texte sur verre : ${contrast(v.text, bg).toFixed(2)}`);
   assert.ok(contrast(v.muted, bg) >= 4.5, `texte secondaire sur verre : ${contrast(v.muted, bg).toFixed(2)}`);
+});
+
+test('boutons blancs : jamais de texte blanc en dur sur la couleur principale', () => {
+  const css = read('styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const bad = [];
+  for (const m of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    if (/background:\s*var\(--accent\)/.test(m[2]) && /(^|[\s;])color:\s*#fff/.test(m[2])) bad.push(m[1].trim());
+  }
+  assert.deepStrictEqual(bad, []);
 });

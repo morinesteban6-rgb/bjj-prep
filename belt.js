@@ -149,7 +149,7 @@ function beltChartSvg(curve) {
   const line = `M${pts.join(' L')}`;
   const area = `${line} L${x(curve.length - 1).toFixed(1)},${H - B} L${x(0).toFixed(1)},${H - B} Z`;
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="XP cumulée sur ${curve.length} semaines : de ${fmtInt(curve[0].xp)} à ${fmtInt(curve[curve.length - 1].xp)} XP">`
-    + `<defs><linearGradient id="beltArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9d86ff" stop-opacity=".35"/><stop offset="1" stop-color="#9d86ff" stop-opacity="0"/></linearGradient></defs>`
+    + `<defs><linearGradient id="beltArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1efe8" stop-opacity=".35"/><stop offset="1" stop-color="#f1efe8" stop-opacity="0"/></linearGradient></defs>`
     + grid + `<path class="belt-area" d="${area}" fill="url(#beltArea)"/><path class="belt-line" d="${line}"/>`
     + `<circle class="belt-now" cx="${x(curve.length - 1).toFixed(1)}" cy="${y(curve[curve.length - 1].xp).toFixed(1)}" r="5"/>`
     + `<line class="belt-guide" x1="0" x2="0" y1="${T}" y2="${H - B}" visibility="hidden"/><circle class="belt-dot" r="5" visibility="hidden"/>`
