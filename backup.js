@@ -116,8 +116,9 @@ const CSV_HEAD = ['date', 'activité', 'exercice ou type', 'série', 'répétiti
 
 function csvCell(v) {
   if (v == null) return '';
-  const t = typeof v === 'number' ? String(v).replace('.', ',') : String(v);
-  return /[;"\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  const en = typeof APP_LANG === 'string' && APP_LANG === 'en'; // en anglais : virgule entre les cases, point décimal
+  const t = typeof v === 'number' ? (en ? String(v) : String(v).replace('.', ',')) : String(v);
+  return (en ? /[,"\r\n]/ : /[;"\r\n]/).test(t) ? `"${t.replace(/"/g, '""')}"` : t;
 }
 
 function toCsv(history, mats) {
@@ -137,6 +138,9 @@ function toCsv(history, mats) {
   }
   // Tri stable par date : JJB puis prépa le même jour, ordre des séries gardé.
   rows.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+  if (typeof APP_LANG === 'string' && APP_LANG === 'en') { // la dernière case (notes) reste comme tu l'as écrite
+    return [CSV_HEAD.map(trad).join(','), ...rows.map((r) => r.cells.map((c, i) => csvCell(typeof c === 'string' && i < 15 ? trad(c) : c)).join(','))].join('\r\n');
+  }
   return [CSV_HEAD.join(';'), ...rows.map((r) => r.cells.map(csvCell).join(';'))].join('\r\n');
 }
 
@@ -179,7 +183,7 @@ async function exportData() {
   try {
     const file = new File([blob], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Sauvegarde BJJ Prep' });
+      await navigator.share({ files: [file], title: trad('Sauvegarde BJJ Prep') });
       done = true;
     }
   } catch (err) {

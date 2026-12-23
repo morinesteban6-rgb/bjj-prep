@@ -21,8 +21,9 @@ function searchFoods(query, foods = FOODS, limit = 30) {
   if (!q.length) return [];
   const hits = [];
   for (const f of foods) {
-    const name = normText(f.name);
-    const words = `${name} ${normText(f.words || '')}`.split(/\s+/).map(stem);
+    const shown = typeof trad === 'function' ? trad(f.name) : f.name; // nom affiché (français ou anglais)
+    const name = normText(shown);
+    const words = `${name} ${shown === f.name ? '' : normText(f.name)} ${normText(f.words || '')}`.split(/\s+/).map(stem);
     if (!q.every((t) => words.some((w) => w.startsWith(t)))) continue;
     const score = (name.startsWith(q[0]) ? 0 : name.split(' ').map(stem).some((w) => w.startsWith(q[0])) ? 1 : 2) + name.length / 1000;
     hits.push([score, f]);
@@ -35,6 +36,7 @@ const r1 = (n) => Math.round(n * 10) / 10;
 /* ----- Aliments génériques : table Ciqual de l'Anses (data/ciqual.json, Licence Ouverte) ----- */
 
 const CIQUAL_URL = 'data/ciqual.json';
+const CIQUAL_EN_URL = 'data/ciqual-en.json'; // noms anglais officiels : { code: nom }
 const CIQUAL_SOURCE = 'Anses. 2025. Table de composition nutritionnelle des aliments Ciqual';
 let CIQUAL = null; // chargée à la première ouverture de la recherche d'aliments
 let ciqualLoading = null;
@@ -59,7 +61,10 @@ function setCiqual(list) { CIQUAL = list; }
 function loadCiqual() {
   if (CIQUAL || ciqualLoading || typeof fetch !== 'function') return ciqualLoading;
   ciqualLoading = fetch(CIQUAL_URL).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-    .then((data) => { CIQUAL = ciqualFoods(data); })
+    .then(async (data) => {
+      const names = typeof APP_LANG === 'string' && APP_LANG === 'en' ? await fetch(CIQUAL_EN_URL).then((r) => (r.ok ? r.json() : {})).catch(() => ({})) : {};
+      CIQUAL = ciqualFoods(data).map((f) => ({ ...f, name: names[f.id.slice(3)] || f.name }));
+    })
     .catch(() => { ciqualLoading = null; });
   return ciqualLoading;
 }
@@ -276,7 +281,7 @@ const OFF_FIELDS = 'code,product_name,product_name_fr,brands,nutriments,serving_
 // Produits les plus scannés d'abord (les marques connues), 50 par page.
 const OFF_PAGE = 50;
 function offSearchUrl(q, page = 1) {
-  return `https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&langs=fr,en&page_size=${OFF_PAGE}&page=${page}&sort_by=-unique_scans_n&fields=${OFF_FIELDS}`;
+  return `https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&langs=${typeof APP_LANG === 'string' && APP_LANG === 'en' ? 'en,fr' : 'fr,en'}&page_size=${OFF_PAGE}&page=${page}&sort_by=-unique_scans_n&fields=${OFF_FIELDS}`;
 }
 
 // Ceux dont le nom ou la marque contient tous les mots tapés passent devant ; doublons (même nom, même marque) retirés.

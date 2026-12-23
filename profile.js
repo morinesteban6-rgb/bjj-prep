@@ -155,7 +155,7 @@ function statsCard(state) {
     if (w.xp === max && w.xp > 0) barEl.dataset.best = '1';
     barBox.append(el('span', 'xp-val', w.xp ? String(w.xp) : ''), barEl);
     const [, mo, d] = w.week.split('-').map(Number);
-    col.append(barBox, el('span', 'xp-week', `${d}/${mo}`));
+    col.append(barBox, el('span', 'xp-week', dayMonthShort(d, mo)));
     chart.append(col);
   });
   card.append(chart);
@@ -182,7 +182,7 @@ function weekBars(weeks, value, label) {
     barEl.style.height = `${Math.max(v ? 6 : 2, Math.round((v / max) * 100))}%`;
     barBox.append(el('span', 'xp-val', v && (v === max || k === weeks.length - 1) ? (v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v)) : ''), barEl);
     const [, mo, d] = w.week.split('-').map(Number);
-    col.append(barBox, el('span', 'xp-week', (weeks.length - 1 - k) % 3 === 0 ? `${d}/${mo}` : '\u00a0'));
+    col.append(barBox, el('span', 'xp-week', (weeks.length - 1 - k) % 3 === 0 ? dayMonthShort(d, mo) : '\u00a0'));
     chart.append(col);
   });
   return chart;
@@ -232,6 +232,11 @@ function advStatsCard() {
 }
 
 // Vitrine : ce qui est déjà gagné, à compléter.
+// « 21/12 », ou « 12/21 » en anglais.
+function dayMonthShort(d, mo) {
+  return APP_LANG === 'en' ? `${mo}/${d}` : `${d}/${mo}`;
+}
+
 function showcaseCard(state) {
   const chests = loadChests();
   const card = el('div', 'card showcase-card');

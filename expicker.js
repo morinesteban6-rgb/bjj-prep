@@ -8,7 +8,7 @@ const fold = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 // Filtre une liste d'exercices par texte (sans accents ni majuscules) et par famille ('tout' = toutes).
 function searchExercises(list, query, cat) {
   const words = fold(query).split(/\s+/).filter(Boolean);
-  return list.filter((ex) => (cat === 'tout' || ex.cat === cat) && words.every((w) => fold(ex.name).includes(w)));
+  return list.filter((ex) => (cat === 'tout' || ex.cat === cat) && words.every((w) => fold(typeof trad === 'function' ? `${trad(ex.name)} ${ex.name}` : ex.name).includes(w)));
 }
 
 // Matériel en clair, court : « Machine », « Haltères ou Kettlebell », « Sans matériel ».

@@ -365,7 +365,7 @@ function initAccountUI() {
       toast(r === 'error' ? 'Synchro impossible pour le moment' : 'Synchronisé ✓');
     } else if (b.id === 'deleteAccountBtn') {
       const typed = prompt('Supprimer ton compte efface pour de bon ta sauvegarde, ton profil, tes amis, tes publications et tes pièces, sur le serveur et sur ce téléphone.\n\nTape SUPPRIMER pour confirmer.');
-      if (!typed || typed.trim().toUpperCase() !== 'SUPPRIMER') return;
+      if (!typed || typed.trim().toUpperCase() !== trad('SUPPRIMER')) return;
       b.disabled = true;
       try {
         await accountDelete();

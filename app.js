@@ -1,6 +1,6 @@
 'use strict';
 
-const APP_VERSION = '0.142.0';
+const APP_VERSION = '0.143.0';
 
 /* ---------- Navigation entre les onglets ---------- */
 
@@ -100,7 +100,7 @@ function renderSettings() {
   for (const box of document.querySelectorAll('[data-setting]')) {
     const key = box.dataset.setting;
     for (const b of box.children) {
-      const on = MULTI.includes(key) ? settings[key].includes(b.dataset.value) : String(settings[key]) === b.dataset.value;
+      const on = MULTI.includes(key) ? settings[key].includes(b.dataset.value) : String(key === 'lang' ? APP_LANG : settings[key]) === b.dataset.value;
       b.setAttribute('aria-pressed', on);
     }
   }
@@ -161,6 +161,7 @@ document.getElementById('view-reglages').addEventListener('click', (e) => {
   }
   settings.configured = true;
   saveSettings();
+  if (key === 'lang' && value !== APP_LANG) { location.reload(); return; } // toute la page repart dans l'autre langue
   renderSettings();
 });
 

@@ -49,10 +49,10 @@ function drawShareImage(canvas, d) {
   c.fillRect(M, 140, 120, 12);
   c.fillStyle = v('--text');
   c.font = display(130);
-  c.fillText('MA SEMAINE', M, 300);
+  c.fillText(trad('MA SEMAINE'), M, 300);
   c.fillStyle = v('--muted');
   c.font = text(46, 400);
-  c.fillText(d.weekLabel, M, 370);
+  c.fillText(trad(d.weekLabel), M, 370);
 
   // Ceinture : bande de couleur, partie noire à barrettes au bout
   const bx = M, by = 430, bw = SHARE_W - 2 * M, bh = 110;
@@ -70,7 +70,7 @@ function drawShareImage(canvas, d) {
   for (let i = 0; i < d.stripes; i++) c.fillRect(tipX + 30 + i * 55, by, 22, bh);
   c.fillStyle = v('--text');
   c.font = display(70);
-  c.fillText(d.belt.toUpperCase(), M, 640);
+  c.fillText(trad(d.belt).toUpperCase(), M, 640);
 
   // Chiffres de la semaine, 2 × 2
   const figures = [
@@ -84,10 +84,10 @@ function drawShareImage(canvas, d) {
     const y = 840 + Math.floor(i / 2) * 230;
     c.fillStyle = v('--text');
     c.font = display(140);
-    c.fillText(value, x, y);
+    c.fillText(trad(value), x, y);
     c.fillStyle = v('--muted');
     c.font = text(40, 400);
-    c.fillText(label, x, y + 56);
+    c.fillText(trad(label), x, y + 56);
   });
 
   // Série
@@ -95,7 +95,7 @@ function drawShareImage(canvas, d) {
   c.fillRect(M, 1190, 12, 70);
   c.fillStyle = v('--text');
   c.font = display(60, 700);
-  c.fillText(`${d.streak} semaine${d.streak > 1 ? 's' : ''} d'affilée`, M + 36, 1248);
+  c.fillText(trad(`${d.streak} semaine${d.streak > 1 ? 's' : ''} d'affilée`), M + 36, 1248);
 }
 
 async function shareWeek() {
@@ -112,7 +112,7 @@ async function shareWeek() {
   try {
     const file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: 'Ma semaine BJJ Prep' });
+      await navigator.share({ files: [file], title: trad('Ma semaine BJJ Prep') });
       return;
     }
   } catch (err) {

@@ -34,7 +34,7 @@ async function waitForServer(url) {
   try {
     await waitForServer(url);
     browser = await chromium.launch();
-    const page = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+    const page = await (await browser.newContext({ ...devices['iPhone 13'], locale: 'fr-FR' })).newPage();
     // un jour d'XP doublée surprise, l'annonce s'ouvrirait au lancement : marquée déjà vue (le test ne dépend pas de la date)
     const bonusSeen = () => { const d = new Date(); localStorage.setItem('bjjprep.bonusSeen', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); };
     await page.addInitScript(bonusSeen);
@@ -395,7 +395,7 @@ async function waitForServer(url) {
     assert.match(await page.textContent('#techCollection'), /^\d+ cartes?/);
     assert.ok(await page.locator('#techList .tech-card .tech-rarity').count() > 0, 'chaque carte affiche sa rareté');
     // Premier lancement sur un téléphone neuf : logo, accueil, puis questions de départ.
-    const fresh = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+    const fresh = await (await browser.newContext({ ...devices['iPhone 13'], locale: 'fr-FR' })).newPage();
     await fresh.addInitScript(bonusSeen);
     fresh.on('pageerror', (e) => errors.push(e.message));
     await fresh.goto(url);

@@ -332,7 +332,7 @@ function monthCalendar(history, mats, d) {
   const prepN = g.days.filter((x) => x.prep).length;
   const matN = g.days.filter((x) => x.mat).length;
   cal.setAttribute('aria-label', `Calendrier : ${plural(prepN, 'jour de prépa', 'jours de prépa')}, ${plural(matN, 'jour de JJB', 'jours de JJB')}`);
-  for (const l of ['L', 'M', 'M', 'J', 'V', 'S', 'D']) cal.append(el('span', 'cal-head', l));
+  for (const l of APP_LANG === 'en' ? 'MTWTFSS' : 'LMMJVSD') cal.append(el('span', 'cal-head', l));
   for (let i = 0; i < g.lead; i++) cal.append(el('span', 'cal-day cal-empty'));
   for (const x of g.days) {
     const c = el('span', 'cal-day' + (x.prep ? ' prep' : '') + (x.mat ? ' mat' : '') + (x.date === today ? ' today' : ''), String(x.day));
@@ -412,10 +412,10 @@ function renderYear(history, mats) {
 
 async function shareYear() {
   const year = new Date().getFullYear();
-  const text = yearText(yearSummary({ history: loadHistory(), mats: loadMats() }, year), year);
+  const text = trad(yearText(yearSummary({ history: loadHistory(), mats: loadMats() }, year), year));
   try {
     if (navigator.share) {
-      await navigator.share({ title: `Mon année ${year}`, text });
+      await navigator.share({ title: trad(`Mon année ${year}`), text });
       return;
     }
   } catch (err) {

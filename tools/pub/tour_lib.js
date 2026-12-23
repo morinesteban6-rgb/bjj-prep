@@ -1,9 +1,9 @@
 const { chromium, devices } = require('playwright');
 const { execFileSync } = require('child_process');
 const S = __dirname;
-const D = { ...devices['iPhone 15 Pro'], viewport: { width: 402, height: 778 }, deviceScaleFactor: 1.5, serviceWorkers: 'block' };
+const D = { ...devices['iPhone 15 Pro'], viewport: { width: 402, height: 778 }, deviceScaleFactor: 1.5, serviceWorkers: 'block', locale: process.env.LANGUE === 'en' ? 'en-US' : 'fr-FR' };   // LANGUE=en : l'appli en anglais
 // Pratiquant réaliste : 6 semaines, séances produites par le vrai générateur.
-const seed = () => {
+const seed = (note) => {
   const S = { bjjDays: ['lun', 'mer', 'ven'], prepDays: ['mar', 'jeu', 'sam'], equipment: ['halteres', 'barre', 'traction', 'kettlebell', 'banc'], level: 'intermediaire', sensitiveZones: [], unit: 'kg', configured: true, bodyweight: 78, belt: 'bleue', name: 'Karim', sex: 'homme', age: 29, height: 178 };
   const h = []; const mat = [];
   for (let i = 42; i >= 1; i--) {
@@ -14,7 +14,7 @@ const seed = () => {
       const t = d.getTime();
       h.push({ id: String(t), date: k, startedAt: t, finishedAt: t + 47 * 60000, type: s.type, label: s.label, unit: 'kg', exercises: s.blocks.flatMap((b) => b.items).map((it) => { const e = it.ex; return { id: e.id, name: e.name, cat: e.cat, mode: e.mode, loaded: e.loaded, target: it.reps || it.time, log: Array.from({ length: it.sets || 1 }, () => e.mode === 'time' ? { time: it.time || 35 } : { reps: it.reps || 10, ...(e.loaded ? { weight: 20 + wk * 2.5 } : {}) }) }; }) });
     }
-    if ([1, 3, 5].includes(wd)) mat.push({ id: 'm' + i, date: k, startedAt: d.getTime(), minutes: 90, type: 'cours', rounds: 5, notes: 'Passage en demi-garde', subsFor: 2, subsAgainst: 1, techniques: ['triangle', 'kimura'] });
+    if ([1, 3, 5].includes(wd)) mat.push({ id: 'm' + i, date: k, startedAt: d.getTime(), minutes: 90, type: 'cours', rounds: 5, notes: note, subsFor: 2, subsAgainst: 1, techniques: ['triangle', 'kimura'] });
   }
   localStorage.setItem('bjjprep.settings', JSON.stringify(S)); localStorage.setItem('bjjprep.onboarded', '1');
   for (const x of h) for (const e of x.exercises) if (e.mode === 'time') for (const l of e.log) { l.seconds = l.time || 35; delete l.time; }
@@ -26,7 +26,7 @@ async function open(mode, extra = {}) {
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   if (!extra.social) await p.route(/supabase\.co/, (r) => r.abort());
   await p.goto('http://localhost:8765/');
-  if (mode === 'rich') { const r = await p.evaluate(seed); if (process.env.VERB) console.log(r); await p.reload(); await p.waitForSelector('#splash', { state: 'detached' }); await p.waitForTimeout(900); let k = 0; for (; k < 60 && await p.isVisible('#celebrate'); k++) { await p.evaluate(() => document.querySelector('#celebrateNext').click()); await p.waitForTimeout(120); } console.log('fêtes à la suite', k); }
+  if (mode === 'rich') { const r = await p.evaluate(seed, process.env.LANGUE === 'en' ? 'Half guard pass' : 'Passage en demi-garde'); if (process.env.VERB) console.log(r); await p.reload(); await p.waitForSelector('#splash', { state: 'detached' }); await p.waitForTimeout(900); let k = 0; for (; k < 60 && await p.isVisible('#celebrate'); k++) { await p.evaluate(() => document.querySelector('#celebrateNext').click()); await p.waitForTimeout(120); } console.log('fêtes à la suite', k); }
   return { b, ctx, p, errs };
 }
 async function settle(p) { await p.waitForFunction(() => ![...document.querySelectorAll('.mascot image:not([href])')].some((i) => i.getClientRects().length), null, { timeout: 15000 }).catch(() => console.log('mascotte vide')); await p.waitForTimeout(500); }

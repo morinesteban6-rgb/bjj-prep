@@ -2477,7 +2477,7 @@ function initSocialUI() {
       }
     } else if (t.closest('[data-nudge]')) {
       const btn = t.closest('[data-nudge]');
-      const text = nudgeText(btn.dataset.pseudo, Number(btn.dataset.days));
+      const text = trad(nudgeText(btn.dataset.pseudo, Number(btn.dataset.days)));
       let sent = false;
       try {
         if (navigator.share) { await navigator.share({ title: 'BJJ Prep', text }); sent = true; }
@@ -2490,7 +2490,7 @@ function initSocialUI() {
     } else if (t.closest('#shareFriendLink')) {
       const p = loadProfile();
       const url = friendLink(location.origin + location.pathname, p.friend_code);
-      const text = `Ajoute-moi sur BJJ Prep (code ${p.friend_code}) : ${url}`;
+      const text = trad(`Ajoute-moi sur BJJ Prep (code ${p.friend_code}) : ${url}`);
       try {
         if (navigator.share) { await navigator.share({ title: 'BJJ Prep', text, url }); return; }
       } catch (ex) { if (ex && ex.name === 'AbortError') return; }

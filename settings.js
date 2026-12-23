@@ -40,6 +40,7 @@ const OPTIONS = {
     ['chevilles', 'Chevilles'],
   ],
   unit: [['kg', 'kg'], ['lb', 'lb']],
+  lang: [['fr', 'Français'], ['en', 'English']],
   standard: [['h', 'Hommes'], ['f', 'Femmes']],
   restPace: [['court', 'Court'], ['normal', 'Normal'], ['long', 'Long']],
   sound: [['on', 'Activés'], ['off', 'Coupés']],
@@ -61,6 +62,7 @@ const DEFAULT_SETTINGS = {
   level: 'debutant',
   sensitiveZones: [],
   unit: 'kg',
+  lang: null,          // langue de l'appli (null : celle du téléphone, voir i18n.js)
   bodyweight: null,    // poids de corps, dans l'unité choisie (sert aux niveaux de force)
   targetWeight: null,  // poids visé (catégorie de compétition), dans l'unité choisie
   standard: 'h',       // barème de force : hommes ou femmes
