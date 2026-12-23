@@ -1,5 +1,5 @@
 """montage_pro.py <images> <titres> <son.wav> <sortie.mp4> [n° d'image de contrôle…] : coupes franches, titres, grain, son"""
-import sys, os, subprocess, numpy as np
+import sys, os, subprocess, cv2, numpy as np
 from PIL import Image, ImageFilter
 from multiprocessing import Pool
 IM, TX, SON, OUT = sys.argv[1:5]
@@ -16,12 +16,10 @@ img = lambda a: Image.fromarray((np.clip(a, 0, 1) * 255).astype('uint8'))
 arr = lambda m: np.asarray(m, np.float32) / 255
 
 
-def file_(a, d, n=14):
+def file_(a, d):
     """filé vertical : coup de caméra au moment de la coupe"""
-    s = 0
-    for i in range(n):
-        s = s + np.roll(a, int(d * H * (i / (n - 1) - .5)), 0)
-    return s / n
+    k = max(3, int(d * H) | 1)
+    return cv2.blur(np.ascontiguousarray(a, np.float32), (1, k), borderType=cv2.BORDER_REPLICATE)
 
 
 def titre(n):
@@ -44,7 +42,7 @@ def image(n):
             a = file_(a, (.05, .14, .10, .03)[d + 2])
     t = titre(n)
     if t:
-        a = a * (1 - .68 * HAUT) if n < FIN[0] else a * (1 - .66 * min(1, (n - FIN[0] + 1) / 4))
+        a = a * (1 - .58 * HAUT) if n < FIN[0] else a * (1 - .66 * min(1, (n - FIN[0] + 1) / 4))
         q = Image.open(f'{TX}/{t[0]}.png').resize((W, H), 1)
         if n >= FIN[0] and n - FIN[0] < 4:                     # le nom claque, comme un tampon
             z = 1 + (.10, .04, .012, 0)[n - FIN[0]]

@@ -77,9 +77,9 @@ for c in CUTS:
     pose(fx, souffle(.42, 500, 6000, .82), c - .35, .30, r=.1)
     pose(fx, metal(1.0, 1 + .06 * (c % 3)), c, .20, .1 * (-1) ** int(c), .35)
 pose(fx, tom(54, .5) + .4 * np.pad(clic(), (0, len(T(.5)) - len(clic()))), 2.70, .75, 0, .25)      # le téléphone touche le sol
-for c in (4.83, 6.54) + tuple(7.5 + k / 24 for k in (4, 13, 22, 31, 40)) + tuple(9.5 + k / 24 for k in (14, 18, 22, 26, 30, 38, 43, 48)):       # le doigt sur l'écran
+for c in (4.83, 5.96) + tuple(7.5 + k / 24 for k in (4, 13, 22, 31, 40)) + tuple(9.5 + k / 24 for k in (14, 18, 22, 26, 30, 38, 43, 48)):       # le doigt sur l'écran
     pose(fx, clic(), c, .42)
-pose(fx, bip(1175, .07), 6.62, .10, 0, .3); pose(fx, bip(1568, .11), 6.70, .11, 0, .4)
+pose(fx, bip(1175, .07), 6.06, .10, 0, .3); pose(fx, bip(1568, .11), 6.14, .11, 0, .4)
 pose(fx, souffle(.5, 700, 4500, .5), 12.40, .36, r=.2)                   # la carte sort de l'écran
 for m, d in ((74, 0), (81, .09), (86, .18)):
     pose(fx, corde(m, .9, 5000), 12.85 + d, .10, 0, .6)

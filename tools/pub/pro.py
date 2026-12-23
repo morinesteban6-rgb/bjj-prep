@@ -19,7 +19,7 @@ sc.render.threads_mode, sc.render.threads = 'FIXED', int(os.environ.get('FILS', 
 sc.render.resolution_x, sc.render.resolution_y, sc.render.use_persistent_data = W, W * 16 // 9, True
 sc.render.use_motion_blur, sc.render.motion_blur_shutter = True, .5
 sc.view_settings.view_transform, sc.view_settings.look = 'AgX', 'AgX - Medium High Contrast'
-sc.view_settings.exposure = float(os.environ.get('EXPO', .45))
+sc.view_settings.exposure = float(os.environ.get('EXPO', .6))
 sc.world.color = (0, 0, 0)
 sc.world.use_nodes = True
 bg = sc.world.node_tree.nodes['Background'].inputs
@@ -447,12 +447,10 @@ def ecrans(N, H):
     """les écrans, projetés à la main : flou d'objectif et de mouvement exacts, sans grain ni débruitage"""
     L = sorted((o for o in bpy.data.objects if 'lum' in o), key=lambda o: o.name == 'face')
     s = np.zeros((H, W, 3), np.float32)
-    TA, vus = 6, 0
     rng = np.random.default_rng(1)
     for i in range(N):
-        t = (i % TA + .5) / TA * .5 - .25
-        if i % TA == 0 or True:
-            sc.frame_set(1 if t >= 0 else 0, subframe=t % 1)
+        t = ((i * .7548777 + .5) % 1) * .5 - .25               # un instant différent à chaque fois : pas d'images dédoublées
+        sc.frame_set(1 if t >= 0 else 0, subframe=t % 1)
         V = CAM.matrix_world.inverted()
         f, F_, ap = CAM.data.lens / 36, CAM.data.dof.focus_distance, CAM.data.lens / 1000 / CAM.data.dof.aperture_fstop / 2
         ra, an = math.sqrt((i + .5) / N) * ap, i * 2.39996
@@ -558,7 +556,7 @@ def f_seance(s):
     M = MT((0, 0, z)) @ rot(-9 - 14 * (1 - g), 'Z') @ MT((0, -.0748, 0)) @ rot(a, 'X') @ MT((0, .0748, 0))
     sec = .006 * math.exp(-(s - .2) * 16) * math.sin((s - .2) * 90) * (s > .2)
     k = sortir(s / 2.7, 2)
-    return viser(mel((.04, -.29, .30), (.010, -.195, .235), k) + np.array([0, 0, sec]), mel((.0, .062, .01), (0, .036, .01), k), -6 + 4 * k), 40, (0, .01, .008), 13, {'tel': M}
+    return viser(mel((.04, -.29, .30), (.010, -.195, .235), k) + np.array([0, 0, sec]), mel((.0, .070, .01), (0, .046, .01), k), -6 + 4 * k), 40, (0, .01, .008), 13, {'tel': M}
 
 
 def serie0():
@@ -586,7 +584,7 @@ def compet0():
 
 def f_compet(s):
     k = .6 * sortir(s / 2, 2) + .4 * s / 2
-    return viser(mel((-.05, -.135, .285), (.030, -.120, .245), k), mel((.012, .048, .01), (.014, .044, .01), k), mel((9,), (-3,), k)[0]), 42, (.01, .02, .01), 12, {'tel': rot(3, 'Z')}
+    return viser(mel((-.05, -.135, .285), (.030, -.120, .245), k), mel((.012, .064, .01), (.014, .060, .01), k), mel((9,), (-3,), k)[0]), 42, (.01, .02, .01), 12, {'tel': rot(3, 'Z')}
 
 
 APPUI = MT((0, -.052, .0005)) @ rot(30, 'X') @ MT((0, .0748, 0))       # posé contre le kimono
@@ -601,7 +599,7 @@ def jjb0():
 
 def f_jjb(s):
     k = .55 * sortir(s / 2.5, 2) + .45 * s / 2.5
-    return viser(mel((-.13, -.27, .185), (.045, -.225, .215), k), mel((-.004, .052, .045), (.004, .040, .045), k), mel((-7,), (2,), k)[0]), 41, (0, 0, .035), 12, {'tel': APPUI}
+    return viser(mel((-.13, -.27, .185), (.045, -.225, .215), k), mel((-.004, .066, .045), (.004, .056, .045), k), mel((-7,), (2,), k)[0]), 41, (0, 0, .035), 12, {'tel': APPUI}
 
 
 def cartes0():
@@ -624,7 +622,7 @@ def f_cartes(s):
     c = sortir((s - .45) / .5, 4)
     C = MT(mel((.016, .012, .006), (.004, -.004, .070), c)) @ rot(360 * (1 - c), 'Y') @ rot(40 * c, 'X') @ rot(-12 * c + 7 * c * (s - 1), 'Y') @ Matrix.Scale(.45 + .55 * c, 4) if c > 0 else MT((0, 0, -.2))
     v = mel((0, .012, .012), (0, -.002, .055), c)
-    return viser(mel((.085, -.165, .100), (.020, -.225, .215), k), mel((0, .034, .01), (0, .026, .034), k), 10 - 9 * k), 42, v, 12, {'tel': rot(-4, 'Z'), 'carte': C}
+    return viser(mel((.085, -.165, .100), (.020, -.225, .215), k), mel((0, .040, .01), (0, .034, .034), k), 10 - 9 * k), 42, v, 12, {'tel': rot(-4, 'Z'), 'carte': C}
 
 
 def nutrition0():
@@ -675,7 +673,7 @@ def f_mur(s):
 
 F = {k: (globals()[k + '0'], globals()['f_' + k]) for k, _, _ in PLANS}
 LIM = {'chrono': 71, 'seance': 71, 'serie': 83, 'compet': 53, 'jjb': 65, 'cartes': 53, 'nutrition': 59, 'ceinture': 59}
-DEC = {'seance': 8, 'jjb': 0, 'cartes': 6, 'nutrition': 2, 'ceinture': 2}
+DEC = {'seance': 8, 'serie': 14, 'jjb': 0, 'cartes': 6, 'nutrition': 2, 'ceinture': 2}
 
 
 cours = None
