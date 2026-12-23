@@ -1,6 +1,6 @@
 # Voix off de synthèse
 
-Modèle Supertonic 3 (code MIT, modèle sous licence OpenRAIL-M, à relire avant de publier une pub), pris dans les paquets npm
+Modèle Supertonic 3 (code MIT, modèle sous licence OpenRAIL-M : usage commercial permis, mais il faut signaler la voix comme générée par IA), pris dans les paquets npm
 `@3sln/donki-lle-voice-multi`, `-2` et `-3` (0.1.1), décompressés dans `dl/3sln-<nom>-0.1.1/`.
 
     uv venv env && uv pip install -p env/bin/python supertonic onnxruntime soundfile
