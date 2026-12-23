@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const F = 
 const b64 = (f) => fs.readFileSync(f).toString('base64');
 // [classe, haut en px, lignes, entrée de chaque ligne, sortie]
 const T = [
-  ['h', 96, ['Le tatami,', 'ça se prépare.'], [0.75, 1.5], 3.7],
+  ['h', 96, ['Le tatami,', 'ça se prépare.'], [0.2, 1.0], 3.7],
   ['h', 150, ['Vois ta', 'progression.'], [4.25, 4.5], 6.75],
   ['h', 190, ['Suis le geste.'], [7.25], 9.75],
   ['h', 190, ['Garde la flamme.'], [10.25], 11.7],

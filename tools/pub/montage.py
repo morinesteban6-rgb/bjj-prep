@@ -38,7 +38,8 @@ def image(n):
     for c in (60, 72, 312):                # petit choc sur les directs et sur le logo
         if 0 <= n - c < 3:
             a = zoom(a, (.045, .025, .01)[n - c], 14)
-    a = a * min(1, n / 6) * min(1, (N - 1 - n) / 9)
+    a = 1 - (1 - np.clip(a, 0, 1)) ** (1 + 1.5 * max(0, 1 - n / 34))      # début plus clair : c'est la première seconde qui retient
+    a = a * min(1, (n + 1) / 3) * min(1, (N - 1 - n) / 9)
     t = Image.open(f'{TX}/{n:04d}.png').convert('RGBA')
     q = np.asarray(t, np.float32) / 255
     k = q[..., 3:] * min(1, (N - 1 - n) / 9)
