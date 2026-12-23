@@ -93,3 +93,8 @@ test('recherche en anglais : aliments et exercices', () => {
   assert.equal(g.searchFoods('chicken breast')[0].name, 'Blanc de poulet cuit');
   assert.ok(g.searchFoods('oats').length);
 });
+
+test('programme : la phrase « Séance A · semaine 1 sur 4 » est traduite en entier', () => {
+  assert.equal(trad('Séance A · semaine 1 sur 4. Mêmes exercices de force chaque semaine, pour voir tes progrès.'),
+    'Workout A · week 1 of 4. Same strength exercises every week, so you can see your progress.');
+});

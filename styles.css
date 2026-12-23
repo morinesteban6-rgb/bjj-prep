@@ -2384,7 +2384,7 @@ body::before {
   -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   border-color: rgba(255, 255, 255, .14);
 }
-.topbar { background: color-mix(in srgb, var(--w0) 55%, transparent); }
+.topbar { background: color-mix(in srgb, var(--w0) 92%, transparent); }
 /* La barre du bas flotte, comme une pilule de verre. */
 .bottomnav {
   left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom));
@@ -2573,3 +2573,5 @@ dialog.preview-dlg::backdrop { background: rgba(5, 5, 15, .6); }
 .set-item > summary::after { margin-right: 4px; }
 .ex[open] .ex-name::after, .mat-details[open] > summary::after, .set-item[open] > summary::after, .wo-cues[open] summary::after, .lib-ex[open] summary::after { transform: translateY(2px) rotate(-135deg); }
 .lib-ex .ex-name::after { content: none; }
+/* pastille de ceinture : visible aussi sur un choix sélectionné, qui est blanc */
+.chip-belt[aria-pressed="true"]::after, .chip-belt[aria-pressed="true"] i { box-shadow: 0 0 0 1.5px rgba(20, 21, 28, .55); }

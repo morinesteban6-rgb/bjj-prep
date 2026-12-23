@@ -73,7 +73,7 @@ function makeTranslator(dict) {
     }
     re += fr.slice(last).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const literals = fr.split(/\{\d+\}/);
-    patterns.push({ re: new RegExp(`^${re}$`), en, key: literals.reduce((a, b) => (b.length > a.length ? b : a), ''), weight: literals.join('').length, multi: /[.!?] [A-ZÀ-Ü]/.test(fr) });
+    patterns.push({ re: new RegExp(`^${re}$`), en, key: literals.reduce((a, b) => (b.length > a.length ? b : a), ''), weight: literals.join('').length, multi: /[.!?] (?:[A-ZÀ-Ü]|\{\d)/.test(fr) });
   }
   patterns.sort((a, b) => b.weight - a.weight);
 
