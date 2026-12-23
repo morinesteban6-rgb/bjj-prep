@@ -12,7 +12,7 @@ const doux = (x) => { x = Math.min(Math.max(x, 0), 1); return x * x * x * (x * (
   const doigt = (sel, k) => p.evaluate(([sel, k]) => { const d = document.getElementById('doigt'); const e = sel ? document.querySelector(sel) : null; if (!e || k <= 0) { d.style.opacity = 0; return; } const r = e.getBoundingClientRect(); d.style.left = r.left + r.width * 0.62 + 'px'; d.style.top = r.top + r.height * 0.55 + 'px'; d.style.opacity = Math.min(1, k * 2); d.style.transform = `scale(${1.5 - 0.6 * k})`; e.style.transform = `scale(${1 - 0.035 * k})`; e.style.filter = `brightness(${1 + 0.25 * k})`; }, [sel, k]);
   const appui = (n, c) => Math.max(0, 1 - Math.abs(n - c) / 4);                       // doigt posé autour de l'image c
   const photo = (n) => p.screenshot({ path: `${O}/${QUOI}_${String(n).padStart(3, '0')}.jpg`, quality: 93, type: 'jpeg' });
-  const film = async (N, f) => { for (let n = 0; n < N; n += +PAS) { await f(n, n * MS); await photo(n); } console.log(QUOI, N); };
+  const film = async (N, f) => { for (let n = 0; n < N; n += +PAS) { await f(n, n * MS); await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))); await photo(n); } console.log(QUOI, N); };
 
   if (QUOI === 'chrono') { await vue('rounds');                                       // repos 0:02, 0:01, puis round 2
     await p.evaluate((t) => { roundsRun = { cfg: { ...ROUNDS_DEFAULTS, roundSec: 300, restSec: 60, rounds: 5 }, startAt: t, pausedAt: null }; }, T0 - 0);

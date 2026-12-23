@@ -19,11 +19,11 @@ sc.render.threads_mode, sc.render.threads = 'FIXED', int(os.environ.get('FILS', 
 sc.render.resolution_x, sc.render.resolution_y, sc.render.use_persistent_data = W, W * 16 // 9, True
 sc.render.use_motion_blur, sc.render.motion_blur_shutter = True, .5
 sc.view_settings.view_transform, sc.view_settings.look = 'AgX', 'AgX - Medium High Contrast'
-sc.view_settings.exposure = .4
+sc.view_settings.exposure = .75
 sc.world.color = (0, 0, 0)
 sc.world.use_nodes = True
 bg = sc.world.node_tree.nodes['Background'].inputs
-bg[0].default_value, bg[1].default_value = (.62, .72, .86, 1), .045
+bg[0].default_value, bg[1].default_value = (.62, .72, .86, 1), .11
 lin = lambda h: tuple(((int(h[i:i+2], 16) / 255 + .055) / 1.055) ** 2.4 for i in (1, 3, 5))
 rot = lambda a, x: Matrix.Rotation(math.radians(a), 4, x)
 MT = Matrix.Translation
@@ -259,9 +259,9 @@ def surface(pos, vers, sx, sy, w, c=(1, 1, 1)):
     return o
 
 
-def soleil(az, haut, f=3.2, c=(1, .90, .78), pas=.11, plein=.050, bandes=True, dec=0):
+def soleil(az, haut, f=3.2, c=(1, .91, .80), pas=.11, plein=.050, bandes=True, dec=0):
     """lumière dure de fin de journée, à travers les montants d'une verrière"""
-    l = bpy.data.lights.new('s', 'SUN'); l.energy, l.angle, l.color = f, math.radians(.9), c
+    l = bpy.data.lights.new('s', 'SUN'); l.energy, l.angle, l.color = f * 1.5, math.radians(.9), c
     o = bpy.data.objects.new('s', l)
     d = Vector((math.cos(math.radians(az)) * math.cos(math.radians(haut)), math.sin(math.radians(az)) * math.cos(math.radians(haut)), math.sin(math.radians(haut))))
     o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); sc.collection.objects.link(o)
@@ -354,8 +354,8 @@ def serie0():
 def serie(s):
     # gros plan sur la charge et le bouton ; au toucher, on remonte vers le repos
     k, m = sortir(s / 1.6, 2), doux((s - 1.62) / .75)
-    pos = mel(mel((-.052, -.128, .040), (-.030, -.122, .062), k), (.034, -.095, .165), m)
-    v = mel(mel((-.006, -.036, .008), (.0, -.050, .008), k), (0, .016 - .004 * (s - 2), .008), m)
+    pos = mel(mel((-.052, -.128, .040), (-.030, -.122, .062), k), (.034, -.095, .215), m)
+    v = mel(mel((-.006, -.036, .008), (.0, -.050, .008), k), (0, .034 - .004 * (s - 2), .008), m)
     return viser(pos, v, mel((-14,), (5,), m)[0] + 3 * k * (1 - m)), 38, v, 8 if m < .5 else 9, {'tel': rot(0, 'Z')}
 
 
@@ -374,7 +374,7 @@ APPUI = MT((0, -.018, .0005)) @ rot(68, 'X') @ MT((0, .0748, 0))       # adossé
 
 def agenda(s):
     k = .55 * sortir(s / 2, 2) + .45 * s / 2
-    return viser(mel((-.22, -.36, .055), (.085, -.35, .115), k), mel((-.02, .0, .080), (.006, .0, .076), k), mel((-5,), (1.5,), k)[0]), 50, (0, 0, .075), 5.6, {'tel': APPUI}
+    return viser(mel((-.23, -.39, .055), (.09, -.385, .115), k), mel((-.02, .0, .096), (.006, .0, .096), k), mel((-5,), (1.5,), k)[0]), 50, (0, 0, .075), 5.6, {'tel': APPUI}
 
 
 def records0():
@@ -410,14 +410,14 @@ def nutrition0():
 
 def nutrition(s):
     k = .55 * sortir(s / 2, 2) + .45 * s / 2
-    return viser(mel((-.020, -.060, .275), (.010, -.052, .205), k), mel((-.012, .0, .008), (0, .006, .008), k), mel((-24,), (-5,), k)[0]), 42, (0, .02, .008), 9, {'tel': rot(-3, 'Z')}
+    return viser(mel((-.020, -.060, .315), (.010, -.052, .262), k), mel((-.012, .030, .008), (0, .034, .008), k), mel((-24,), (-5,), k)[0]), 42, (0, .02, .008), 9, {'tel': rot(-3, 'Z')}
 
 
 def ceinture_0():
     base(prise('ceinture', 0, 59), lum=1.25)
     soleil(205, 24, 3.6, dec=.045)
     surface((.55, .30, .35), (0, 0, 0), .15, .6, 2.2, (.74, .85, 1))
-    ceinture(MT((.078, .070, 0)) @ rot(200, 'Z'), '#1238b8')
+    ceinture(MT((.092, .100, 0)) @ rot(200, 'Z'), '#1238b8')
 
 
 def ceinture_(s):

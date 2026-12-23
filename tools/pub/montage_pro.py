@@ -44,7 +44,7 @@ def image(n):
             a = file_(a, (.05, .14, .10, .03)[d + 2])
     t = titre(n)
     if t:
-        a = a * (1 - .62 * HAUT) if n < FIN[0] else a * (1 - .74 * min(1, (n - FIN[0] + 1) / 4))
+        a = a * (1 - .62 * HAUT) if n < FIN[0] else a * (1 - .66 * min(1, (n - FIN[0] + 1) / 4))
         q = Image.open(f'{TX}/{t[0]}.png').resize((W, H), 1)
         if n >= FIN[0] and n - FIN[0] < 4:                     # le nom claque, comme un tampon
             z = 1 + (.10, .04, .012, 0)[n - FIN[0]]
