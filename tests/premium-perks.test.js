@@ -8,7 +8,7 @@ const FILES = ['settings.js', 'exercises.js', 'generator.js', 'history.js', 'sum
 const P = () => loadScripts(FILES, ['claimMonthlyCoins', 'PREMIUM_MONTHLY_COINS', 'sanitizePremium', 'sanitizeChests', 'PREMIUM_ITEMS', 'COSMETICS',
   'ownedItems', 'shopItem', 'buyItem', 'rollChest', 'advancedStats', 'templateLimit', 'saveTemplate', 'localStorage', 'PREMIUM_PERKS', 'paywallRows']);
 
-test('pièces du mois : une bourse par mois pour les membres Premium', () => {
+test('pièces du mois : une bourse par mois pour les membres Pro', () => {
   const { claimMonthlyCoins, PREMIUM_MONTHLY_COINS, sanitizePremium, sanitizeChests } = P();
   const now = new Date(2026, 11, 20);
   const member = sanitizePremium({ test: true });
@@ -18,7 +18,7 @@ test('pièces du mois : une bourse par mois pour les membres Premium', () => {
   assert.strictEqual(sanitizePremium(r.premium).coinsMonth, '2026-12');
   assert.strictEqual(claimMonthlyCoins(r.premium, r.chests, now), null, 'déjà prise ce mois-ci');
   assert.strictEqual(claimMonthlyCoins(r.premium, r.chests, new Date(2027, 0, 2)).chests.coins, 2 * PREMIUM_MONTHLY_COINS);
-  assert.strictEqual(claimMonthlyCoins(sanitizePremium(null), sanitizeChests(null), now), null, 'pas Premium');
+  assert.strictEqual(claimMonthlyCoins(sanitizePremium(null), sanitizeChests(null), now), null, 'pas Pro');
 });
 
 test('tenues exclusives : portées par les membres, jamais dans les coffres ni à vendre', () => {
@@ -32,7 +32,7 @@ test('tenues exclusives : portées par les membres, jamais dans les coffres ni �
   assert.ok(ownedItems(s, true).includes(id));
   assert.strictEqual(buyItem(s, 0, 1e7, id), null);
   for (let k = 0; k < 200; k++) assert.ok(!shopItem(rollChest(s).item || 'gi_bleu').premium);
-  // sans Premium, la tenue exclusive portée est retirée
+  // sans Pro, la tenue exclusive portée est retirée
   assert.strictEqual(sanitizeChests({ gi: id }).gi, null);
 });
 
@@ -51,12 +51,12 @@ test('stats avancées : 12 semaines, répartition des séries, jour préféré, 
   assert.deepStrictEqual(st.totals, { sessions: 4, mats: 2, sets: 10, matMinutes: 150, rounds: 6 });
 });
 
-test('séances perso : 3 en gratuit, illimitées (30) avec Premium', () => {
+test('séances perso : 3 en gratuit, illimitées (30) avec Pro', () => {
   const { templateLimit, saveTemplate } = P();
   assert.strictEqual(templateLimit(false), 3);
   assert.strictEqual(templateLimit(true), 30);
   for (let k = 0; k < 3; k++) saveTemplate({ name: `S${k}`, items: [{ id: 'tractions', sets: 3, amount: 6 }] }, 1000 + k);
-  assert.throws(() => saveTemplate({ name: 'S4', items: [{ id: 'tractions', sets: 3, amount: 6 }] }), /Premium/);
+  assert.throws(() => saveTemplate({ name: 'S4', items: [{ id: 'tractions', sets: 3, amount: 6 }] }), /Pro/);
 });
 
 test('page d\'abonnement : les 8 avantages sont disponibles', () => {
@@ -65,7 +65,7 @@ test('page d\'abonnement : les 8 avantages sont disponibles', () => {
   assert.ok(PREMIUM_PERKS.every((p) => !p.soon));
 });
 
-test('page Premium : un tableau Gratuit / Premium, l\'essentiel gratuit en premier', () => {
+test('page Pro : un tableau Gratuit / Pro, l\'essentiel gratuit en premier', () => {
   const { paywallRows, PREMIUM_PERKS } = P();
   const rows = plain(paywallRows());
   assert.deepStrictEqual(rows[0], { id: 'base', title: 'Séances, ceinture, coffres et amis', free: true, premium: true });

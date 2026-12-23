@@ -1,7 +1,7 @@
 'use strict';
 
 /*
-  Détail des nutriments (Premium) : graisses, vitamines, minéraux… pour chaque repas et pour la journée.
+  Détail des nutriments (Pro) : graisses, vitamines, minéraux… pour chaque repas et pour la journée.
   Valeurs pour 100 g : table Ciqual (food.micro) et Open Food Facts quand la fiche les donne.
   % : valeurs nutritionnelles de référence de l'adulte (règlement UE 1169/2011, annexe XIII ;
   fibres : 25 g, référence de l'EFSA).

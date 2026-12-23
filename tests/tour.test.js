@@ -76,3 +76,12 @@ test('service worker : une image redemandée est rangée sous son adresse simple
 test('service worker : téléphone plein, l\'image s\'affiche quand même', async () => {
   assert.ok((await worker({ putFails: true }).ask('https://x.fr/assets/perso3d/a.webp')).net);
 });
+
+test('abonnement : « BJJ Prep Pro » partout, plus de « Premium » dans les fichiers de l\'appli', () => {
+  const root = path.join(__dirname, '..');
+  const files = fs.readdirSync(root).filter((f) => /\.(js|html|css)$/.test(f));
+  const left = files.filter((f) => /\bPremium\b/.test(fs.readFileSync(path.join(root, f), 'utf8')));
+  assert.deepStrictEqual(left, []);
+  assert.match(fs.readFileSync(path.join(root, 'premium.js'), 'utf8'), /'BJJ Prep Pro'/);
+  assert.match(fs.readFileSync(path.join(root, 'premium.js'), 'utf8'), /'bjjprep\.premium'/, 'la clé enregistrée ne change pas');
+});

@@ -476,11 +476,11 @@ async function waitForServer(url) {
     await page.click('#foodAdd');
     assert.match(await page.textContent('.nutri-meal[data-meal=diner]'), /Riz blanc cuit/);
     assert.match(await page.textContent('#nutriSum'), /260/);
-    // Étape 91 : conseils nutrition (entraînement, compétition, idées de repas) ; Premium depuis l'étape 98.
+    // Étape 91 : conseils nutrition (entraînement, compétition, idées de repas) ; Pro depuis l'étape 98.
     await page.click('[data-ntab=conseils]');
-    assert.ok(await page.isVisible('.premium-teaser'), 'réservé Premium');
+    assert.ok(await page.isVisible('.premium-teaser'), 'réservé à Pro');
     await page.evaluate(() => { savePremium({ ...loadPremium(), test: true }); premiumChanged(); });
-    // Étape 99 : Premium actif -> la bourse du mois est fêtée
+    // Étape 99 : Pro actif -> la bourse du mois est fêtée
     await page.waitForSelector('#celebrate:not([hidden])');
     assert.match(await page.textContent('#celebrateTitle'), /150 pièces/);
     while (await page.isVisible('#celebrate')) await page.click('#celebrateNext');
@@ -502,11 +502,11 @@ async function waitForServer(url) {
     await page.fill('#foodSearch', 'oeuf dur');
     await page.waitForSelector('#foodResults [data-food="cq:22010"]');
     await page.keyboard.press('Escape');
-    // Étape 98 : Premium (4,99 €/mois, 29,99 €/an, 7 jours d'essai) et détail des nutriments.
+    // Étape 98 : Pro (4,99 €/mois, 29,99 €/an, 7 jours d'essai) et détail des nutriments.
     assert.deepStrictEqual(await page.evaluate(() => [PREMIUM_PLANS.map((p) => premiumPrice(p)).join(' / '), PREMIUM_TRIAL_DAYS, nutrientRows(dayNutrients([{ mi: { iron: 7 } }])).find((r) => r.key === 'iron').pct]), ['29,99 € par an / 4,99 € par mois', 7, 50]);
-    // Étape 99 : avantages Premium (pièces du mois, tenues exclusives, stats avancées, séances perso illimitées).
+    // Étape 99 : avantages Pro (pièces du mois, tenues exclusives, stats avancées, séances perso illimitées).
     assert.deepStrictEqual(await page.evaluate(() => [PREMIUM_PERKS.some((x) => x.soon), PREMIUM_MONTHLY_COINS, PREMIUM_ITEMS.length, templateLimit(false), templateLimit(true), advancedStats([], [], new Date()).weeks.length]), [false, 150, 4, 3, 30, 12]);
-    // Étape 100 : offres du jour (2 pour tous, 2 Premium), mêmes toute la journée, nouvelles contre des pièces.
+    // Étape 100 : offres du jour (2 pour tous, 2 Pro), mêmes toute la journée, nouvelles contre des pièces.
     assert.deepStrictEqual(await page.evaluate(() => { const s = ensureOffers(sanitizeChests(null), new Date(2026, 11, 20)); return [s.offers.reg.length, s.offers.pro.length, OFFER_REROLL, offerPrice('gi_or', 50)]; }), [2, 2, 10, 400]);
     // Étape 101 : boosts (gourde x2 / x3 pour la prochaine activité, rallumer la flamme).
     assert.deepStrictEqual(await page.evaluate(() => [BOOSTS.x2.price, BOOSTS.x3.price, activityMult({ date: '2026-12-10', boost: 3 }), takeBoost(activateBoost(buyBoost(sanitizeChests(null), 0, 50000, 'x2'), 'x2')).mult]), [60, 100, 3, 2]);
@@ -528,7 +528,7 @@ async function waitForServer(url) {
     assert.deepStrictEqual(await page.evaluate(() => [dayRolled('2026-12-19', new Date(2026, 11, 20, 0, 1)), dayRolled('2026-12-20', new Date(2026, 11, 20, 23, 0))]), ['2026-12-20', null]);
     // 0.108.2 : séance pas finie un jour d'avant : plus proposée, rangée à sa vraie date.
     assert.strictEqual(await page.evaluate(() => expireWorkout({ date: '2000-01-01', startedAt: 1, items: [{ log: [] }] }, '2000-01-02').entry), null);
-    // Étape 111 : page Premium en tableau Gratuit / Premium.
+    // Étape 111 : page Pro en tableau Gratuit / Pro.
     assert.strictEqual(await page.evaluate(() => paywallRows().length), await page.evaluate(() => PREMIUM_PERKS.length + 1));
     // Étape 112 : podium (2e, 1er, 3e) et ta place.
     assert.deepStrictEqual(await page.evaluate(() => { const l = leaderboard([{ user_id: 'a', pseudo: 'A', stats: { flame: 5 } }, { user_id: 'b', pseudo: 'B', stats: { flame: 9 } }], 'a', 'flame', 'w'); return [podiumSlots(l).map((r) => r && r.id), myPlace(l)]; }), [['a', 'b', null], { rank: 2, top: 100 }]);
@@ -571,7 +571,7 @@ async function waitForServer(url) {
     await page.waitForFunction(() => document.querySelector('#heroFigure .mascot image') && !document.querySelector('#heroFigure .mascot image:not([href])'));
     // Étape 140 : programme de 4 semaines, on peut remplacer ou décaler un exercice.
     assert.deepStrictEqual(await page.evaluate(() => { const g = programFor(settings, new Date()); return [['A', 'B'].includes(g.letter), g.weeks, typeof replaceItem, typeof laterExercise, !!document.getElementById('planDlg')]; }), [true, 4, 'function', 'function', true]);
-    // Étape 141 : les cartes ne se touchent jamais, la bibliothèque a ses images et sa recherche, le prix Premium est visible.
+    // Étape 141 : les cartes ne se touchent jamais, la bibliothèque a ses images et sa recherche, le prix Pro est visible.
     for (const v of ['accueil', 'seance', 'ceinture', 'nutrition', 'historique', 'profil', 'jjb', 'rounds', 'reglages']) {
       const stuck = await page.evaluate((name) => {
         showView(name);

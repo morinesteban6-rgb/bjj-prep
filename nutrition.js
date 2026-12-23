@@ -455,15 +455,15 @@ function nutriTabs() {
   return tabs;
 }
 
-// Premium (premium.js) ; sans ce fichier (tests), tout est ouvert.
+// Pro (premium.js) ; sans ce fichier (tests), tout est ouvert.
 const premiumOk = () => typeof isPremium !== 'function' || isPremium();
 
-// Carte « réservé Premium » à la place d'une fonction.
+// Carte « réservé à Pro » à la place d'une fonction.
 function premiumTeaser(perk, title, text) {
   const card = el('div', 'card premium-teaser');
   const h = el('h2');
   h.append(icon('cadenas', 'premium-lock'), document.createTextNode(` ${title}`));
-  const b = el('button', 'btn btn-primary', 'Découvrir Premium');
+  const b = el('button', 'btn btn-primary', 'Passer à Pro');
   b.type = 'button';
   b.dataset.premium = perk;
   card.append(h, el('p', 'muted', text), b);

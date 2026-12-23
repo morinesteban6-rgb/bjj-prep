@@ -1,10 +1,10 @@
 'use strict';
 
 /*
-  BJJ Prep Premium : abonnement (4,99 € par mois ou 29,99 € par an, 7 jours d'essai).
+  BJJ Prep Pro : abonnement (4,99 € par mois ou 29,99 € par an, 7 jours d'essai).
   Les achats passeront par Apple (App Store) et Google (Play) une fois l'appli emballée :
   tant que STORE_BILLING est false, on ne peut pas s'abonner (bouton « bientôt »).
-  PREMIUM_TEST_SWITCH : interrupteur « Test Premium » dans le profil, pour essayer les fonctions
+  PREMIUM_TEST_SWITCH : interrupteur « Test Pro » dans le profil, pour essayer les fonctions
   réservées pendant le développement. À passer à false avant la sortie sur les stores.
 */
 const PREMIUM_KEY = 'bjjprep.premium';
@@ -24,11 +24,11 @@ const PREMIUM_PERKS = [
   { id: 'outfits', title: 'Tenues exclusives', text: '4 tenues réservées aux membres, introuvables dans les coffres.', premium: '4' },
   { id: 'stats', title: 'Stats avancées', text: '12 semaines de séances et de volume, tes séries par groupe, ton jour fort.' },
   { id: 'programs', title: 'Séances perso', text: 'Jusqu\'à 30 séances perso au lieu de 3.', free: '3', premium: '30' },
-  { id: 'offers', title: 'Offres Premium', text: 'Chaque jour dans la boutique, 2 objets rares à -40 ou -50 %.' },
+  { id: 'offers', title: 'Offres Pro', text: 'Chaque jour dans la boutique, 2 objets rares à -40 ou -50 %.' },
 ];
 const PREMIUM_MONTHLY_COINS = 150;
 
-// Tableau de la page Premium : ce qui est gratuit d'abord, puis chaque avantage (false = pas inclus).
+// Tableau de la page Pro : ce qui est gratuit d'abord, puis chaque avantage (false = pas inclus).
 function paywallRows() {
   return [
     { id: 'base', title: 'Séances, ceinture, coffres et amis', free: true, premium: true },
@@ -59,7 +59,7 @@ function isPremium(st = loadPremium(), now = new Date()) {
   return st.test || st.until > now.getTime();
 }
 
-// Premium en ce moment (pour les autres fichiers : boutique, séances perso).
+// Pro en ce moment (pour les autres fichiers : boutique, séances perso).
 function premiumActive() {
   return isPremium(loadPremium());
 }
@@ -68,7 +68,7 @@ function premiumActive() {
 
 const premiumMonth = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 
-// La bourse du mois : { premium, chests, coins } à enregistrer, ou null (pas Premium, ou déjà prise ce mois-ci).
+// La bourse du mois : { premium, chests, coins } à enregistrer, ou null (pas Pro, ou déjà prise ce mois-ci).
 function claimMonthlyCoins(st, chests, now = new Date()) {
   if (!isPremium(st, now) || st.coinsMonth === premiumMonth(now)) return null;
   return {
@@ -78,7 +78,7 @@ function claimMonthlyCoins(st, chests, now = new Date()) {
   };
 }
 
-// À l'ouverture de l'appli (et quand Premium s'active) : la bourse arrive toute seule, avec une fête.
+// À l'ouverture de l'appli (et quand Pro s'active) : la bourse arrive toute seule, avec une fête.
 function giveMonthlyCoins(now = new Date()) {
   if (typeof loadChests !== 'function') return false;
   const r = claimMonthlyCoins(loadPremium(), loadChests(), now);
@@ -87,7 +87,7 @@ function giveMonthlyCoins(now = new Date()) {
   savePremium(r.premium);
   if (typeof renderHomeTop === 'function') renderHomeTop();
   if (typeof celebrateQueue !== 'undefined') {
-    celebrateQueue.push({ kind: 'coins', title: `+${fmtCoins(r.coins)} !`, text: 'Tes pièces Premium du mois sont dans ta bourse.' });
+    celebrateQueue.push({ kind: 'coins', title: `+${fmtCoins(r.coins)} !`, text: 'Tes pièces Pro du mois sont dans ta bourse.' });
     const box = document.getElementById('celebrate');
     if (box && box.hidden) showNextCelebration();
   }
@@ -146,7 +146,7 @@ function premiumPrice(plan) {
 
 const paywall = { plan: 'year', perk: null };
 
-// Vrai si Premium ; sinon ouvre la page d'abonnement (mise en avant de l'avantage demandé).
+// Vrai si Pro ; sinon ouvre la page d'abonnement (mise en avant de l'avantage demandé).
 function premiumGate(perk) {
   if (isPremium()) return true;
   openPaywall(perk);
@@ -173,21 +173,21 @@ function closePaywall() {
 function renderPaywall() {
   const sheet = document.getElementById('premiumSheet');
   const head = el('div', 'food-head');
-  const title = el('h2', null, 'BJJ Prep Premium');
+  const title = el('h2', null, 'BJJ Prep Pro');
   title.id = 'premiumTitle';
   const close = el('button', 'food-close', '×');
   close.type = 'button';
   close.id = 'premiumClose';
   close.setAttribute('aria-label', 'Fermer');
   head.append(title, close);
-  const intro = el('p', 'premium-intro', isPremium() ? 'Tu es membre Premium. Merci !' : 'Va plus loin dans ta prépa : nutrition complète et plein d\'avantages.');
-  // Tableau Gratuit / Premium : la colonne Premium est encadrée, l'avantage demandé est surligné et expliqué.
+  const intro = el('p', 'premium-intro', isPremium() ? 'Tu es membre Pro. Merci !' : 'Va plus loin dans ta prépa : nutrition complète et plein d\'avantages.');
+  // Tableau Gratuit / Pro : la colonne Pro est encadrée, l'avantage demandé est surligné et expliqué.
   const list = el('div', 'premium-table');
   list.setAttribute('role', 'table');
-  list.setAttribute('aria-label', 'Gratuit ou Premium');
+  list.setAttribute('aria-label', 'Gratuit ou Pro');
   const headRow = el('div', 'premium-row premium-row-head');
   headRow.setAttribute('role', 'row');
-  for (const [cls, txt] of [['premium-cell-title', ''], ['premium-cell-free', 'Gratuit'], ['premium-cell-prem', 'Premium']]) {
+  for (const [cls, txt] of [['premium-cell-title', ''], ['premium-cell-free', 'Gratuit'], ['premium-cell-prem', 'Pro']]) {
     const c = el('span', `premium-cell ${cls}`, txt);
     c.setAttribute('role', 'columnheader');
     headRow.append(c);
@@ -251,13 +251,13 @@ function restorePremium() {
   if (!STORE_BILLING) { toast('Rien à restaurer pour l\'instant'); return; }
 }
 
-/* ---------- Carte Premium dans les réglages ---------- */
+/* ---------- Carte Pro dans les réglages ---------- */
 
 function premiumStatusText(st = loadPremium(), now = new Date()) {
-  if (st.test) return 'Mode test : toutes les fonctions Premium sont ouvertes.';
+  if (st.test) return 'Mode test : toutes les fonctions Pro sont ouvertes.';
   if (st.until > now.getTime()) {
     const end = new Date(st.until).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-    return st.plan === 'trial' ? `Essai gratuit jusqu'au ${end}.` : `Premium actif jusqu'au ${end}.`;
+    return st.plan === 'trial' ? `Essai gratuit jusqu'au ${end}.` : `Pro actif jusqu'au ${end}.`;
   }
   return 'Scan des codes-barres, vitamines et minéraux, conseils nutrition et bien plus.';
 }
@@ -266,8 +266,8 @@ function renderPremiumCard() {
   const card = document.getElementById('premiumCard');
   if (!card) return;
   const st = loadPremium();
-  const h = el('h2', null, isPremium(st) ? 'Premium ✓' : 'Premium');
-  const open = el('button', 'btn btn-primary', isPremium(st) ? 'Voir mes avantages' : 'Découvrir Premium');
+  const h = el('h2', null, isPremium(st) ? 'BJJ Prep Pro ✓' : 'BJJ Prep Pro');
+  const open = el('button', 'btn btn-primary', isPremium(st) ? 'Voir mes avantages' : 'Passer à Pro');
   open.type = 'button';
   open.id = 'premiumOpen';
   const nodes = [h, el('p', 'muted small', premiumStatusText(st)), open];
@@ -277,7 +277,7 @@ function renderPremiumCard() {
     box.type = 'checkbox';
     box.id = 'premiumTest';
     box.checked = st.test;
-    lab.append(box, el('span', 'small', 'Test Premium (développement, retiré avant la sortie)'));
+    lab.append(box, el('span', 'small', 'Test Pro (développement, retiré avant la sortie)'));
     nodes.push(lab);
   }
   card.replaceChildren(...nodes);
@@ -312,7 +312,7 @@ if (typeof document !== 'undefined' && document.getElementById('premiumSheet')) 
     if (e.target.id !== 'premiumTest') return;
     savePremium({ ...loadPremium(), test: e.target.checked });
     premiumChanged();
-    toast(e.target.checked ? 'Mode test Premium activé' : 'Mode test Premium désactivé');
+    toast(e.target.checked ? 'Mode test Pro activé' : 'Mode test Pro désactivé');
   });
   // el() vient d'app.js, chargé après : on dessine une fois tous les scripts lus.
   // la bourse du mois attend que l'appli soit prête (app.js)

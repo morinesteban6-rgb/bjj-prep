@@ -49,7 +49,7 @@ test('repas : nutriments gardés pour la quantité mangée, puis totaux du jour 
   assert.strictEqual(k.value, '-');
 });
 
-test('Premium : essai de 7 jours, puis fin ; données abîmées refusées', () => {
+test('Pro : essai de 7 jours, puis fin ; données abîmées refusées', () => {
   const { isPremium, sanitizePremium, startTrial, PREMIUM_TRIAL_DAYS } = N();
   const now = new Date('2026-12-19T12:00:00Z');
   assert.strictEqual(PREMIUM_TRIAL_DAYS, 7);
@@ -64,7 +64,7 @@ test('Premium : essai de 7 jours, puis fin ; données abîmées refusées', () =
   assert.strictEqual(isPremium(sanitizePremium({ test: true }), now), true, 'interrupteur de test');
 });
 
-test('Premium : 4,99 € par mois ou 29,99 € par an', () => {
+test('Pro : 4,99 € par mois ou 29,99 € par an', () => {
   const { PREMIUM_PLANS, premiumPrice } = N();
   assert.deepStrictEqual(plain(PREMIUM_PLANS.map((p) => [p.id, p.cents])), [['year', 2999], ['month', 499]]);
   assert.strictEqual(premiumPrice(PREMIUM_PLANS[0]), '29,99 € par an');

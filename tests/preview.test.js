@@ -21,7 +21,7 @@ test('aperçu : on peut acheter depuis l\'aperçu seulement ce qui est à vendre
   assert.strictEqual(previewCanBuy(shopItem('gi_etoile'), [], 9999), 'premium');
 });
 
-test('aperçu d\'une offre du jour : prix réduit, offres Premium verrouillées sans abonnement', () => {
+test('aperçu d\'une offre du jour : prix réduit, offres Pro verrouillées sans abonnement', () => {
   const { previewCanBuy, shopItem } = P();
   const gi = shopItem('gi_or');
   assert.strictEqual(previewCanBuy(gi, [], 500, { price: 480 }), 'buy', 'assez pour le prix réduit');

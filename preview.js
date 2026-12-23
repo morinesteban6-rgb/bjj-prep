@@ -36,7 +36,7 @@ function previewAction(item) {
     b.textContent = previewConfirm ? 'Confirmer ?' : `Acheter · ${fmtCoins(price)}`;
   } else if (state === 'premium') {
     b.classList.add('btn-primary');
-    b.textContent = 'Réservé Premium';
+    b.textContent = 'Réservé à Pro';
     b.dataset.premium = previewOffer ? 'offers' : 'outfits';
   } else {
     b.textContent = state === 'owned' ? 'Déjà à toi' : 'Pas assez de pièces';
@@ -83,7 +83,7 @@ function renderPreviewSheet() {
   const head = el('div', 'preview-head');
   const title = el('h2', 'preview-name', item.name);
   title.id = 'previewName';
-  const tag = el('p', 'rarity-tag', item.premium ? 'Premium' : rarityInfo(item.rarity).name);
+  const tag = el('p', 'rarity-tag', item.premium ? 'Pro' : rarityInfo(item.rarity).name);
   tag.dataset.rarity = item.rarity;
   head.append(title, tag);
   const nodes = [fig, head];

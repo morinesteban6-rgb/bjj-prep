@@ -1659,7 +1659,7 @@ body.sheet-open { overflow: hidden; }
   .food-scan-btn { padding: 0 12px; }
 }
 
-/* Étape 98 : Premium et détail des nutriments */
+/* Étape 98 : Pro et détail des nutriments */
 .premium-sheet { z-index: 70; }
 .premium-intro { margin: 0; font-size: 1.05rem; }
 .premium-table { display: grid; grid-template-columns: 1fr 64px 74px; position: relative; margin: 4px 0 6px; }
@@ -1712,7 +1712,7 @@ body.sheet-open { overflow: hidden; }
 .nutri-detail-bar span { display: block; height: 100%; border-radius: inherit; background: var(--ring); }
 .premium-sheet #premiumBuy { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 1; flex: none; }
 
-/* Étape 99 : avantages Premium (stats avancées, tenues exclusives, séances perso) */
+/* Étape 99 : avantages Pro (stats avancées, tenues exclusives, séances perso) */
 .adv-chart { grid-template-columns: repeat(12, 1fr); gap: 3px; height: 120px; }
 .adv-chart .xp-week { text-overflow: clip; overflow: visible; }
 .adv-cats { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 8px; }

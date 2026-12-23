@@ -7,7 +7,7 @@ const O = () => loadScripts(FILES, ['sanitizeChests', 'ensureOffers', 'buyOffer'
 const plain = (x) => JSON.parse(JSON.stringify(x));
 const day = new Date(2026, 11, 20);
 
-test('offres du jour : 2 offres et 2 offres Premium, les mêmes toute la journée, nouvelles demain', () => {
+test('offres du jour : 2 offres et 2 offres Pro, les mêmes toute la journée, nouvelles demain', () => {
   const { sanitizeChests, ensureOffers, ownedItems } = O();
   const s = ensureOffers(sanitizeChests(null), day);
   assert.strictEqual(s.offers.reg.length, 2);
@@ -40,7 +40,7 @@ test('acheter une offre : prix réduit, reste acheté, comptes justes après rec
   assert.strictEqual(coinsOf(sanitizeChests(plain(next)), 0, xp), 20000 - price, 'le prix payé est gardé');
   assert.strictEqual(buyOffer(next, 0, xp, o.id, 0, false), null, 'déjà acheté');
   assert.strictEqual(buyOffer(s, 0, 0, o.id, 0, false), null, 'pas assez de pièces');
-  assert.strictEqual(buyOffer(s, 0, xp, s.offers.pro[0].id, 0, false), null, 'offre Premium sans Premium');
+  assert.strictEqual(buyOffer(s, 0, xp, s.offers.pro[0].id, 0, false), null, 'offre Pro sans Pro');
   assert.ok(buyOffer(s, 0, xp, s.offers.pro[0].id, 0, true));
   assert.strictEqual(buyOffer(s, 0, xp, 'gi_inconnu', 0, true), null);
 });

@@ -2,7 +2,7 @@
 
 /*
   Deux animations « qui savent d'où elles viennent » :
-  - les fenêtres (recherche d'aliment, Premium, fiche d'un ami) sortent de l'endroit touché ;
+  - les fenêtres (recherche d'aliment, Pro, fiche d'un ami) sortent de l'endroit touché ;
   - un bouton qui attend le réseau (aria-busy) se change en barre de chargement, puis reprend sa forme.
 */
 

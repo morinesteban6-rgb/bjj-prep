@@ -269,7 +269,7 @@ for (const item of COSMETICS) {
   item.rarity = Object.keys(RARITY_GROUPS).find((r) => RARITY_GROUPS[r].includes(item.id)) || 'commun';
   item.price = RARITIES.find((r) => r.id === item.rarity).price;
 }
-// Tenues exclusives Premium : portées tant que l'abonnement dure, jamais dans les coffres ni à vendre.
+// Tenues exclusives Pro : portées tant que l'abonnement dure, jamais dans les coffres ni à vendre.
 const PREMIUM_ITEMS = [
   { id: 'gi_etoile', kind: 'gi', name: 'Kimono nuit étoilée', front: '#1b1f4d', back: '#6a48f5' },
   { id: 'gi_blanc_or', kind: 'gi', name: 'Kimono blanc et or', front: '#f7f3e8', back: '#f0c46c' },
@@ -282,7 +282,7 @@ const rarityOf = (id) => (shopItem(id) || { rarity: 'commun' }).rarity;
 const rarityInfo = (id) => RARITIES.find((r) => r.id === id) || RARITIES[0];
 const WEARABLE = ['gi', 'band', 'bg', 'acc', 'victory', 'banner', 'frame', 'theme'];
 
-// Objets possédés : sortis des coffres ou achetés, plus les tenues exclusives pour les membres Premium.
+// Objets possédés : sortis des coffres ou achetés, plus les tenues exclusives pour les membres Pro.
 function ownedItems(s, premium = typeof premiumActive === 'function' && premiumActive()) {
   return [...new Set([...(s.items || []), ...(s.shop || []), ...(premium ? PREMIUM_ITEMS.map((i) => i.id) : [])])];
 }
@@ -436,7 +436,7 @@ function buyItem(s, earned, xp, id, bought = 0) {
 
 /* ---------- Offres du jour ---------- */
 
-// Chaque jour : 2 objets en promo pour tous, 2 objets plus rares en grosse promo pour les membres Premium.
+// Chaque jour : 2 objets en promo pour tous, 2 objets plus rares en grosse promo pour les membres Pro.
 // Tirées au hasard (mêmes pour la journée), gardées dans l'état ; on peut en tirer d'autres contre des pièces.
 const OFFER_DISCOUNTS = [20, 25, 30, 40];
 const PRO_DISCOUNTS = [40, 50];

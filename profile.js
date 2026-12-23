@@ -168,7 +168,7 @@ function statsCard(state) {
   return card;
 }
 
-// Stats avancées (Premium) : 12 semaines de séances et de volume, séries par groupe, totaux.
+// Stats avancées (Pro) : 12 semaines de séances et de volume, séries par groupe, totaux.
 function weekBars(weeks, value, label) {
   const max = Math.max(1, ...weeks.map(value));
   const chart = el('div', 'xp-chart adv-chart');
@@ -587,7 +587,7 @@ function trophyCard() {
 
 // Boutique : les pièces (1 pour 50 XP, plus les doublons et les pièces achetées) achètent tenues, accessoires,
 // couleurs rares, animations de victoire et titres. Aperçu : mon perso qui porte l'objet.
-const SHOP_TABS = [['offres', 'Offres'], ['coins', 'Pièces'], ['premium', 'Premium'], ['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['banner', 'Bannières'], ['frame', 'Cadres'], ['theme', 'Fonds d\'écran'], ['victory', 'Victoires'], ['title', 'Titres']];
+const SHOP_TABS = [['offres', 'Offres'], ['coins', 'Pièces'], ['premium', 'Pro'], ['gi', 'Kimonos'], ['nogi', 'No-gi'], ['acc', 'Accessoires'], ['color', 'Couleurs'], ['bg', 'Fonds'], ['banner', 'Bannières'], ['frame', 'Cadres'], ['theme', 'Fonds d\'écran'], ['victory', 'Victoires'], ['title', 'Titres']];
 let shopTab = 'offres';
 let shopConfirm = null;
 let offerInfo = null; // offre dont la fiche « i » est ouverte
@@ -679,7 +679,7 @@ function shopCard() {
       grid.append(li);
     }
   } else {
-    if (shopTab === 'premium') card.append(el('p', 'muted small shop-premium-note', 'Réservées aux membres Premium, portées tant que l\'abonnement dure. Introuvables dans les coffres.'));
+    if (shopTab === 'premium') card.append(el('p', 'muted small shop-premium-note', 'Réservées aux membres Pro, portées tant que l\'abonnement dure. Introuvables dans les coffres.'));
     for (const item of shopTabItems(shopTab)) {
       const owned = mine.includes(item.id);
       if (item.premium && !owned) {
@@ -689,10 +689,10 @@ function shopCard() {
         fig.dataset.rarity = item.rarity;
         fig.innerHTML = shopPreview(item);
         if (item.kind === 'banner') fig.classList.add('is-banner');
-        const btn = iconEl('button', 'btn btn-small btn-primary shop-buy', 'cadenas', 'Premium');
+        const btn = iconEl('button', 'btn btn-small btn-primary shop-buy', 'cadenas', 'Pro');
         btn.type = 'button';
         btn.dataset.premium = 'outfits';
-        li.append(fig, el('p', 'shop-name', item.name), el('p', 'rarity-tag', 'Premium'), btn, previewBtn(item.id));
+        li.append(fig, el('p', 'shop-name', item.name), el('p', 'rarity-tag', 'Pro'), btn, previewBtn(item.id));
         grid.append(li);
         continue;
       }
@@ -710,7 +710,7 @@ function shopCard() {
       btn.dataset.item = item.id;
       btn.setAttribute('aria-pressed', String(worn));
       btn.disabled = !owned && coins < item.price;
-      li.append(fig, el('p', 'shop-name', item.name), el('p', 'rarity-tag', item.premium ? 'Premium' : rarityInfo(item.rarity).name), btn);
+      li.append(fig, el('p', 'shop-name', item.name), el('p', 'rarity-tag', item.premium ? 'Pro' : rarityInfo(item.rarity).name), btn);
       if (!owned) li.append(previewBtn(item.id));
       grid.append(li);
     }
@@ -734,7 +734,7 @@ function offerBlocks(s, coins) {
   const premium = typeof premiumActive === 'function' && premiumActive();
   const mine = ownedItems(s);
   const nodes = [el('p', 'muted small offer-timer', `Nouvelles offres dans ${untilMidnight()}.`)];
-  for (const [which, title] of [['reg', 'Offres du jour'], ['pro', 'Offres Premium']]) {
+  for (const [which, title] of [['reg', 'Offres du jour'], ['pro', 'Offres Pro']]) {
     const head = el('div', 'offer-head');
     const h = el('h3', 'offer-title');
     if (which === 'pro' && !premium) h.append(icon('cadenas', 'premium-lock'), document.createTextNode(' '));
@@ -747,7 +747,7 @@ function offerBlocks(s, coins) {
     rr.disabled = coins < OFFER_REROLL || (which === 'pro' && !premium);
     head.append(h, rr);
     nodes.push(head);
-    if (which === 'pro') nodes.push(el('p', 'muted small', premium ? 'Des objets plus rares, à -40 ou -50 %, pour les membres Premium.' : 'Des objets plus rares, à -40 ou -50 %. Réservées aux membres Premium.'));
+    if (which === 'pro') nodes.push(el('p', 'muted small', premium ? 'Des objets plus rares, à -40 ou -50 %, pour les membres Pro.' : 'Des objets plus rares, à -40 ou -50 %. Réservées aux membres Pro.'));
     const grid = el('ul', 'shop-grid offer-grid');
     grid.dataset.offers = which;
     for (const o of s.offers[which]) {
@@ -775,7 +775,7 @@ function offerBlocks(s, coins) {
         btn.dataset.item = o.id;
         btn.setAttribute('aria-pressed', String(worn));
       } else if (which === 'pro' && !premium) {
-        btn = iconEl('button', 'btn btn-small btn-primary shop-buy', 'cadenas', 'Premium');
+        btn = iconEl('button', 'btn btn-small btn-primary shop-buy', 'cadenas', 'Pro');
         btn.dataset.premium = 'offers';
       } else {
         li.append(el('p', 'offer-was', fmtCoins(item.price)));

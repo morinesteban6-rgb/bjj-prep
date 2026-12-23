@@ -7,7 +7,7 @@
 
 const TEMPLATES_KEY = 'bjjprep.templates';
 const TEMPLATE_MAX = 30;
-// Sans Premium : 3 séances perso. Celles déjà faites restent, on ne peut juste plus en ajouter.
+// Sans Pro : 3 séances perso. Celles déjà faites restent, on ne peut juste plus en ajouter.
 const TEMPLATE_FREE = 3;
 const templateLimit = (premium) => (premium ? TEMPLATE_MAX : TEMPLATE_FREE);
 const premiumNow = () => typeof premiumActive === 'function' && premiumActive();
@@ -73,7 +73,7 @@ function saveTemplate(fields, now = Date.now()) {
   const i = all.findIndex((x) => x.id === t.id);
   if (i >= 0) all[i] = t;
   else if (all.length >= TEMPLATE_MAX) throw new Error(`${TEMPLATE_MAX} séances au maximum`);
-  else if (all.length >= templateLimit(premiumNow())) throw new Error(`${TEMPLATE_FREE} séances perso en gratuit : passe Premium pour en avoir plus`);
+  else if (all.length >= templateLimit(premiumNow())) throw new Error(`${TEMPLATE_FREE} séances perso en gratuit : passe à Pro pour en avoir plus`);
   else all.push(t);
   saveTemplates(all);
   return t;
@@ -133,11 +133,11 @@ function renderTemplates() {
   tplNew.hidden = list.length >= TEMPLATE_MAX;
   const locked = templateFull();
   tplNew.classList.toggle('is-locked', locked);
-  tplNew.lastChild.textContent = locked ? 'Créer une séance (Premium)' : 'Créer une séance';
+  tplNew.lastChild.textContent = locked ? 'Créer une séance (Pro)' : 'Créer une séance';
   const quota = document.getElementById('tplQuota');
   if (quota) {
     quota.hidden = premiumNow();
-    quota.textContent = `${Math.min(list.length, TEMPLATE_FREE)} / ${TEMPLATE_FREE} séances perso en gratuit. Illimitées avec Premium.`;
+    quota.textContent = `${Math.min(list.length, TEMPLATE_FREE)} / ${TEMPLATE_FREE} séances perso en gratuit. Illimitées avec Pro.`;
   }
   document.getElementById('tplList').replaceChildren(...list.map((t) => {
     const card = el('div', 'card tpl-card');
