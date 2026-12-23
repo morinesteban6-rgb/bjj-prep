@@ -22,7 +22,7 @@ const seed = () => {
   return h.length + ' ' + mat.length + ' ' + JSON.stringify(h.at(-1)).slice(0, 300);
 };
 async function open(mode, extra = {}) {
-  const b = await chromium.launch(); const ctx = await b.newContext({ ...D, ...extra }); const p = await ctx.newPage();
+  const b = await chromium.launch(); const ctx = await b.newContext({ ...D, ...extra }); const p = await ctx.newPage(); if (extra.jour) await p.clock.setFixedTime(new Date(extra.jour));
   const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   if (!extra.social) await p.route(/supabase\.co/, (r) => r.abort());
   await p.goto('http://localhost:8765/');
